@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workload-spec.schema.json",
+  "title": "A WorkloadSpec",
+  "description": "What one workload declares it may do and where it runs. Every effect field is required: an empty list is a decision, an absent field is a refusal. Secrets appear by name only; a value never leaves hostd's vault.",
+  "type": "object",
+  "required": ["identity", "workload_type", "trust", "isolation", "tools", "egress", "fs", "secret_names", "irreversible", "deny_url_classes", "caveat", "scope"],
+  "additionalProperties": false,
+  "properties": {
+    "identity": {"$ref": "#/$defs/identity"},
+    "workload_type": {"enum": ["bundled-mcp", "third-party-mcp", "connector", "browser-room", "bash-room", "memory-namespace-policy"]},
+    "trust": {"enum": ["first-party", "admitted", "untrusted"]},
+    "isolation": {"enum": ["in-process", "runner", "room"]},
+    "tools": {"type": "array", "items": {"$ref": "#/$defs/toolName"}},
+    "egress": {"type": "array", "items": {"$ref": "#/$defs/host"}, "description": "Exact hostnames: no scheme, port, path or wildcard."},
+    "fs": {"type": "array", "items": {"$ref": "#/$defs/fsEntry"}},
+    "secret_names": {"type": "array", "items": {"$ref": "#/$defs/secretName"}, "description": "Names of vault entries, never values. The pattern is short and lower-case on purpose: a token is long and mixed-case."},
+    "irreversible": {"type": "array", "items": {"$ref": "#/$defs/toolName"}, "description": "Tools in `tools` whose effect cannot be undone; each pauses for a human."},
+    "deny_url_classes": {"type": "array", "items": {"$ref": "#/$defs/urlClass"}, "description": "Classes of URL a browser room refuses even on a listed host, such as checkout. The room's matcher says what a class means."},
+    "caveat": {"type": "string", "minLength": 1, "description": "Free text the admission UI shows beside the card."},
+    "scope": {"$ref": "#/$defs/scope"},
+    "pins": {"$ref": "#/$defs/pins"},
+    "output_filter": {"type": "boolean", "description": "Whether text this workload returns is filtered for one-time codes and links before the model reads it. Absent means true. False is set only by a manifest shipped with the product, since a file-system server's text is the owner's own and a marker written into it would be written back; neither a third party's manifest nor the owner's edit of the card can turn it off."},
+    "namespaces": {"type": "array", "items": {"$ref": "#/$defs/namespace"}, "description": "Required when `workload_type` is `memory-namespace-policy` and forbidden otherwise. One row per namespace of the memory folder: the notes under `path`, whether a turn may read them and whether it may write them. A path no row names is readable and not writable. Row names and paths are each unique, which a schema cannot say; the dataclass checks it."},
+    "image": {"$ref": "#/$defs/image"},
+    "runtime": {"enum": ["runc", "runsc", "kata"], "description": "The container runtime a plugin's room asks for; the broker refuses one its engine did not list."},
+    "tier": {"enum": ["low", "medium", "high"], "description": "The tier the plugin's card was shown at. It changes effort, runtime and strictness, and removes no posture."},
+    "capabilities": {"$ref": "#/$defs/capabilities"},
+    "directions": {
+      "type": "object", "propertyNames": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$"},
+      "additionalProperties": {"enum": ["read", "write", "send"]},
+      "description": "What each tool the server advertises does, keyed by the tool's name as the server sends it, on plugins of the store. The console writes it from the server's labels, the block's tightening and the checked list's `read`, and the sentinel reads it and derives none: a read carries no payload, a write changes something, a send carries content to the plugin's host. A plugin whose advertised tools are not exactly the keys is off."
+    },
+    "card_requires": {
+      "type": "object", "propertyNames": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$"},
+      "additionalProperties": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,63}$"}},
+      "description": "The arguments a card must show before a call to the tool is allowed to ask, so that a draft names its recipient, keyed by the tool's name as the server sends it and only for a tool whose block row names some. The console writes it from the block's `card_requires` beside `directions` (the dataclass holds that every key is a tool of `directions`, which a schema cannot compare); the sentinel refuses an Ask call that lacks one and leads the card with them."
+    },
+    "tool_scopes": {
+      "type": "object", "propertyNames": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$"},
+      "additionalProperties": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9:/._@+-]{0,199}$"}},
+      "description": "The OAuth scopes each tool needs, keyed by the tool's name as the server sends it and only for a tool whose block row names some (the dataclass holds that every key is a tool of `directions`). Written from the block's `scopes` and covered by the digest. A grant that lacks one of a tool's scopes leaves the tool off (not offered, not callable) and no setting of the owner's changes it; a tool with no row needs no scope of the card's."
+    },
+    "ask_only": {
+      "type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$"},
+      "description": "Tools of `directions` that no setting, install card or \"always\" may put at Allow: the console refuses it. Written from the block's `ask_only` and covered by the digest, so an update that drops one is a new tap. Off stays the owner's."
+    },
+    "off_only": {
+      "type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$"},
+      "description": "Tools of `directions` held Off for good: no setting, install card, group or \"always\" turns one on, the console refuses it and the sentinel turns the plugin off if its settings do. Written from the checked entry's `off_only` and covered by the digest, so an update that drops one is a new tap."
+    },
+    "origin": {"type": "string", "pattern": "^(?:checked:[a-z0-9][a-z0-9-]{0,63}|registry:(?=.{3,200}$)[A-Za-z0-9][A-Za-z0-9.-]*/[A-Za-z0-9][A-Za-z0-9._-]*|package:https://[a-z0-9][a-z0-9.-]{0,251}[a-z0-9](?:/(?!\\.{1,2}(?:/|$|#))(?:(?!%2[eE])[A-Za-z0-9._~%@+-])*){1,32}#sha256=[0-9a-f]{64}|line:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]{1,500})$", "description": "Where a plugin of the store came from: `checked:<name>` for an entry of the checked list (the plugin's own name) `registry:<namespace/name>` for a server of the official registry, installed by that exact name, `package:<https URL>#sha256=<hex>` for an Agent Plugin package, the tarball at that URL which hashed to that pin, or `line:<text>` for a pasted npx, uvx or docker run line in its canonical spelling. The digest covers it, and a page names the source from it; whether the checked list still vouches for the plugin is the list's word by name and digest, never this field's. Absent on a spec written before the install recorded it, which is read as the checked list's: an assumption (registry installs before this field wrote none, and no running store holds one), never a vouch."},
+    "summary": {"type": "string", "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]{1,100}$", "description": "What the server says it is for: one line of 1 to 100 characters with no control, line or paragraph separator, taken from the registry record's description or the package manifest's, cleaned and cut at install (`core/plugins/domain/describe.py`). The digest covers it. The tool catalogue says it beside the plugin's tools. Written only when there is one, and never for a plugin of the checked list, whose own one line is read from the list."},
+    "launch": {"$ref": "#/$defs/launch"},
+    "session": {"const": "chat", "description": "The block's `session`: the plugin's room lasts the chat (`RoomSpec.keep`). Written only when set, and covered by the digest."},
+    "lan": {"type": "array", "items": {"$ref": "#/$defs/lan"}, "description": "Hosts of the owner's own network that the plugin's room may reach, each pinned to one address and port and allowed in that room's own proxy alone (`docs/specs/plugins.md`, \"The LAN exception\"). Written only when there are any, and covered by the digest. The name rule on `egress` stays: a name only this network answers can be listed here and nowhere else. Which addresses are private, that there are at most eight, that a host is listed once and is not also in `egress`, and that a plugin holding a secret has no `http` entry are rules a schema cannot say; the dataclass checks them."},
+    "secrets": {"type": "array", "items": {"$ref": "#/$defs/secretRow"}, "description": "How a plugin's secrets are laid out in its room, set on plugins of the store only and covered by the spec's digest: one row for each of `secret_names` (the dataclass holds that the two lists agree, which a schema cannot compare). Absent on a spec written before the install records them: each secret is then a raw file at `/run/secrets/<name>`."},
+    "narrows": {"$ref": "#/$defs/identity", "description": "The parent spec this one is cut down from; absent on a root spec. A child may only narrow its parent's sets: tools, egress, secret_names and fs are subsets (an fs path no wider, its mode no more permissive), irreversible and deny_url_classes are supersets, `output_filter` never goes from true to false, and a child names the namespaces its parent names, no more and no fewer (a path no row names is readable), and moves a row only right along `always, clean, none` for read and `always, held, owner, none` for write. A schema cannot compare two documents, so this rule is text here and the admission step enforces it."}
+  },
+  "allOf": [
+    {
+      "if": {"required": ["workload_type"], "properties": {"workload_type": {"const": "memory-namespace-policy"}}},
+      "then": {"required": ["namespaces"]},
+      "else": {"not": {"required": ["namespaces"]}}
+    }
+  ],
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "required": ["name", "version", "digest"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"},
+        "version": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+){0,5}$"},
+        "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of what was admitted, as `mcpmanifest.digest_of` writes it."}
+      }
+    },
+    "pins": {
+      "type": "object",
+      "required": ["closure", "manifest", "tools"],
+      "additionalProperties": false,
+      "description": "What a plugin spec was derived from, so that any change to it is drift: the tree hash of the server artifact the room mounts, the digest of the whole manifest (its command, arguments, environment and every other field the spec does not show), and, for every tool the server advertised (not only those in `tools`), the sha256 of that tool's advertised entry, its description and input schema included. Absent on a spec that does not describe an MCP server.",
+      "properties": {
+        "closure": {"$ref": "#/$defs/sha256"},
+        "manifest": {"$ref": "#/$defs/sha256"},
+        "tools": {"type": "array", "items": {"$ref": "#/$defs/toolPin"}}
+      }
+    },
+    "toolPin": {
+      "type": "object",
+      "required": ["name", "sha256"],
+      "additionalProperties": false,
+      "properties": {"name": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$"}, "sha256": {"$ref": "#/$defs/sha256"}}
+    },
+    "image": {
+      "type": "object", "required": ["kind", "ref"], "additionalProperties": false,
+      "description": "What a plugin's room runs, set on plugins of the store only. `oci`: a repository with no tag and the digest it is pulled by. `bundled`: first-party source the product ships (`plugins/<ref>`), with the pins of what it depends on in `extra`. `npm` and `pypi`: a package at one exact version, locked by the broker; `extra` is more pypi pins that ride the lock. The dataclass holds each kind's `ref` to its own form.",
+      "properties": {
+        "kind": {"enum": ["oci", "npm", "pypi", "bundled"]},
+        "ref": {"type": "string", "pattern": "^[A-Za-z0-9@][A-Za-z0-9@._/=+-]{0,254}$"},
+        "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "extra": {"type": "array", "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*==[0-9][A-Za-z0-9.+!_-]*$"}}
+      },
+      "allOf": [
+        {"if": {"properties": {"kind": {"const": "oci"}}}, "then": {"required": ["digest"]}, "else": {"not": {"required": ["digest"]}}},
+        {"if": {"not": {"properties": {"kind": {"enum": ["pypi", "bundled"]}}}}, "then": {"not": {"required": ["extra"]}}},
+        {"if": {"properties": {"kind": {"const": "bundled"}}, "required": ["kind"]}, "then": {"required": ["extra"]}}
+      ]
+    },
+    "capabilities": {
+      "type": "object", "additionalProperties": false,
+      "description": "A plugin's reach beyond its hosts. `memory` is its own access to our memory routes, and no room has one at P1: `read` and `write` are granted nothing. `files` are paths in the room; which host directory sits behind each is the owner's pick.",
+      "properties": {"memory": {"enum": ["none", "read", "write"]}, "files": {"type": "array", "items": {"$ref": "#/$defs/fsEntry"}}}
+    },
+    "launch": {
+      "type": "object", "required": ["mcpServers"], "additionalProperties": false,
+      "description": "How a plugin's server starts, set on plugins of the store only and covered by the spec's digest: Agent Plugins 1.0's `mcp.json` for the one server this spec is, so the room's command and environment are read from here and from nowhere else. stdio only. The command is one token and no shell, which a schema cannot say; the dataclass (`core/plugins/domain/launch.py`) holds that, and `{{account}}` as the one placeholder an environment value may carry.",
+      "properties": {"mcpServers": {
+        "type": "object", "minProperties": 1, "maxProperties": 1,
+        "propertyNames": {"pattern": "^[a-z0-9][a-z0-9-]{0,63}$"},
+        "additionalProperties": {
+          "type": "object", "required": ["command"], "additionalProperties": false,
+          "properties": {
+            "type": {"const": "stdio"},
+            "command": {"type": "string", "pattern": "^[A-Za-z0-9._/-]+$"},
+            "args": {"type": "array", "items": {"type": "string", "maxLength": 1024}},
+            "env": {"type": "object", "propertyNames": {"pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$"}, "additionalProperties": {"type": "string", "maxLength": 1024}}
+          }
+        }
+      }}
+    },
+    "secretRow": {
+      "type": "object", "required": ["name", "kind"], "additionalProperties": false,
+      "description": "One secret of a plugin's room, in the words of the plugin's block. Every secret is a 0400 file on the room's tmpfs: at `path` (under `/run/secrets` or `/tmp`, `{{account}}` the one placeholder, an oauth secret's) or at `/run/secrets/<name>`, holding the value as it is or the JSON `template` with its kind's fields filled in; `var` is exported by the gate from that file. `kind` is the vault's too, and hostd refuses a start on which the two disagree. A path that climbs out of its directory, a template that is not JSON once filled, and a `var` that is a proxy setting are the dataclass's (`core/workload/layout.py`).",
+      "properties": {
+        "name": {"$ref": "#/$defs/secretName"},
+        "kind": {"enum": ["token", "oauth"]},
+        "var": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$"},
+        "path": {"type": "string", "pattern": "^/(?:run/secrets|tmp)/[A-Za-z0-9._{}/-]+$"},
+        "template": {"type": "string", "maxLength": 4096},
+        "service": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"},
+        "scopes": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9:/._@+-]{0,199}$"}},
+        "optional": {"type": "boolean", "description": "A token the plugin starts without: hostd hands it empty until the owner types it. Only a token may be optional."},
+        "label": {"type": "string", "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]{1,80}$", "description": "What the install card calls the secret in place of its name. The checked list's alone: a package may not set it."},
+        "help": {"type": "string", "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]{1,300}$", "description": "The sentence under the secret's field on the install card: whose secret it is and where it comes from. The checked list's alone."}
+      },
+      "allOf": [
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "oauth"}}},
+          "then": {"required": ["service", "scopes"]},
+          "else": {"not": {"anyOf": [{"required": ["service"]}, {"required": ["scopes"]}]}}
+        },
+        {"if": {"required": ["template"]}, "then": {"required": ["path"]}},
+        {"if": {"required": ["optional"], "properties": {"optional": {"const": true}}}, "then": {"properties": {"kind": {"const": "token"}}}}
+      ]
+    },
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "lan": {
+      "type": "object",
+      "required": ["host", "address", "port", "scheme"],
+      "additionalProperties": false,
+      "properties": {
+        "host": {"type": "string", "pattern": "^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$", "description": "One exact name, as the room's clients are to use it; the proxy resolves it to `address` and to nothing else."},
+        "address": {"type": "string", "pattern": "^[0-9a-f:.]{2,45}$", "description": "One address in its single spelling: RFC 1918, a unique-local IPv6 address or 100.64.0.0/10. Never loopback, link-local, unspecified, multicast, broadcast or an address of the machine that runs Docker."},
+        "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "scheme": {"enum": ["http", "https", "ssh"]},
+        "tls": {
+          "type": "object", "additionalProperties": false, "oneOf": [{"required": ["pin"]}, {"required": ["ca"]}],
+          "properties": {
+            "pin": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$", "description": "The sha256 of the leaf certificate the host must present. It is the room's only extra trust; certificate verification is never switched off."},
+            "ca": {"type": "string", "pattern": "^-----BEGIN CERTIFICATE-----\\n[A-Za-z0-9+/=\\n]{16,6000}\\n-----END CERTIFICATE-----\\n?$", "description": "Instead of a pin: the one CA, as PEM, that must have issued the host's certificate, for a host whose certificate is renewed too often to pin. It is the room's only extra trust."}},
+          "description": "On every `https` entry and on no other: a certificate that changes is a new tap, which an entry with neither a pin nor a CA cannot honour."
+        }
+      },
+      "allOf": [
+        {"if": {"required": ["tls"]}, "then": {"properties": {"scheme": {"const": "https"}}}},
+        {"if": {"required": ["scheme"], "properties": {"scheme": {"const": "https"}}}, "then": {"required": ["tls"]}}
+      ]
+    },
+    "toolName": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]{0,63}$"},
+    "host": {"type": "string", "pattern": "^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$"},
+    "secretName": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]{0,31}$"},
+    "urlClass": {"type": "string", "pattern": "^[a-z][a-z-]{0,31}$"},
+    "fsEntry": {
+      "type": "object",
+      "required": ["path", "mode"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {"type": "string", "pattern": "^/", "not": {"pattern": "(^|/)\\.\\.(/|$)"}},
+        "mode": {"enum": ["ro", "rw"]},
+        "many": {"const": true, "description": "Written only when true: the path is a folder slot, never a mount itself, and the owner's folders stand at `<path>/<name>`, at most the rooms' cap of them (`core/workload/slots.py`). At most one entry of a spec, and no other path at, above or below it, which a schema cannot say; the dataclass checks it."}
+      }
+    },
+    "namespace": {
+      "type": "object",
+      "required": ["name", "path", "read", "write"],
+      "additionalProperties": false,
+      "description": "`path` is relative to the memory folder: a file, or a directory when it ends in `/`; the longest path that holds a note names its namespace. `read`: `clean` reads only when the session has read no internet content. `write` is for a turn: `always` writes (a tainted turn's line is labelled so), `held` waits for the owner, `owner` is the owner's surfaces, the curator, or a loop call the owner approved on its card in a session with no internet taint; never an unattended loop write, and a tainted session's call is refused before its card. `none` is nobody's in this process.",
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z-]{0,31}$"},
+        "path": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_./-]{0,127}$", "not": {"pattern": "(^|/)\\.\\.(/|$)"}},
+        "read": {"enum": ["always", "clean", "none"]},
+        "write": {"enum": ["always", "held", "owner", "none"]}
+      }
+    },
+    "scope": {
+      "type": "object",
+      "required": ["kind", "ref"],
+      "additionalProperties": false,
+      "description": "What the spec applies to: `ref` is the install name, account label, memory namespace or task id.",
+      "properties": {
+        "kind": {"enum": ["install", "account", "namespace", "task"]},
+        "ref": {"type": "string", "pattern": "^[a-z0-9][a-z0-9:._-]{0,63}$"}
+      }
+    }
+  }
+}

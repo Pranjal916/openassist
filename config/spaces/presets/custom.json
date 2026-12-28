@@ -1,0 +1,9 @@
+{
+  "id": "custom",
+  "name": "Start empty",
+  "icon": "settings",
+  "blurb": "Nothing connected. Chat, memory and web search still work.",
+  "spaces": [],
+  "picks": [],
+  "order": 5
+}

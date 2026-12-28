@@ -1,0 +1,1117 @@
+{
+ "from": "the 46 tools ghcr.io/github/github-mcp-server v2.1.0 (sha256:f6056fc10bff...) lists on `stdio` with its default toolsets, with a token and with none, read from a live `tools/list` of that image: names, annotations and argument names as the server sends them, the arguments each tool requires, and a description cut to its first sentence. Not a live tools/list in CI: the journey compares it to one.",
+ "tools": [
+  {
+   "name": "add_comment_to_pending_review",
+   "description": "Add review comment to the requester's latest pending pull request review.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "body": {},
+     "line": {},
+     "owner": {},
+     "path": {},
+     "pullNumber": {},
+     "repo": {},
+     "side": {},
+     "startLine": {},
+     "startSide": {},
+     "subjectType": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "pullNumber",
+     "path",
+     "body",
+     "subjectType"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Add review comment to the requester's latest pending pull request review"
+   }
+  },
+  {
+   "name": "add_issue_comment",
+   "description": "Add a comment and/or reaction to a specific issue or issue comment in a GitHub repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "body": {},
+     "comment_id": {},
+     "issue_number": {},
+     "owner": {},
+     "reaction": {},
+     "repo": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "issue_number"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Add comment to issue or pull request"
+   }
+  },
+  {
+   "name": "add_reply_to_pull_request_comment",
+   "description": "Add a reply and/or reaction to an existing pull request comment.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "body": {},
+     "commentId": {},
+     "owner": {},
+     "pullNumber": {},
+     "reaction": {},
+     "repo": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "commentId"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Add reply to pull request comment"
+   }
+  },
+  {
+   "name": "assign_copilot_to_issue",
+   "description": "Assign Copilot to a specific issue in a GitHub repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "base_ref": {},
+     "custom_instructions": {},
+     "issue_number": {},
+     "owner": {},
+     "repo": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "issue_number"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": true,
+    "readOnlyHint": false,
+    "title": "Assign Copilot to issue"
+   }
+  },
+  {
+   "name": "create_branch",
+   "description": "Create a new branch in a GitHub repository",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "branch": {},
+     "from_branch": {},
+     "owner": {},
+     "repo": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "branch"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Create branch"
+   }
+  },
+  {
+   "name": "create_or_update_file",
+   "description": "Create or update a single file in a GitHub repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "allow_symlink_write": {},
+     "branch": {},
+     "content": {},
+     "message": {},
+     "owner": {},
+     "path": {},
+     "repo": {},
+     "sha": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "path",
+     "content",
+     "message",
+     "branch"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Create or update file"
+   }
+  },
+  {
+   "name": "create_pull_request",
+   "description": "Create a new pull request in a GitHub repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "base": {},
+     "body": {},
+     "draft": {},
+     "head": {},
+     "maintainer_can_modify": {},
+     "owner": {},
+     "repo": {},
+     "reviewers": {},
+     "title": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "title",
+     "head",
+     "base"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Open new pull request"
+   }
+  },
+  {
+   "name": "create_repository",
+   "description": "Create a new GitHub repository in your account or specified organization",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "autoInit": {},
+     "description": {},
+     "name": {},
+     "organization": {},
+     "private": {}
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Create repository"
+   }
+  },
+  {
+   "name": "delete_file",
+   "description": "Delete a file from a GitHub repository",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "branch": {},
+     "message": {},
+     "owner": {},
+     "path": {},
+     "repo": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "path",
+     "message",
+     "branch"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Delete file"
+   }
+  },
+  {
+   "name": "fork_repository",
+   "description": "Fork a GitHub repository to your account or specified organization",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "organization": {},
+     "owner": {},
+     "repo": {}
+    },
+    "required": [
+     "owner",
+     "repo"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Fork repository"
+   }
+  },
+  {
+   "name": "get_commit",
+   "description": "Get details for a commit from a GitHub repository",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "detail": {},
+     "owner": {},
+     "page": {},
+     "perPage": {},
+     "repo": {},
+     "sha": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "sha"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Get commit details"
+   }
+  },
+  {
+   "name": "get_file_contents",
+   "description": "Get the contents of a file or directory from a GitHub repository",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fields": {},
+     "owner": {},
+     "path": {},
+     "ref": {},
+     "repo": {},
+     "sha": {}
+    },
+    "required": [
+     "owner",
+     "repo"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Get file or directory contents"
+   }
+  },
+  {
+   "name": "get_label",
+   "description": "Get a specific label from a repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {},
+     "owner": {},
+     "repo": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "name"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Get a specific label from a repository"
+   }
+  },
+  {
+   "name": "get_latest_release",
+   "description": "Get the latest release in a GitHub repository",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "owner": {},
+     "repo": {}
+    },
+    "required": [
+     "owner",
+     "repo"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Get latest release"
+   }
+  },
+  {
+   "name": "get_me",
+   "description": "Get details of the authenticated GitHub user.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Get my user profile"
+   }
+  },
+  {
+   "name": "get_release_by_tag",
+   "description": "Get a specific release by its tag name in a GitHub repository",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "owner": {},
+     "repo": {},
+     "tag": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "tag"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Get a release by tag name"
+   }
+  },
+  {
+   "name": "get_tag",
+   "description": "Get details about a specific git tag in a GitHub repository",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "owner": {},
+     "repo": {},
+     "tag": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "tag"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Get tag details"
+   }
+  },
+  {
+   "name": "get_team_members",
+   "description": "Get member usernames of a specific team in an organization.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "org": {},
+     "team_slug": {}
+    },
+    "required": [
+     "org",
+     "team_slug"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Get team members"
+   }
+  },
+  {
+   "name": "get_teams",
+   "description": "Get details of the teams the user is a member of.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "user": {}
+    }
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Get teams"
+   }
+  },
+  {
+   "name": "issue_read",
+   "description": "Get information about a specific issue in a GitHub repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "issue_number": {},
+     "method": {},
+     "owner": {},
+     "page": {},
+     "perPage": {},
+     "repo": {}
+    },
+    "required": [
+     "method",
+     "owner",
+     "repo",
+     "issue_number"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Get issue details"
+   }
+  },
+  {
+   "name": "issue_write",
+   "description": "Create a new or update an existing issue in a GitHub repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "assignees": {},
+     "body": {},
+     "duplicate_of": {},
+     "issue_fields": {},
+     "issue_number": {},
+     "labels": {},
+     "method": {},
+     "milestone": {},
+     "owner": {},
+     "parent_issue_number": {},
+     "parent_owner": {},
+     "parent_repo": {},
+     "repo": {},
+     "state": {},
+     "state_reason": {},
+     "title": {},
+     "type": {}
+    },
+    "required": [
+     "method",
+     "owner",
+     "repo"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Create or update issue/pull request"
+   }
+  },
+  {
+   "name": "list_branches",
+   "description": "List branches in a GitHub repository",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "owner": {},
+     "page": {},
+     "perPage": {},
+     "repo": {}
+    },
+    "required": [
+     "owner",
+     "repo"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "List branches"
+   }
+  },
+  {
+   "name": "list_commits",
+   "description": "Get list of commits of a branch in a GitHub repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "author": {},
+     "fields": {},
+     "owner": {},
+     "page": {},
+     "path": {},
+     "perPage": {},
+     "repo": {},
+     "sha": {},
+     "since": {},
+     "until": {}
+    },
+    "required": [
+     "owner",
+     "repo"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "List commits"
+   }
+  },
+  {
+   "name": "list_issue_fields",
+   "description": "List issue fields for a repository or organization.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "owner": {},
+     "repo": {}
+    },
+    "required": [
+     "owner"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "List issue fields"
+   }
+  },
+  {
+   "name": "list_issue_types",
+   "description": "List supported issue types for a repository or its owner organization.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "owner": {},
+     "repo": {}
+    },
+    "required": [
+     "owner"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "List available issue types"
+   }
+  },
+  {
+   "name": "list_issues",
+   "description": "List issues in a GitHub repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "after": {},
+     "direction": {},
+     "field_filters": {},
+     "fields": {},
+     "labels": {},
+     "orderBy": {},
+     "owner": {},
+     "perPage": {},
+     "repo": {},
+     "since": {},
+     "state": {}
+    },
+    "required": [
+     "owner",
+     "repo"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "List issues"
+   }
+  },
+  {
+   "name": "list_pull_requests",
+   "description": "List pull requests in a GitHub repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "base": {},
+     "direction": {},
+     "fields": {},
+     "head": {},
+     "owner": {},
+     "page": {},
+     "perPage": {},
+     "repo": {},
+     "sort": {},
+     "state": {}
+    },
+    "required": [
+     "owner",
+     "repo"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "List pull requests"
+   }
+  },
+  {
+   "name": "list_releases",
+   "description": "List releases in a GitHub repository",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fields": {},
+     "owner": {},
+     "page": {},
+     "perPage": {},
+     "repo": {}
+    },
+    "required": [
+     "owner",
+     "repo"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "List releases"
+   }
+  },
+  {
+   "name": "list_repository_collaborators",
+   "description": "List collaborators of a GitHub repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "affiliation": {},
+     "owner": {},
+     "page": {},
+     "perPage": {},
+     "repo": {}
+    },
+    "required": [
+     "owner",
+     "repo"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "List repository collaborators"
+   }
+  },
+  {
+   "name": "list_tags",
+   "description": "List git tags in a GitHub repository",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "owner": {},
+     "page": {},
+     "perPage": {},
+     "repo": {}
+    },
+    "required": [
+     "owner",
+     "repo"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "List tags"
+   }
+  },
+  {
+   "name": "merge_pull_request",
+   "description": "Merge a pull request in a GitHub repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "commit_message": {},
+     "commit_title": {},
+     "expectedHeadSha": {},
+     "merge_method": {},
+     "owner": {},
+     "pullNumber": {},
+     "repo": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "pullNumber"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Merge pull request"
+   }
+  },
+  {
+   "name": "pull_request_read",
+   "description": "Get information on a specific pull request in GitHub repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "after": {},
+     "method": {},
+     "owner": {},
+     "page": {},
+     "perPage": {},
+     "pullNumber": {},
+     "repo": {}
+    },
+    "required": [
+     "method",
+     "owner",
+     "repo",
+     "pullNumber"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Get details for a single pull request"
+   }
+  },
+  {
+   "name": "pull_request_review_write",
+   "description": "Create and/or submit, delete review of a pull request.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "body": {},
+     "commitID": {},
+     "event": {},
+     "method": {},
+     "owner": {},
+     "pullNumber": {},
+     "repo": {},
+     "threadId": {}
+    },
+    "required": [
+     "method",
+     "owner",
+     "repo",
+     "pullNumber"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Write operations (create, submit, delete) on pull request reviews"
+   }
+  },
+  {
+   "name": "push_files",
+   "description": "Push multiple files to a GitHub repository in a single commit",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "branch": {},
+     "files": {},
+     "message": {},
+     "owner": {},
+     "repo": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "branch",
+     "files",
+     "message"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Push files to repository"
+   }
+  },
+  {
+   "name": "request_copilot_review",
+   "description": "Request a GitHub Copilot code review for a pull request.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "owner": {},
+     "pullNumber": {},
+     "repo": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "pullNumber"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Request Copilot review"
+   }
+  },
+  {
+   "name": "search_code",
+   "description": "Fast and precise code search across ALL GitHub repositories using GitHub's native search engine.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fields": {},
+     "order": {},
+     "page": {},
+     "perPage": {},
+     "query": {},
+     "sort": {}
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Search code"
+   }
+  },
+  {
+   "name": "search_commits",
+   "description": "Search for commits across GitHub repositories using GitHub's commit search syntax.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "order": {},
+     "page": {},
+     "perPage": {},
+     "query": {},
+     "sort": {}
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Search commits"
+   }
+  },
+  {
+   "name": "search_issues",
+   "description": "Search issues using natural-language semantic matching.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fields": {},
+     "order": {},
+     "owner": {},
+     "page": {},
+     "perPage": {},
+     "query": {},
+     "repo": {},
+     "sort": {}
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Search issues"
+   }
+  },
+  {
+   "name": "search_pull_requests",
+   "description": "Search for pull requests in GitHub repositories using issues search syntax already scoped to is:pr",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fields": {},
+     "order": {},
+     "owner": {},
+     "page": {},
+     "perPage": {},
+     "query": {},
+     "repo": {},
+     "sort": {}
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Search pull requests"
+   }
+  },
+  {
+   "name": "search_repositories",
+   "description": "Find GitHub repositories by name, description, readme, topics, or other metadata.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "minimal_output": {},
+     "order": {},
+     "page": {},
+     "perPage": {},
+     "query": {},
+     "sort": {}
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Search repositories"
+   }
+  },
+  {
+   "name": "search_users",
+   "description": "Find GitHub users by username, real name, or other profile information.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "order": {},
+     "page": {},
+     "perPage": {},
+     "query": {},
+     "sort": {}
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Search users"
+   }
+  },
+  {
+   "name": "sub_issue_write",
+   "description": "Add a sub-issue to a parent issue in a GitHub repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "after_id": {},
+     "before_id": {},
+     "issue_number": {},
+     "method": {},
+     "owner": {},
+     "replace_parent": {},
+     "repo": {},
+     "sub_issue_id": {}
+    },
+    "required": [
+     "method",
+     "owner",
+     "repo",
+     "issue_number",
+     "sub_issue_id"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Change sub-issue"
+   }
+  },
+  {
+   "name": "ui_get",
+   "description": "Fetch UI data for MCP Apps (labels, assignees, milestones, issue types, branches, issue fields, reviewers).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "method": {},
+     "owner": {},
+     "repo": {}
+    },
+    "required": [
+     "method",
+     "owner"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true,
+    "title": "Get UI data"
+   }
+  },
+  {
+   "name": "update_issue_comment",
+   "description": "Update the body of an existing issue or pull request conversation comment.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "body": {},
+     "comment_id": {},
+     "owner": {},
+     "repo": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "comment_id",
+     "body"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Update issue comment"
+   }
+  },
+  {
+   "name": "update_pull_request",
+   "description": "Update an existing pull request in a GitHub repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "base": {},
+     "body": {},
+     "draft": {},
+     "maintainer_can_modify": {},
+     "owner": {},
+     "pullNumber": {},
+     "repo": {},
+     "reviewers": {},
+     "state": {},
+     "title": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "pullNumber"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Edit pull request"
+   }
+  },
+  {
+   "name": "update_pull_request_branch",
+   "description": "Update the branch of a pull request with the latest changes from the base branch.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "expectedHeadSha": {},
+     "owner": {},
+     "pullNumber": {},
+     "repo": {}
+    },
+    "required": [
+     "owner",
+     "repo",
+     "pullNumber"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": false,
+    "title": "Update pull request branch"
+   }
+  }
+ ]
+}

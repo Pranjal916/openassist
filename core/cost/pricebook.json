@@ -1,0 +1,53 @@
+{
+  "_comment": "Reference price book — the published rate for every model that charges one, and the only input to `cost`: tokens x what the model that actually ran them charges. USD per million tokens, Anthropic list rates. Update when public prices change; tests/cost/test_cost_arithmetic.py reconciles the arithmetic against the captured fixture.",
+  "_cache_note": "cache_read is 0.1x input except claude-opus-5-5 (0.05x) and claude-fable-5-1 (0.025x); cache_write_5m is 1.25x input; cache_write_1h is 2.0x input.",
+  "_sonnet_5_note": "Sonnet 5 is priced at the published standard rate (2.00/10.00 per million input/output tokens), not the $3/$15 increase that never took effect: carrying the higher figure overstates every Sonnet 5 call by half again. The vendor pricing page (platform.claude.com/docs/en/about-claude/pricing) carries this note verbatim: 'The $2/$10 per million input/output token pricing for Claude Sonnet 5, announced at launch as introductory pricing through August 31, 2026, is now the standard price. The previously scheduled increase to $3/$15 per million input/output tokens on September 1, 2026 will not occur.' The wrong number most likely came from pricing that increase in ahead of time. Every other model in this book is checked against the same page. What lets a wrong row survive: `metering.py` calls baseline 'collected, not estimated' because it prefers the CLI's own costUSD — but nothing ever compared the two, so a fallback to a wrong book is indistinguishable from a correct collection. That comparison is the fix that keeps this from recurring, not this line.",
+  "_openai_note": "OpenAI rows are the Standard tier at short context (developers.openai.com/api/docs/pricing, 2026-10-24); OpenAI bills no cache write, so both write rates are the input rate, and a -pro row with no cached rate carries the input rate there. A model without a row here is refused before any request, because lookup is by longest prefix and a missing -pro, -mini or dated-snapshot row would be priced as its base model: add the variant in the same commit as the base.",
+  "_stub_note": "stub-large and stub-small, the journey's fixture models, stay OUT of this book on purpose: an unpriced model is refused before a request is built.",
+  "updated": "2026-10-19",
+  "models": {
+    "claude-fable-5-1": { "input": 10.00, "output": 50.00, "cache_read": 0.25, "cache_write_5m": 12.50, "cache_write_1h": 20.00 },
+    "claude-opus-5-5":  { "input":  4.00, "output": 20.00, "cache_read": 0.20, "cache_write_5m":  5.00, "cache_write_1h":  8.00 },
+    "claude-sonnet-5-5":{ "input":  2.00, "output": 10.00, "cache_read": 0.20, "cache_write_5m":  2.50, "cache_write_1h":  4.00 },
+    "claude-fable-5":   { "input": 10.00, "output": 50.00, "cache_read": 1.00, "cache_write_5m": 12.50, "cache_write_1h": 20.00 },
+    "claude-opus-5":    { "input":  5.00, "output": 25.00, "cache_read": 0.50, "cache_write_5m":  6.25, "cache_write_1h": 10.00 },
+    "claude-opus-4-8":  { "input":  5.00, "output": 25.00, "cache_read": 0.50, "cache_write_5m":  6.25, "cache_write_1h": 10.00 },
+    "claude-opus-4-7":  { "input":  5.00, "output": 25.00, "cache_read": 0.50, "cache_write_5m":  6.25, "cache_write_1h": 10.00 },
+    "claude-opus-4-6":  { "input":  5.00, "output": 25.00, "cache_read": 0.50, "cache_write_5m":  6.25, "cache_write_1h": 10.00 },
+    "claude-sonnet-5":  { "input":  2.00, "output": 10.00, "cache_read": 0.20, "cache_write_5m":  2.50, "cache_write_1h":  4.00 },
+    "claude-sonnet-4-6":{ "input":  3.00, "output": 15.00, "cache_read": 0.30, "cache_write_5m":  3.75, "cache_write_1h":  6.00 },
+    "claude-haiku-4-5": { "input":  1.00, "output":  5.00, "cache_read": 0.10, "cache_write_5m":  1.25, "cache_write_1h":  2.00 },
+    "gpt-6-astra": { "input": 10.00, "output":  50.00, "cache_read":  1.00, "cache_write_5m": 10.00, "cache_write_1h": 10.00 },
+    "gpt-6.1-sol": { "input":  2.00, "output":  10.00, "cache_read":  0.10, "cache_write_5m":  2.00, "cache_write_1h":  2.00 },
+    "gpt-6-sol":   { "input":  2.00, "output":  10.00, "cache_read":  0.20, "cache_write_5m":  2.00, "cache_write_1h":  2.00 },
+    "gpt-6-luna":  { "input":  0.10, "output":   0.50, "cache_read":  0.01, "cache_write_5m":  0.10, "cache_write_1h":  0.10 },
+    "gpt-5.5":     { "input":  5.00, "output":  30.00, "cache_read":  0.50, "cache_write_5m":  5.00, "cache_write_1h":  5.00 },
+    "gpt-5.5-pro": { "input": 30.00, "output": 180.00, "cache_read": 30.00, "cache_write_5m": 30.00, "cache_write_1h": 30.00 },
+    "gpt-5.4":     { "input":  2.50, "output":  15.00, "cache_read":  0.25, "cache_write_5m":  2.50, "cache_write_1h":  2.50 },
+    "gpt-5.4-pro": { "input": 30.00, "output": 180.00, "cache_read": 30.00, "cache_write_5m": 30.00, "cache_write_1h": 30.00 },
+    "gpt-5.4-mini":{ "input":  0.75, "output":   4.50, "cache_read": 0.075, "cache_write_5m":  0.75, "cache_write_1h":  0.75 },
+    "gpt-5.4-nano":{ "input":  0.20, "output":   1.25, "cache_read":  0.02, "cache_write_5m":  0.20, "cache_write_1h":  0.20 },
+    "gpt-4.1":     { "input":  2.00, "output":   8.00, "cache_read":  0.50, "cache_write_5m":  2.00, "cache_write_1h":  2.00 },
+    "gpt-4.1-mini":      { "input":  0.40, "output":   1.60, "cache_read":  0.10, "cache_write_5m":  0.40, "cache_write_1h":  0.40 },
+    "gpt-4.1-nano":      { "input":  0.10, "output":   0.40, "cache_read": 0.025, "cache_write_5m":  0.10, "cache_write_1h":  0.10 },
+    "gpt-4o":      { "input":  2.50, "output":  10.00, "cache_read":  1.25, "cache_write_5m":  2.50, "cache_write_1h":  2.50 },
+    "gpt-4o-2024-05-13": { "input":  5.00, "output":  15.00, "cache_read":  5.00, "cache_write_5m":  5.00, "cache_write_1h":  5.00 },
+    "gpt-4o-mini": { "input":  0.15, "output":   0.60, "cache_read": 0.075, "cache_write_5m":  0.15, "cache_write_1h":  0.15 }
+  },
+  "tier_defaults": {
+    "_comment": "What a task of tier T is worth at market, independent of what actually ran it. This is how a free local model still gets credited against the yardstick (C2).",
+    "cheap": "claude-haiku-4-5",
+    "mid": "claude-sonnet-5",
+    "hard": "claude-opus-5"
+  },
+  "local_models": {
+    "_comment": "Ollama, running on the same machine. A local model charges nothing, so a local row's `cost` is 0.00 -- it is not priced at the tier_defaults model above, which would be a number about a call that did not happen. The tier is still real and does two jobs that are not pricing a call that ran: it routes, and it gives the admission gate an upper bound before a model nobody has priced runs. A model missing here silently tiers as cheap, so the row lands in the same commit the model does.",
+    "qwen2.5:7b-instruct": { "tier": "cheap" },
+    "qwen3.8": { "tier": "mid" },
+    "deepseek-r1:32b": { "tier": "hard" },
+    "nomic-embed-text": { "tier": "cheap", "chat": false, "_why": "the embedder. It is in /api/tags like everything else, and without this flag the router's alphabetical tie-break chose it as a conversation partner." },
+    "mxbai-embed-large": { "tier": "cheap", "chat": false, "_why": "an embedder the Models page offers beside nomic-embed-text (`models.embedder`); an unlisted model is taken for a chat model, so every embedder it can offer is named here." },
+    "bge-m3": { "tier": "cheap", "chat": false, "_why": "a multilingual embedder, offered as `models.embedder`." },
+    "embeddinggemma": { "tier": "cheap", "chat": false, "_why": "a multilingual embedder, offered as `models.embedder`." }
+  }
+}

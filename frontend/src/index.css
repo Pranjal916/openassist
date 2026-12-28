@@ -1,0 +1,997 @@
+/* THE CLASS SCAN IS `frontend/src` ALONE: the image copies that folder and no test or e2e file, so a scan of the whole frontend would make `make build` and the image
+   write different app.css. */
+@import "tailwindcss" source("./");
+
+/* tokens.css IS STILL THE SINGLE SOURCE (ADR-002's rule, kept by ADR-006).
+ *
+ * It is loaded by the Python shell as its own <link>, untouched by this build. Everything
+ * below only teaches Tailwind the
+ * NAMES — `@theme inline` emits `var(--bg)` rather than resolving it at build time, so a
+ * theme flip, the light/dark media query and the `data-env` override all keep working at
+ * runtime exactly as they did. Baking the values in here would give us a second palette
+ * that drifts, which is the bug ADR-002 was written after. */
+@theme inline {
+  /* Tailwind's own default palette is SWITCHED OFF. `bg-emerald-500` was a live
+     utility that passed every lint — zero usages, but an open door is an open door: every
+     colour on this surface resolves to a token below or it does not compile. */
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-fg-dim: var(--fg-dim);
+  --color-fg-dimmer: var(--fg-dimmer);
+  --color-surface-3: var(--surface-3);
+  --color-line-hi: var(--line-hi);
+  --color-line-ctl: var(--line-ctl);
+  --color-rail: var(--rail);
+  /* THE FOUR HUES. Four names, four meanings — amber is only ever "something is
+     waiting on you", so there is still no `warn` and no `accent` anywhere on this
+     surface. `on-signal` is the ink that sits ON a filled amber control, which is the
+     one place a hue becomes a background; `signal-solid` is that background, and each hue's
+     `-soft` is its tag ground. */
+  --color-signal: var(--signal);
+  --color-signal-soft: var(--signal-soft);
+  --color-signal-solid: var(--signal-solid);
+  --color-here: var(--here);
+  --color-here-soft: var(--here-soft);
+  --color-sent: var(--sent);
+  --color-sent-soft: var(--sent-soft);
+  --color-stop: var(--stop);
+  --color-stop-soft: var(--stop-soft);
+  --color-on-signal: var(--on-signal);
+  /* AND THE CONNECTION LIGHT. One sentence of meaning —
+     "the event stream is open, so what you are looking at is current" — and nothing else on
+     this surface may wear it. It is not called `ok`: that name once meant two things. */
+  --color-live: var(--live);
+  /* THE BRAND ROLES. --brand is the action colour (the prototype's accent), --sidebar a
+     panel that stays dark in both themes. These are brand roles, not states — the four hues
+     above keep their meanings, and `accent` stays a retired name. */
+  --color-brand: var(--brand);
+  --color-brand-2: var(--brand-2);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-ink: var(--sidebar-ink);
+  --color-sidebar-muted: var(--sidebar-muted);
+  /* The mark has two colours (the second is the orbit dot of a mark that is working), and
+     --spec is the spec layer's outline ink. */
+  --color-spec: var(--spec);
+  /* The overlay behind a sheet. Already in tokens.css with a light and a dark
+     value; it was never mapped into Tailwind because nothing had opened over the
+     page until the ask panel. Mapped rather than hard-coded, so the one place
+     a colour is defined stays the one place. */
+  --color-scrim: var(--scrim);
+
+  /* The categorical series ramp. Six steps, searched through the dataviz validator
+     against both surfaces and re-stepped per theme in tokens.css — exposed here by NAME
+     only, like everything above, so a `bg-c2` in a class attribute resolves at runtime and
+     flips with the theme. `frontend/src/ui/Chart.tsx` reads them as `var(--c2)` strings
+     instead, because recharts takes a colour as a prop rather than a class, and a slice's
+     hue has to be one value shared by its mark, its legend swatch and its tooltip key —
+     two spellings of the same colour is how a legend starts disagreeing with its chart. */
+  --color-c1: var(--c1);
+  --color-c2: var(--c2);
+  --color-c3: var(--c3);
+  --color-c4: var(--c4);
+  --color-c5: var(--c5);
+  --color-c6: var(--c6);
+
+  --font-sans: var(--sans);
+  --font-serif: var(--serif);
+  --font-mono: var(--mono);
+  /* Clarity has one face for the voice and the interface, so `font-serif` is the same
+     stack as `font-sans`: page titles take the theme without a call site changing. */
+
+  --radius-sm: var(--r-sm);
+  /* `--radius-DEFAULT` is the v3 spelling — v4 reads the bare `--radius` for the
+     `rounded` utility, so the v3 name compiled to nothing and `rounded` silently
+     fell back to the framework 0.25rem. */
+  --radius: var(--r);
+  --radius-pill: var(--r-pill);
+  --radius-card: var(--r-card);
+  --radius-in: var(--r-in);
+  /* The product's phone line: below it the rail is hidden and `PhoneBars` is the nav. */
+  --breakpoint-nav: 47.5rem;
+  --shadow-rest: var(--shadow-1);
+  --container-thread: var(--thread-w);
+  --radius-m: var(--r-m);
+  --radius-l: var(--r-l);
+  --radius-xl: var(--r-xl);
+
+  /* THE TYPE SCALE, REACHABLE.
+   *
+   * tokens.css has carried a considered type scale since ADR-002 and almost nothing used
+   * it: components reached for Tailwind's own `text-lg` / `text-sm` / `text-xs`, so the
+   * scale sat in one file while every screen rendered the framework's defaults. That is
+   * the whole "why does this feel unconsidered" answer — a page title was 18px because
+   * `text-lg` is 18px, not because anyone chose 18px.
+   *
+   * Named by ROLE, not by size, so `text-title` stays correct when the scale is retuned.
+   * Line-height and tracking ride along in the same utility, which is what stops the three
+   * from drifting apart at call sites. */
+  --text-hero: var(--t-hero-size);
+  --text-hero--line-height: var(--t-hero-lh);
+  --text-hero--letter-spacing: var(--t-hero-track);
+
+  --text-num: var(--t-num-size);
+  --text-num--line-height: var(--t-num-lh);
+  --text-num--letter-spacing: var(--t-num-track);
+
+  --text-ui: var(--t-ui-size);
+  --text-ui--line-height: var(--t-ui-lh);
+  --text-ui--letter-spacing: var(--t-ui-track);
+
+  --text-micro: var(--t-micro-size);
+  --text-micro--line-height: var(--t-micro-lh);
+  --text-micro--letter-spacing: var(--t-micro-track);
+
+  --text-display: var(--t-display-size);
+  --text-display--line-height: var(--t-display-lh);
+  --text-display--letter-spacing: var(--t-display-track);
+
+  --text-title: var(--t-title-size);
+  --text-title--line-height: var(--t-title-lh);
+  --text-title--letter-spacing: var(--t-title-track);
+
+  --text-sheet: var(--fs-sheet);
+  --text-sheet--line-height: 1.25;
+  --text-sheet--letter-spacing: -0.02em;
+
+  --text-lead: var(--t-lead-size);
+  --text-lead--line-height: var(--t-lead-lh);
+  --text-lead--letter-spacing: var(--t-lead-track);
+
+  --text-body: var(--t-body-size);
+  --text-body--line-height: var(--t-body-lh);
+  --text-body--letter-spacing: var(--t-body-track);
+
+  --text-eyebrow: var(--t-eyebrow-size);
+  --text-eyebrow--line-height: var(--t-eyebrow-lh);
+  --text-eyebrow--letter-spacing: var(--t-eyebrow-track);
+
+  --text-meta: var(--t-meta-size);
+  --text-meta--line-height: var(--t-meta-lh);
+  --text-meta--letter-spacing: var(--t-meta-track);
+
+  --text-greeting: var(--t-greeting-size);
+  --text-greeting--line-height: var(--t-greeting-lh);
+  --text-greeting--letter-spacing: var(--t-greeting-track);
+  --text-greeting--font-weight: var(--t-greeting-weight);
+
+  --spacing-card: var(--card-pad);
+  --spacing-gap: var(--card-gap);
+}
+
+/* The shell's own frame. Everything else is utilities. */
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: var(--t-root-size);
+  line-height: var(--t-root-lh);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* WHICH INSTANCE IS THIS. `--dev-edge` is transparent and full ink on a
+   dev instance (tokens.css, last block), drawn as a 2px rule along the top of the page.
+   Dev and prod served byte-identical pages, and the only way to tell which one you were
+   about to click a button in was the port number in the address bar — where the button in
+   question can promote a release or ingest a vault.
+   FIXED AND ON TOP, not an inset shadow on `body`: the first draft was, and the shell's
+   own opaque background painted straight over it, so the frame rendered as nothing at all
+   on the only instance that needed it. Verified by looking rather than by reading the
+   rule. `pointer-events: none` because a 2px strip across the top of the viewport would
+   otherwise eat clicks on whatever sits under it. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: var(--dev-edge);
+  z-index: 100;
+  pointer-events: none;
+}
+
+/* Motion respects the token, which is already zeroed under prefers-reduced-motion. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+:root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Focus must be visible — a 2px ring, in every case, including for mouse users. This
+ * product is operated at a keyboard by someone reading a trace, and hiding focus to keep
+ * a screen tidy is the single most common way an instrument becomes unusable.
+ *
+ * THE RING IS `--focus`, the action colour (--brand): a brand role, not one of the four hues,
+ * so a ring never claims something is waiting on you. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+/* A field that is the head of its own sheet (the palette's) has the sheet's rounded frame around it, which clips a ring drawn outside it: its focus is the rule under it turning blue. */
+.bare-focus:focus-visible {
+  outline: none;
+}
+/* ONE FOCUS RING ON THE COMPOSER: the box draws it (`focus-within`), so the field inside draws none of its own. */
+.ask-area:focus-visible {
+  outline: none;
+}
+/* A container the page moves focus to (tabindex -1: a card, a dialog) is no control, so it takes no ring of its own; the controls inside it carry theirs. */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+/* ---------------------------------------------------------------- scrollbars ----
+   THIS PRODUCT HAD NONE, AND THAT WAS THE BUG. Not one
+   `::-webkit-scrollbar`, `scrollbar-width` or `scrollbar-gutter` anywhere in this tree or
+   in tokens.css, so all ~56 scroll containers drew the raw OS scrollbar — a white bar down
+   the side of a dark instrument, in the one place the palette had no opinion.
+
+   THIN, HUELESS, ONE RULE FOR THE WHOLE PRODUCT. A scrollbar is chrome about chrome: it
+   reports where you are in a list and it is never the thing being read, so it gets the
+   structure token the rules and borders use and none of the four meanings. A hued
+   scrollbar would be a colour with no token role, which is a failed review by the
+   standing rule, and an amber one would claim something is waiting on you on every long
+   page.
+
+   BROAD, NOT ON A CLASS, and that is the difference between fixing this and fixing a
+   quarter of it. `.scroll-x` and `.scroll-y` below are about thirteen of those containers;
+   the other forty-three are raw Tailwind `overflow-*` utilities that no stylesheet in this
+   repository has a name for.
+
+   AND THE TWO PROPERTIES NEED DIFFERENT REACH, which a first draft got wrong and a driven
+   test caught: `scrollbar-color` INHERITS and `scrollbar-width` does NOT. Declaring both at
+   the root left every scroller in the product resolving `scrollbar-width: auto` — the OS
+   bar, at OS width, wearing our colours — which looked like the fix from the stylesheet and
+   was not the fix on the element. So the width goes on `*`, one declaration, the way
+   Tailwind's own preflight puts `box-sizing` there, and it reaches containers written after
+   this comment as well as the ones written before it.
+
+   THE LEGACY BLOCK IS GUARDED, and the guard is load-bearing rather than tidy: a browser
+   that supports `scrollbar-color` IGNORES `::-webkit-scrollbar` on that element, so the
+   two spellings unguarded are one dead rule and one live one, and which is which changes
+   under the reader. `@supports not` makes the old pseudo-elements reach exactly the
+   browsers that need them (Safari below 26.2), where they are the only way to say this. */
+:root {
+  --scrollbar-thumb: var(--line-hi);
+  --scrollbar-thumb-hover: var(--fg-dimmer);
+  --scrollbar-track: transparent;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+* { scrollbar-width: thin; }
+
+/* THE THUMB LIFTS WHILE THE POINTER IS IN THE PANE, and it is scoped to the two named
+   scrollers on purpose. The standard property colours a scrollbar from its CONTAINER, so
+   there is no selector for "the thumb is hovered" — the honest approximation is "you are
+   inside this pane", and that only means something on a widget with its own box. Applied
+   to every scroller it would mean "the pointer is somewhere in the window", which is
+   always. No transition: a paint transition is a motion-budget entry, and a scrollbar
+   brightening is not a state change worth spending one on. */
+.scroll-x:hover, .scroll-y:hover { scrollbar-color: var(--scrollbar-thumb-hover) var(--scrollbar-track); }
+
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+  /* The border plus `background-clip` is what makes a 10px track hold a 4px thumb with
+     air around it. A bare 4px `width` would shrink the hit area to 4px too, which is
+     under every pointer-target floor there is. */
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border: 3px solid transparent;
+    background-clip: content-box;
+    border-radius: var(--r-pill);
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); background-clip: content-box; }
+  ::-webkit-scrollbar-corner { background: var(--scrollbar-track); }
+}
+
+/* A NESTED SCROLLER STOPS AT ITS OWN END. Without this, reaching the bottom of a chat
+   transcript hands the wheel to the page behind it and the room scrolls out from under the
+   thing you were reading — the invisible detail nobody notices working and everybody
+   notices missing. `overscroll-behavior` does NOT inherit, so unlike the two properties
+   above this needs a real selector list, and the attribute selectors are how it reaches the
+   forty-three containers that wear a Tailwind utility instead of a name. */
+.scroll-x, .scroll-y,
+[class~="overflow-auto"], [class~="overflow-y-auto"], [class~="overflow-x-auto"],
+[class~="overflow-scroll"], [class~="overflow-y-scroll"], [class~="overflow-x-scroll"] {
+  overscroll-behavior: contain;
+}
+
+/* Wide content scrolls inside its own container; the page body never scrolls sideways. */
+.scroll-x { overflow-x: auto; }
+
+/* TALL content does the same, and needs a height to scroll INSIDE of. A widget holding
+ * hundreds of rows — the ledger, the occurrence list — otherwise grows the page, which
+ * carries its own filters and its own totals off the top of the viewport exactly when
+ * there are enough rows to want them. `dvh` rather than `vh` because a mobile browser's
+ * chrome moves and `vh` does not. */
+.scroll-y { overflow-y: auto; max-height: min(60dvh, 34rem); }
+
+/* ------------------------------------------------------------------ the card ----
+   The kit's material. Hand-authored rather than utility-composed because the
+   elevation ladder is a CONTRACT (elev-1 resting, elev-2 raised,
+   glow the hover halo) and a contract wants one spelling. `--hue` is the card's domain
+   token, set inline by the component (`style={{ "--hue": "var(--signal)" }}`); the glow
+   formula in tokens.css mixes from it and falls back to TRANSPARENT when unset, so an
+   untoned card draws no ring at all — which is what the design draws. */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-1);
+}
+/* The page's `.card.pad`: 24 all round (`--s5`), the padding every Card wears. */
+.card-pad { padding: 1.5rem; }
+/* Hover lift: ONLY on cards that navigate (motion budget entry 3). A one-shot paint
+   transition at token duration, as the page draws it: the card rises two pixels, takes the
+   raised shadow and the stronger rule. Legal as a named budget entry, killed by reduced-motion
+   through both the tokens (0ms) and the override below. A toned card also gets the halo in its
+   own hue; an untoned one gets nothing but the page's shadow, so the two spellings agree. */
+.card-lift { transition: transform var(--d2) var(--ease), box-shadow var(--d2) var(--ease), border-color var(--d2); }
+.card-lift:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: var(--line-hi); }
+.card-lift[style*="--hue"]:hover { box-shadow: var(--shadow-2), var(--glow); }
+/* Motion budget entry: the disclosure chevron turns rather than swapping glyph.
+ *
+ * `Clip`'s control was a run of plain words with no affordance at rest, which is why the
+ * owner read "the rest of the steps" as prose and never pressed it. The chevron is the
+ * affordance and it has to read as ONE object in two positions — a ▾ replaced by a ▴ is two
+ * glyphs and the eye has to compare them; a ▾ that rotates is the same thing, moved, and
+ * that is the whole information the animation carries.
+ *
+ * `transform` only, so it composites and never reflows the row it sits in. `--dur-fast`
+ * like every other entry, and reduced-motion zeroes it through the token: the chevron then
+ * arrives already turned, which loses nothing — the direction it points is the state, and
+ * the turning was only ever the explanation of how it got there.
+ */
+.chevron-turn { transition: transform var(--dur-fast) ease-out; }
+.chevron-turn[data-open="true"] { transform: rotate(180deg); }
+
+/* Motion budget entry 7: a list row's own actions fade in when you reach for them.
+ *
+ * The row actions on the chat rail were permanently visible text links, so the word
+ * "delete" appeared once per conversation — the most dangerous verb on the screen was
+ * also the most repeated thing on it. They are quiet now and appear on hover or focus.
+ *
+ * OPACITY, not `display: none`. A control removed from the DOM is removed from the tab
+ * order and the accessibility tree with it, which would take rename and delete away from
+ * anyone driving by keyboard; `:focus-within` is what keeps the keyboard path equal to the
+ * mouse path. The fade exists so the appearance is not a flicker at the edge of vision;
+ * reduced-motion zeroes it with everything else and the reveal still works. */
+.row-actions {
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease-out;
+}
+li:hover > .row-actions,
+li:focus-within > .row-actions { opacity: 1; }
+/* AND WHILE ITS MENU IS OPEN, which `:focus-within` cannot see. The kebab's popover is
+   portaled to the body so the pane's own scroll box cannot clip it — which means the focus
+   inside it is not inside this `li`, so the two rules above stop matching the moment the
+   menu takes focus and the trigger fades out from under its own open menu. `:has` asks the
+   question the other way round: does this row contain a control that is currently
+   expanded. */
+.row-actions:has([aria-expanded="true"]) { opacity: 1; }
+/* A conversation turn is a `div`, not a list item, and it has the same problem the rail
+   had: `edit` printed under EVERY question, six times on
+   one screen, so the verb was the most repeated word in the transcript. Added as
+   its own selector rather than by loosening the `li` one above — widening a rule opens it
+   for everything that was relying on it to be narrow, and this needs a second case, not a
+   weaker first one. Same opacity treatment and the same reason: a control removed from the
+   DOM leaves the tab order with it. */
+.turn:hover > .row-actions,
+.turn:focus-within > .row-actions { opacity: 1; }
+/* A QUESTION'S PENCIL (`QuestionActions`) is one level down, in the bar under the plate, and a touch screen has no hover to reveal it:
+   there it is always drawn, in a 44px target. Its own rule, for the reason above. */
+.turn:hover .mebar > .row-actions,
+.turn:focus-within .mebar > .row-actions { opacity: 1; }
+@media (hover: none) { .mebar > .row-actions { opacity: 1; } }
+/* A THREAD ROW COSTS NOTHING OFF-SCREEN. `content-visibility: auto` lets the browser
+   skip layout and paint for rows nowhere near the viewport, which is what keeps a
+   hundred-turn thread cheap without a windowing library and its scroll-position
+   bookkeeping. `auto` (not `hidden`) keeps the text findable; the intrinsic size is only
+   the pre-render estimate — `useScrollAnchor` in `surfaces/chat` corrects the reader's
+   position when a row's real size lands. */
+.turn-row { content-visibility: auto; contain-intrinsic-size: auto 320px; }
+/* A FOLDER HEADING is neither, and shipping it as neither made its kebab a control nobody
+   could ever reach: the wrapper carried `.row-actions`, its parent was a plain `div`, so
+   nothing above it matched either selector and the opacity stayed 0 for good. The `:has`
+   rule above could not rescue it — that one keeps a trigger visible while its menu is open,
+   and you cannot open the menu of a button you cannot see. Third selector rather than a
+   looser first one, for the reason the paragraph above gives: widening a rule opens it for
+   everything that was relying on it to be narrow. */
+.row-head:hover > .row-actions,
+.row-head:focus-within > .row-actions { opacity: 1; }
+/* A SETTINGS ROW is a fourth shape, and it is the first one whose actions are not a direct
+   child. The row is two columns — the argument on the left, the control on the right — and
+   Save belongs to the control, so it sits one level down inside that column. A descendant
+   selector rather than a `>` for exactly that reason, and scoped to `.lever` rather than
+   loosening any of the three above, which is the rule this block has followed three times:
+   widening an existing selector opens it for everything relying on it to be narrow.
+
+   A DIRTY ROW DROPS THE CLASS ENTIRELY rather than being overridden here. An edited row's
+   Save must not depend on the pointer still being over the row that was edited — the reader
+   typed a number, looked away to read the reason beside it, and the only control that can
+   commit what they typed must not have faded out while they did. */
+.lever:hover .row-actions,
+.lever:focus-within .row-actions { opacity: 1; }
+/* The domain strip: a 3px top border in the card's own hue, the kin stills' colored
+   top-edge. Painted with a gradient so the radius clips it cleanly. */
+.card-strip {
+  background-image: linear-gradient(to bottom, var(--hue, var(--line-hi)) 3px, transparent 3px);
+}
+
+/* ------------------------------------------------------------- the room's edges ----
+   THE COLUMN'S PADDING, AND THE ONE WAY OUT OF IT. Two things in the room have to reach the
+   column's edges rather than sit inside them — the band at the top and the composer at the
+   bottom — because both are the frame around the content rather than content. A header inset
+   by the padding reads as the first card on the page.
+
+   Spelled here, once, rather than as a negative margin at each site: the escape has to be
+   exactly the padding, and two utility spellings of one number (`px-6 max-sm:px-3` against
+   `-mx-6 max-sm:-mx-3`) is two chances for the responsive halves to resolve in a different
+   order. They did: at 390 the bleed won where the padding did not and the band overflowed
+   the screen by the difference. One custom property cannot disagree with itself. */
+:root { --room-pad: 2rem; --room-pad-y: 2rem; --tabbar-h: 3.8125rem; }
+/* The phone's gutter is 16 by 20, from the same line the shell swaps the rail for the bars (`--breakpoint-nav`, 760). */
+@media (max-width: 47.4375rem) { :root { --room-pad: 1rem; --room-pad-y: 1.25rem; } }
+/* A ROOM WITH A PANE (the chat) on a phone: the conversation is the screen, so its column keeps half a line above and below rather than a page's 20 px. */
+@media (max-width: 47.4375rem) { .room-tight { --room-pad-y: 0.5rem; } }
+/* THE ROOM'S OWN SCROLLER WEARS THIS AND NOTHING ELSE DOES — `kernel/shell/App.tsx`, the
+   one element in the product that scrolls a whole room. `scrollbar-gutter: stable` rides
+   with the padding because that is the element the gutter is about: without it, a room
+   whose content grows past one screen gains a scrollbar and every word on it shifts left
+   by its width at the moment the reader is looking at something. A frame that moves when
+   the content does is the same defect the back link was, arriving through the layout. */
+.room-pad { padding-inline: var(--room-pad); scrollbar-gutter: stable; }
+.room-bleed { margin-inline: calc(var(--room-pad) * -1); padding-inline: var(--room-pad); }
+/* THE SAME ESCAPE WITHOUT THE PADDING BACK, for a room whose own first child owns the
+   edge. `room-bleed` hands the shell's inset straight back as padding, which is right for
+   the band — a bar with a rule under it that starts where the text starts — and wrong for
+   a room with a nav column down its left: the column would float 24px inside the rail with
+   a stripe of page showing between them, and a border that does not meet the border beside
+   it reads as a rendering fault rather than as a gutter. */
+.room-edge { margin-inline: calc(var(--room-pad) * -1); }
+
+/* THE ONE SCROLLER IN THIS PRODUCT WITH NO BAR, and the exception is argued rather than
+   taken. Everything else that scrolls says so — that is the rule the scrollbar work above
+   settled. This strip is 24px tall inside a 52px bar, so a thin horizontal bar under it
+   would take a sixth of the frame's height and draw a line across the chrome that means
+   nothing to anybody; and the strip cannot hide anything, because it holds one to three
+   controls whose ends are visible at every width the band is not already full. It exists
+   so a phone-width band can keep a fixed height AND every action still reachable. */
+.band-actions { scrollbar-width: none; }
+.band-actions::-webkit-scrollbar { display: none; }
+
+/* ------------------------------------------------------- the kit's pieces -------------
+   Each rule below is one kit piece, with its numbers and its token names. Sizes are in rem,
+   stated at the pixel value over a 16px root: the interface still grows with the reader's text
+   setting. Hand-authored here, beside `.card`, for the same reason: one spelling of each
+   piece, and no hue, size or shadow outside the tokens.
+
+   NO NEW MOTION. The design transitions the hover of a few of these; the motion budget is a
+   named list (SKILL.md), so only `.card-lift` above carries a transition. The others change
+   state at once, which is also what reduced motion does. */
+
+/* The chip: a small neutral tag, outlined, a pill. `chip-on` is the selected one, `chip-soft`
+   the quiet one, `chip-mono` carries a measurement or an id. */
+.chip {
+  display: inline-flex; align-items: center; gap: 0.3125rem; height: 1.375rem; padding: 0 0.5rem;
+  border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface);
+  font: 500 0.6875rem var(--f-ui); color: var(--fg-dim); white-space: nowrap;
+}
+.chip-mono { font: 400 0.65625rem var(--f-mono); }
+button.chip:hover { border-color: var(--line-hi); color: var(--fg); }
+.chip-on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.chip-soft { background: var(--surface-2); border-color: transparent; }
+/* A space's name wherever a plugin says where it is used (the prototype's `.spc`): a filled 20px tag, never an outlined chip. */
+.spc { display: inline-flex; align-items: center; gap: 0.3125rem; height: 1.25rem; padding: 0 0.4375rem; border-radius: 0.375rem; font-size: 0.6875rem;
+  font-weight: 600; background: var(--surface-3); color: var(--fg-dim); white-space: nowrap; text-decoration: none; }
+a.spc:hover { color: var(--fg); }
+/* On a phone the 20px tag is a 44px target: the tag keeps its look and a pseudo-element borrows the space around it. */
+@media (width < 47.5rem) { a.spc { position: relative; } a.spc::before { content: ""; position: absolute; inset: -0.75rem -0.1875rem; } }
+/* A thing drawn as the product will have it and not built yet: a dashed, uppercase tag that says so, on a control that does nothing. */
+/* How it works' architecture drawing: every colour is a token, so both themes carry it. A line or box says what it is by its class: `ac` is a call through the sentinel,
+   `hr` stays on this machine, `sn` leaves it, `no` is refused. */
+.dg { width: 100%; height: auto; display: block; font-family: var(--f-ui); }
+.dg .box { fill: var(--surface); stroke: var(--line-hi); stroke-width: 1; }
+.dg .box.zone { fill: var(--surface-2); stroke-dasharray: 4 4; }
+.dg .box.ac { stroke: var(--brand); stroke-width: 1.5; }
+.dg .box.hr { stroke: var(--here); stroke-width: 1.2; }
+.dg .box.sn { stroke: var(--sent); stroke-width: 1.2; }
+.dg .box.room.on { stroke: var(--here); stroke-width: 1.4; }
+.dg text { fill: var(--fg); font-size: 13px; font-weight: 600; }
+.dg text.s { fill: var(--fg-dimmer); font-size: 11px; font-weight: 450; }
+.dg text.z { fill: var(--fg-dimmer); font-size: 10.5px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; }
+.dg text.h { fill: var(--fg-dim); font-size: 11px; font-family: var(--f-mono); font-weight: 450; }
+.dg .ln { stroke: var(--fg-dimmer); stroke-width: 1.2; fill: none; }
+.dg .ln.ac { stroke: var(--brand); stroke-width: 1.5; }
+.dg .ln.hr { stroke: var(--here); }
+.dg .ln.sn { stroke: var(--sent); }
+.dg .ln.no { stroke: var(--stop); stroke-dasharray: 3 3; }
+.dg .dot { fill: var(--here); }
+.dg .x { stroke: var(--stop); stroke-width: 1.8; }
+/* The badge: what Pill draws. A tracked-out capital label, outlined; the hue, when there is
+   one, is on the word and 40% of it on the rule, so the label reads before the colour does.
+   Outlined rather than a filled plate: that is how the page draws it. */
+.badge {
+  display: inline-flex; align-items: center; gap: 0.25rem; font: 600 0.59375rem/1 var(--f-ui);
+  letter-spacing: .07em; text-transform: uppercase; padding: 0.25rem 0.375rem;
+  border-radius: 0.3125rem; border: 1px solid var(--line); color: var(--fg-dim); white-space: nowrap;
+}
+.badge-solid { background: var(--surface-2); border-color: transparent; }
+.badge-brand { color: var(--brand); border-color: color-mix(in srgb, var(--brand) 40%, transparent); }
+.badge-signal { color: var(--signal); border-color: color-mix(in srgb, var(--signal) 40%, transparent); }
+.badge-stop { color: var(--stop); border-color: color-mix(in srgb, var(--stop) 40%, transparent); }
+.badge-here { color: var(--here); border-color: color-mix(in srgb, var(--here) 40%, transparent); }
+.badge-sent { color: var(--sent); border-color: color-mix(in srgb, var(--sent) 40%, transparent); }
+
+/* The segmented control. */
+.seg {
+  display: inline-flex; padding: 2px; border-radius: var(--r-in); background: var(--surface-2);
+  border: 1px solid var(--line); gap: 2px;
+}
+.seg button {
+  height: 1.625rem; padding: 0 0.625rem; border-radius: 0.4375rem; font-size: 0.75rem; font-weight: 600;
+  color: var(--fg-dim); display: flex; align-items: center; gap: 0.375rem;
+}
+.seg button:hover { color: var(--fg); }
+.seg button[aria-pressed="true"], .seg button[aria-checked="true"] { background: var(--surface); color: var(--fg); box-shadow: var(--seg-on-shadow); }
+.seg-sm button { height: 1.375rem; padding: 0 0.5rem; font-size: 0.6875rem; }
+.seg[aria-busy="true"] { opacity: 0.7; cursor: progress; }
+
+/* The composer's mode control (`ModeSeg`): the one that sets how much runs unasked, so on a touch screen each
+   segment is a 44px target like the box's Send, and Act, the mode that runs, is the brand blue as v2 draws it. */
+@media (pointer: coarse) { .mode-seg .seg button { min-height: 2.75rem; } }
+/* and narrower on a phone, so the row still holds Stop (Stopping…) beside it. */
+@media (width < 47.5rem) { .mode-seg .seg button { padding: 0 0.5rem; } }
+.mode-seg .seg button[aria-pressed="true"]:has([data-mode="auto"]) { color: var(--brand); }
+/* The ask levers (Settings › Advanced) change what asks first, so on a touch screen each choice is a 44px target like the composer's modes. */
+@media (pointer: coarse) { .lever-seg .seg button { min-height: 2.75rem; min-width: 2.75rem; justify-content: center; } }
+/* EVERY SEGMENT IS A 44px TARGET ON A PHONE (Apple's bar): the tools' Allow / Ask / Off were 46x22, 36x22 and 33x22. The width is the phone's, not the pointer's, so a narrow
+   window with a mouse gets the same sizes, and a touch screen of any width does too. */
+@media (width < 47.5rem), (pointer: coarse) { .seg button { min-height: 2.75rem; min-width: 2.75rem; justify-content: center; } }
+
+/* The bar. Its fill is one child, `.bar-fill` (motion budget entry 4), and the split bar is
+   two: what stayed here on the left, what left on the right. */
+.bar { height: 0.3125rem; border-radius: 0.3125rem; background: var(--surface-3); overflow: hidden; position: relative; }
+.bar > .bar-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--fg-dim); }
+.bar > .bar-fill[data-tone="signal"] { background: var(--signal); }
+.bar > .bar-fill[data-tone="here"] { background: var(--here); }
+.bar > .bar-fill[data-tone="sent"] { background: var(--sent); }
+.bar > .bar-fill[data-tone="stop"] { background: var(--stop); }
+.bar.big { height: 0.5rem; }
+.bar > .bar-fill + .bar-fill { transform-origin: right; }
+
+/* The table. */
+.tbl { width: 100%; border-collapse: collapse; font-size: 0.78125rem; }
+.tbl th {
+  text-align: left; font: 600 0.625rem var(--f-ui); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--fg-dimmer); padding: 0.5625rem 0.75rem; border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+.tbl td { padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl tbody tr:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+.tbl th.n { text-align: right; }
+.tbl td.n { text-align: right; font-family: var(--f-mono); font-size: 0.71875rem; }
+.tbl td.m { font-family: var(--f-mono); font-size: 0.71875rem; color: var(--fg-dim); }
+@media (max-width: 759px) { .tbl { font-size: 0.75rem; } }
+/* The Vault table (the page's `.vt`): roomier rows, a revoked row dimmed, the audited row marked. */
+.vt td { padding: 0.6875rem 0.75rem; }
+.vt tr.revoked td { opacity: .45; }
+.tbl tr.sel td { background: var(--surface-2); }
+
+/* A statistic: the figure in the mono face, its caption under it. */
+.stat b { display: block; font: 500 1.5rem/1.1 var(--f-mono); letter-spacing: -.02em; }
+.stat small { color: var(--fg-dimmer); font-size: 0.6875rem; }
+
+/* A key hint. */
+.kbd {
+  display: inline-block; font: 500 0.625rem/1 var(--f-mono); padding: 0.1875rem 0.3125rem; border-radius: 0.3125rem;
+  border: 1px solid var(--line); color: var(--fg-dim); background: var(--surface); white-space: nowrap;
+}
+/* A keycap on a verb is for a keyboard. On a touch device (a coarse pointer) the owner taps, and the "Y" and "N" would only take room, so it
+ * is drawn out of sight and left in the button's text, not removed (`display: none` would take the key out of the accessible name, and a
+ * screen reader on a phone would lose "Y" from "Approve draft Y"). */
+@media (pointer: coarse) {
+  [aria-keyshortcuts] .kbd { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* The dock pill, and the panel it opens. `panel-float` is where the page puts the panel: fixed,
+   above the dock, at the right edge; a panel without it sits in flow. */
+.dockpill {
+  display: flex; align-items: center; gap: 0.5rem; height: 2.25rem; padding: 0 0.75rem;
+  border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line);
+  box-shadow: var(--shadow-2); font-size: 0.75rem; font-weight: 600; color: var(--fg);
+}
+.dockpill:hover { transform: translateY(-1px); border-color: var(--line-hi); }
+@media (max-width: 759px) { .dockpill .kbd { display: none; } }
+.dockpill[aria-expanded="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.dockpill[aria-expanded="true"] .dim, .dockpill[aria-expanded="true"] .kbd { color: inherit; opacity: .7; background: transparent; }
+/* The rail's compact pill: the slot is 148px wide, so the key hint is dropped there and the
+   count wraps with auto height instead of spilling out of the fixed 2.25rem. */
+.tray-dock-rail .dockpill { height: auto; min-height: 2.25rem; padding-top: .5rem; padding-bottom: .5rem; }
+.tray-dock-rail .dockpill .kbd { display: none; }
+.panel {
+  width: min(26.25rem, calc(100vw - 2rem)); max-height: min(70vh, 40rem); display: flex; flex-direction: column;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card);
+  box-shadow: var(--shadow-3); overflow: hidden;
+}
+/* The frame a Sheet wears (Sheet.tsx): the panel's own, and the drawer's edge variant. */
+.sheet-frame { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow-3); }
+.sheet-edge { background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow-3); }
+.panel-float { position: fixed; right: 1.125rem; bottom: 3.875rem; z-index: 31; }
+.panel > * { flex: none; }
+.panel > .pn-b, .panel > .tray-l { flex: 1 1 auto; min-height: 0; }
+.pn-h { display: flex; align-items: center; gap: 0.625rem; padding: 0.75rem 0.75rem 0.75rem 1rem; border-bottom: 1px solid var(--line); }
+.pn-h h3 { font: 600 0.8125rem var(--f-ui); margin: 0; }
+.pn-b { overflow: auto; flex: 1; }
+.pn-f { padding: 0.625rem 1rem; border-top: 1px solid var(--line); font-size: 0.71875rem; color: var(--fg-dim); background: var(--surface-2); gap: 0.5rem; }
+.tray-l { list-style: none; margin: 0; padding: 0.375rem; overflow: auto; }
+.tray-l li { display: flex; align-items: flex-start; gap: 0.625rem; padding: 0.625rem; border-radius: 0.625rem; }
+.tray-l li:hover { background: var(--surface-2); }
+.tray-l li.is-held { background: color-mix(in srgb, var(--signal) 7%, transparent); }
+.tray-l b { font-weight: 600; font-size: 0.78125rem; }
+.tray-l li.tray-g {
+  padding: 0.625rem 0.625rem 2px; font: 600 0.625rem var(--f-ui); letter-spacing: .11em;
+  text-transform: uppercase; color: var(--fg-dimmer); gap: 0.375rem;
+}
+.tray-l li.tray-g:hover { background: none; }
+.tray-s { font-size: 0.75rem; color: var(--fg-dim); margin: 1px 0 0.375rem; }
+
+/* The held card: the frame an approval wears. The amber rule across its top edge, the eyebrow
+   and the held mark's ring are the only amber on it: the card is waiting on you, and nothing
+   else on it says so. */
+.hcard {
+  position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card);
+  box-shadow: var(--shadow-2); padding: 1rem 1.125rem 0.875rem;
+}
+.hcard::before {
+  content: ""; position: absolute; left: 0.875rem; right: 0.875rem; top: -1px; height: 2px;
+  border-radius: 2px; background: var(--signal);
+}
+.hc-h { display: flex; align-items: center; gap: 0.5rem; font-size: 0.71875rem; margin-bottom: 0.5rem; }
+.hc-e { font: 700 0.625rem var(--f-ui); letter-spacing: .11em; text-transform: uppercase; color: var(--signal); }
+.hc-rule { font-size: 0.71875rem; color: var(--fg-dim); display: inline-flex; white-space: nowrap; gap: 0.3125rem; align-items: center; }
+.hc-rule:hover { color: var(--fg); }
+.hcard h3 { font: 500 1.1875rem/1.3 var(--f-voice); margin: 0 0 0.625rem; }
+.hc-f { display: flex; gap: 0.375rem; align-items: center; font-size: 0.71875rem; color: var(--fg-dimmer); margin-top: 0.625rem; }
+@media (max-width: 759px) {
+  .hcard { padding: 0.875rem 0.875rem 0.75rem; }
+  .hcard h3 { font-size: 1.0625rem; }
+  .hc-rule { display: none; }
+}
+
+/* The door you are in. A filled surface and full-strength ink, which is how the design
+   draws every "this one is selected" in the product — and it has to be, because a lit
+   rail door is not one of the four meanings and may not wear a hue. NO transition, and
+   no budget entry: the motion law says view switching is static forever, and clicking a
+   nav tile IS view switching. */
+.rail-on { background: var(--surface-3); color: var(--fg); }
+
+/* Progress fill (motion budget entry 4): scaleX from the left, NEVER width — width
+   relayouts every frame; scaleX composites. Animates on data change only; the bar
+   component never animates on mount. */
+.bar-fill {
+  transform-origin: left;
+  transition: transform var(--dur) ease-out;
+}
+
+/* The skeleton shimmer, from the vanilla shell — one of the few things worth porting
+ * verbatim, because it is the difference between "loading" and "broken". */
+@keyframes oa-shimmer {
+  0% { opacity: 0.35; }
+  50% { opacity: 0.7; }
+  100% { opacity: 0.35; }
+}
+.skeleton {
+  background: var(--surface-2);
+  border-radius: var(--r-sm);
+  height: 0.9rem;
+  animation: oa-shimmer 1.4s ease-in-out infinite;
+}
+
+/* Motion budget entry 5: the working caret. A person looking at a chat must be able to
+ * tell whether it is active, so the glyph is animated rather than static. Same opacity-only shape as
+ * the shimmer (compositor-friendly, no layout), killed with everything else under
+ * prefers-reduced-motion. It means exactly one thing: a run is alive right now. */
+.working-pulse {
+  animation: oa-shimmer 1.1s ease-in-out infinite;
+}
+
+/* THE SAME GLYPH, ON THE END OF A SENTENCE THAT IS STILL BEING WRITTEN. A streaming
+ * answer needs something that says "there is more coming" — a paragraph that has stopped
+ * growing and a paragraph that is finished look identical without one.
+ *
+ * IN CSS RATHER THAN AS AN ELEMENT, and the reason is a budget rather than taste: the
+ * front door and the conversation both carry measured byte ceilings (ADR-009), the caret as a
+ * `<span>` cost about a hundred bytes of
+ * one of them, and a decoration is the first thing that should move to the stylesheet when
+ * a ceiling binds. `::after` also keeps it out of the accessible name, which is what the
+ * `aria-hidden` on the element version was for.
+ *
+ * AND IT DOES NOT BLINK, which was the first version and is one motion budget entry this
+ * did not need to spend. `.working-pulse` (entry 5) pulses because a working line is the
+ * ONLY thing on screen while a turn is silent — nothing else can say the run is alive. A
+ * streaming answer is not silent: the paragraph is growing, which is the aliveness signal,
+ * and a second one blinking beside it is decoration competing with the real thing. */
+.writing::after {
+  content: "▍";
+  color: var(--fg-dim);
+}
+
+/* The same caret on a streaming answer drawn as Markdown: on the end of its last line, whatever block that is (a code block has none, the box itself says it is open).
+   In a list it is the deepest last item, the one the words are arriving in: an item that ends in a nested list passes it down, and no item under an earlier one wears it. */
+.writing-md > p:last-child::after,
+.writing-md > :is(ul, ol):last-child li:last-child:not(li:not(:last-child) li):not(:has(> :is(ul, ol):last-child))::after {
+  content: "▍";
+  color: var(--fg-dim);
+}
+
+/* Motion budget entry 8: THE THINKING MARK (`ui/Mark`, state `thinking`, the lit pane walking the four panes). The only animated glyph in the product, beside the words and never in them: the line
+ * names what a run is doing and has to stay readable while it does. Reduced motion holds the pane still (see the mark's own block above) and the elapsed count keeps ticking, so the
+ * movement is never the only signal that a run is alive. It replaces the three reading dots and every generic spinner. */
+
+/* Motion budget entry 10: the turn inspector arrives. The phone bottom sheet rises once
+ * (token duration); the desktop slide-over glides in from the right at the same budget.
+ * One direction each, no bounce. The global reduced-motion rule zeroes it with the rest. */
+@keyframes oa-inspector-up {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes oa-inspector-in {
+  from { opacity: 0; transform: translateX(48px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.oa-inspector { animation: oa-inspector-up var(--dur) ease-out both; }
+@media (min-width: 1100px) {
+  .oa-inspector { animation-name: oa-inspector-in; }
+  /* THE TURN TRACE IS A COLUMN, NOT A COVER: while it is open the conversation (its thread and its composer) makes room for it, so
+     reading, typing and Send are never under it (`TurnInspector.tsx`). */
+  body:has(.oa-inspector) section[aria-label="conversation"] { padding-right: 430px; }
+}
+/* Entry 10's other sites: every `Sheet` (dialog, palette, More) rises once like the phone inspector; the right-hand drawer glides in like the
+ * desktop one. The scrim does not animate. Both are `transform` and `opacity` only, so the panel's centring (`translate`) is untouched. */
+.oa-sheet { animation: oa-inspector-up var(--dur) ease-out both; }
+.oa-sheet-right { animation: oa-inspector-in var(--dur) ease-out both; }
+
+/* Motion budget entry 13: a rail count ticks. When the count of what needs you RISES, its badge scales up and back once at the slow
+ * token duration and ends exactly where it started: no overshoot, since nothing about an approval may bounce. `transform` only, one-shot;
+ * `Badge` (`kernel/shell/Rail.tsx`) remounts it on a rise, and the global reduced-motion rule zeroes it with the rest. */
+@keyframes oa-count-tick {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+.count-tick { animation: oa-count-tick var(--dur-slow) var(--ease) both; }
+
+/* Motion budget entry 12: a decided card settles. When your decision on a card lands, the decided card that stays in the thread springs
+ * to its height, which is shorter than the held card's: it starts a little tall and eases down from its top edge to rest. The `settle`
+ * preset of references/motion.md (critically damped, so it never passes 1 and nothing about an approval bounces), as a one-shot
+ * `transform` at the slow token duration; the global reduced-motion rule zeroes it with the rest. Played once, on a decision that
+ * landed just now (`DecisionRecords`), never on a thread drawn again. */
+@keyframes oa-card-settle {
+  0%   { transform: scaleY(1.06); }
+  100% { transform: scaleY(1); }
+}
+.card-settle { transform-origin: top; animation: oa-card-settle var(--dur-slow) var(--ease) both; }
+
+/* Motion budget entry 14: the toast rises. One-shot, opacity and an 8px rise at token duration, `transform` and `opacity` only (the
+ * toast's centring is the `translate` property, which this leaves alone). Something happened that you can undo, arriving once; the
+ * global reduced-motion rule zeroes it with the rest. */
+@keyframes oa-toast-in {
+  from { opacity: 0; transform: translateY(0.5rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.toast-in { animation: oa-toast-in var(--dur) var(--ease) both; }
+
+/* Motion budget entry 6: the greeting arrives. One-shot, opacity+4px rise at
+ * token duration, on the cockpit's h1 only — the "surprise me" moment is the page
+ * addressing you, not furniture flying in. Killed by reduced-motion with the rest. */
+@keyframes oa-greet {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.greet-in {
+  animation: oa-greet var(--dur-slow) ease-out both;
+}
+
+/* Numbers that line up in a column read as data; numbers that jitter read as noise. */
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* THE ANSWER'S TYPE (the wrapper around the markdown or the streaming paragraph), as the prototype's `.ans` sets it: body size at 1.6 leading, headings in the
+ * sans at callout size, code in a `--surface-3` chip. Scoped to a chat answer because `Markdown` is
+ * shared with pages whose own rules differ; unlayered, so it outranks the utility classes the
+ * renderer puts on each element. A heading is a sentence, and a sentence is never mono. */
+.answer-type { font-size: var(--fs-body); line-height: 1.6; }
+.answer-type :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--sans); font-size: var(--fs-callout); font-weight: 650; letter-spacing: 0;
+  text-transform: none; color: var(--fg); margin: var(--s-4) 0 var(--s-1);
+}
+.answer-type :is(p, ul, ol) { margin: 0 0 var(--s-2); }
+.answer-type li { margin-bottom: var(--s-1); }
+.answer-type > :last-child { margin-bottom: 0; }
+.answer-type code { font-size: 0.88em; background: var(--surface-3); border-radius: var(--r-in); }
+
+/* CITATIONS (the prototype's `.cite`, `.sources` and `.src`): a `[n]` mark in an answer is a small chip, and the sources an
+ * answer cites sit in a row under it, each a button that opens the source. Neutral until hovered, then the brand's soft ground.
+ * ON A COARSE POINTER the look is unchanged and the hit area grows: a chip is 18 px and sits between words, so an invisible
+ * pad above and below it brings it toward a thumb's size, and the row's buttons reach the 44 px a phone asks for. The pad is 7 px,
+ * not more: a line is 24 px tall, so 7 px a side stays inside the 6 px gap between one line's chip and the next's. The sides stay
+ * clear of the next chip. */
+.cite {
+  position: relative; display: inline-grid; place-items: center; min-width: calc(var(--s-4) + var(--s-1) / 2);
+  height: calc(var(--s-4) + var(--s-1) / 2); padding: 0 var(--s-1); margin-left: calc(var(--s-1) / 2);
+  border: 0; border-radius: calc(var(--r-in) / 2); background: var(--surface-3); color: var(--fg-dim);
+  font: 600 var(--fs-cap) / 1 var(--sans); vertical-align: calc(var(--s-1) / 2); cursor: pointer;
+}
+.cite:hover { background: var(--brand-soft); color: var(--brand); }
+.sources { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-3) 0 0; }
+.src {
+  display: inline-flex; align-items: center; gap: var(--s-2); max-width: 100%;
+  padding: calc(var(--s-1) * 3 / 2) calc(var(--s-2) + var(--s-1) / 2) calc(var(--s-1) * 3 / 2) calc(var(--s-1) * 7 / 4);
+  border: 0; border-radius: var(--r-in); background: var(--surface); box-shadow: var(--shadow-1); color: var(--fg-dim);
+  font-size: var(--fs-foot); cursor: pointer;
+}
+.src:hover { color: var(--fg); }
+.src b {
+  display: grid; place-items: center; flex: none; width: calc(var(--s-4) + var(--s-1) / 2);
+  height: calc(var(--s-4) + var(--s-1) / 2); border-radius: calc(var(--r-in) / 2); background: var(--surface-3);
+  font-size: var(--fs-micro); font-weight: 600; color: var(--fg-dim);
+}
+.src span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (pointer: coarse) {
+  .cite::after { content: ""; position: absolute; inset: calc(var(--s-1) * -7 / 4) calc(var(--s-1) / -4); }
+  .src { min-height: calc(var(--s-6) + var(--s-3)); }
+}
+
+/* The adopted chat markdown's styling hook.
+ *
+ * `AuiParts.tsx` renders assistant-ui's MarkdownTextPrimitive with `className="oa-md"`
+ * and nothing else — no per-element classes, because the primitive builds the elements. So
+ * this block is the ONLY thing standing between a model's answer and browser defaults, and
+ * for a while it did not exist: headings, lists, tables and blockquotes in every chat reply
+ * rendered unstyled while the house `ui/Markdown.tsx` (used everywhere else) looked right.
+ * The class resolved to nothing and nothing could notice — an unknown class name is not an
+ * error in CSS, in Tailwind, or in any lint this repo runs.
+ *
+ * Deliberately mirrors ui/Markdown.tsx's own choices rather than inventing a second look:
+ * the two render the same kind of content side by side on the same screen. Written in plain
+ * CSS against the tokens because these elements never carry a class to hang a utility on.
+ */
+.oa-md > :first-child { margin-top: 0; }
+.oa-md > :last-child { margin-bottom: 0; }
+.oa-md p { margin: 0.5rem 0; color: var(--fg); }
+
+.oa-md h1,
+.oa-md h2,
+.oa-md h3 { font-family: var(--font-mono, ui-monospace, monospace);
+                letter-spacing: -0.01em; color: var(--fg); margin: 1rem 0 0.5rem; }
+.oa-md h1 { font-size: 1rem; }
+.oa-md h2 { font-size: 0.875rem; }
+.oa-md h3 { font-size: 0.875rem; color: var(--fg-dim); }
+.oa-md h4,
+.oa-md h5,
+.oa-md h6 { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.75rem;
+                text-transform: uppercase; letter-spacing: 0.12em;
+                color: var(--fg-dimmer); margin: 0.75rem 0 0.25rem; }
+
+.oa-md ul,
+.oa-md ol { margin: 0.5rem 0; padding-left: 1.25rem; }
+.oa-md ul { list-style: disc; }
+.oa-md ol { list-style: decimal; }
+.oa-md li { margin: 0.125rem 0; }
+.oa-md li::marker { color: var(--fg-dimmer); }
+
+.oa-md a { color: var(--fg); text-decoration: underline;
+               text-underline-offset: 2px; }
+.oa-md strong { color: var(--fg); font-weight: 600; }
+.oa-md em { font-style: italic; }
+
+.oa-md code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.9em;
+                  background: var(--surface-2); padding: 0.125rem 0.25rem;
+                  border-radius: 2px; }
+.oa-md pre { background: var(--surface-2); border-radius: 2px; padding: 0.75rem;
+                 margin: 0.5rem 0; overflow-x: auto; }
+.oa-md pre code { background: none; padding: 0; font-size: 0.75rem; color: var(--fg); }
+
+.oa-md blockquote { border-left: 2px solid var(--line); padding-left: 0.75rem;
+                        margin: 0.5rem 0; color: var(--fg-dim); }
+.oa-md hr { border: 0; border-top: 1px solid var(--line); margin: 1rem 0; }
+
+/* A wide table scrolls inside its own box; the conversation column never scrolls sideways. */
+.oa-md table { width: 100%; border-collapse: collapse; font-size: 0.875rem;
+                   margin: 0.75rem 0; display: block; overflow-x: auto; }
+.oa-md th { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.66rem;
+                text-transform: uppercase; letter-spacing: 0.1em; color: var(--fg-dim);
+                text-align: left; padding: 0 1rem 0.5rem 0;
+                border-bottom: 1px solid var(--line); }
+.oa-md td { padding: 0.5rem 1rem 0.5rem 0; vertical-align: top;
+                border-bottom: 1px solid var(--line); }
+
+/* ------------------------------------------------------------ the mark, live ----
+   The Window (`ui/Mark`): a frame with one lit pane. The pane carries the state: it rests, walks the four panes while it thinks, goes amber when it waits on you, and the
+   whole mark becomes a filled red square with a bar when it stops. One loop, `markWalk`, in the motion budget; reduced motion holds the pane on the third quarter. */
+.oa-mark { overflow: visible; flex: none; display: inline-block; vertical-align: middle; color: var(--fg); }
+.oa-frame { fill: none; stroke: currentColor; }
+.oa-pane { fill: var(--brand); }
+.oa-stop { display: none; }
+.oa-stop > :first-child { fill: var(--stop); }
+.oa-stop .oa-bar { fill: #fff; }
+.oa-mark.st-waiting .oa-pane { fill: var(--signal-solid); }
+.oa-mark.st-stopped .oa-nm { display: none; }
+.oa-mark.st-stopped .oa-stop { display: inline; }
+.oa-mark.st-thinking .oa-pane { animation: markWalk 4.8s ease-in-out infinite; }
+@keyframes markWalk {
+  0%, 18% { transform: translate(0, 0); }
+  25%, 43% { transform: translate(-5.5px, 0); }
+  50%, 68% { transform: translate(-5.5px, -5.5px); }
+  75%, 93% { transform: translate(0, -5.5px); }
+  100% { transform: translate(0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oa-mark * { animation: none !important; }
+  .oa-mark.st-thinking .oa-pane { transform: translate(-5.5px, -5.5px); }
+}
+:root[data-motion="reduced"] .oa-mark * { animation: none !important; }
+:root[data-motion="reduced"] .oa-mark.st-thinking .oa-pane { transform: translate(-5.5px, -5.5px); }
+
+/* A line that says what is being read or waited for, with the thinking mark before it: what a spinner or a row of reading dots used to be. */
+.reading { display: flex; align-items: center; gap: 0.625rem; color: var(--fg-dimmer); }
+
+/* ------------------------------------------------------------ the Grounds ----
+   The card model's fills and the figures. Motion here is budgeted by `docs/specs/6-interface.md`: a figure's feet only while it walks, a
+   small lift while a run is alive, nothing while it waits, and none of it under reduced motion. */
+.art-pip { fill: var(--brand); }
+.map-ground { fill: var(--map-ground); } .map-edge { fill: var(--map-edge); } .map-street { fill: var(--map-street); }
+.map-front, .map-gate { fill: var(--map-front); } .map-side { fill: var(--map-side); } .map-top { fill: var(--map-top); }
+.map-glass { fill: var(--map-glass); } .map-door { fill: var(--map-door); } .map-tree { fill: var(--map-tree); }
+.map-shadow { fill: var(--map-shadow); } .map-opening { fill: var(--map-street); } .map-reveal { fill: var(--map-side); opacity: .55; }
+.map-dial { fill: var(--map-front); } .map-pip { fill: var(--fg-dimmer); } .map-pip-quiet { fill: var(--fg-dimmer); }
+.map-hand, .map-mast { stroke: var(--fg-dimmer); stroke-width: 1.4; stroke-linecap: round; fill: none; }
+.map-seam { stroke: var(--map-glass); stroke-width: 1; }
+.map-plot { fill: none; stroke: var(--line-ctl); stroke-width: 1; stroke-dasharray: 3 4; }
+.map-letter { fill: var(--fg-dim); font-weight: 600; font-family: var(--f-ui); }
+.map-label { fill: var(--fg-dim); font: 500 var(--fs-foot) var(--f-ui); }
+.map-caption { fill: var(--here); font: 500 var(--fs-foot) var(--f-ui); }
+.map-eye { fill: var(--brand); } .map-eye-off { fill: var(--stop); }
+.map-lit :is(.map-glass, .map-door) { fill: var(--map-lit); transition: fill var(--dur-slow, 400ms) var(--ease); }
+.map-hit { cursor: pointer; outline: none; }
+.map-ring { fill: none; stroke: none; }
+.map-ring-on, .map-hit:focus-visible .map-ring { stroke: var(--focus, var(--brand)); stroke-width: 2; }
+.map-figure { cursor: pointer; outline: none; --tone: var(--brand); }
+.map-wait { --tone: var(--signal-solid); } .map-stop { --tone: var(--stop); }
+.map-figure-arch, .map-foot { fill: var(--tone); } .map-figure-eye { fill: var(--surface); }
+.map-figure-shadow { fill: var(--map-shadow); }
+.map-figure-ring { fill: none; stroke: var(--tone); stroke-width: 1.5; opacity: .6; }
+.map-figure:focus-visible .map-figure-arch { stroke: var(--focus, var(--brand)); stroke-width: 2; }
+.map-run .map-figure-body { animation: figureLift 1.5s var(--ease) infinite; }
+.map-walking .map-figure-body { animation: none; }
+.map-walking .map-foot-l { animation: figureStep .32s linear infinite; }
+.map-walking .map-foot-r { animation: figureStep .32s linear infinite reverse; }
+.map-end-done, .map-end-failed { opacity: 0; transition: opacity 500ms var(--ease) 1800ms; }
+.map-end-failed .map-figure-body, .map-end-done .map-figure-body { animation: none; }
+@keyframes figureLift { 50% { transform: translateY(-1.5px); } }
+@keyframes figureStep { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.4px); } }
+.map-panel { position: absolute; top: var(--s-4, 1rem); right: var(--s-4, 1rem); width: 20rem; max-width: calc(100% - 2rem);
+  max-height: calc(100% - 2rem); overflow-y: auto; padding: 1rem; background: var(--surface); border-radius: var(--r-l); box-shadow: var(--shadow-2);
+  animation: oa-inspector-up var(--dur) ease-out both; z-index: 10; }
+@media (width < 47.5rem) {
+  .map-panel { position: fixed; top: auto; left: .5rem; right: .5rem; width: auto; max-width: none; max-height: 60dvh;
+    bottom: calc(4.5rem + env(safe-area-inset-bottom)); z-index: 30; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-figure-body, .map-foot, .map-panel { animation: none !important; }
+  .map-end-done, .map-end-failed { transition: none; }
+}
+:root[data-motion="reduced"] :is(.map-figure-body, .map-foot, .map-panel) { animation: none !important; }

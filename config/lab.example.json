@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "note": "Example of the lab file OPENASSIST_LAB_FILE names. Copy it outside the repository, put your own addresses in it and mount it into the console. A host a plugin ships and this file does not name is dropped; a plugin left with none shows 'Needs setup' and cannot be installed. user is the SSH login a plugin uses; tls is {\"pin\": \"sha256:...\"} for one certificate or {\"ca\": \"<PEM>\"} for the CA that issued it. A row gives an address; its port and what it speaks are the checked list's, and tls is taken only in the kind the list ships for it (a pin for a pin, a CA for a CA). The CA rows hold the example CA here: it trusts nothing, so a plugin whose file still holds it shows 'Needs setup'; give each the CA that issued its host's certificate. No plugin of this build's checked list reaches a home network, so the rows below show the shape for one you add yourself.",
+  "plugins": {
+    "homelab-ops": {
+      "lan": {
+        "node1.home.arpa": {
+          "address": "10.123.0.10",
+          "user": "root"
+        },
+        "apps.home.arpa": {
+          "address": "10.123.0.11",
+          "user": "admin"
+        },
+        "files.home.arpa": {
+          "address": "10.123.0.12",
+          "user": "root"
+        },
+        "media.home.arpa": {
+          "address": "10.123.0.13",
+          "user": "admin"
+        },
+        "finance.home.arpa": {
+          "address": "10.123.0.14",
+          "user": "admin"
+        },
+        "dns.home.arpa": {
+          "address": "10.123.0.15",
+          "user": "root"
+        },
+        "hub.home.arpa": {
+          "address": "10.123.0.20",
+          "user": "root"
+        }
+      }
+    },
+    "proxmox": {
+      "lan": {
+        "node1.home.arpa": {
+          "address": "10.123.0.10",
+          "tls": {
+            "ca": "-----BEGIN CERTIFICATE-----\nMIIBWjCCAQCgAwIBAgIBATAKBggqhkjOPQQDAjAsMSowKAYDVQQDDCFFeGFtcGxl\nIGxvY2FsIENBIChub3QgYSByZWFsIG9uZSkwHhcNMjYxMTAxMDAwMDAwWhcNMzYx\nMDI5MDAwMDAwWjAsMSowKAYDVQQDDCFFeGFtcGxlIGxvY2FsIENBIChub3QgYSBy\nZWFsIG9uZSkwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASw2Ic0+m+uE1ce/5TR\nJFHwyh1tGQm838qTPvQeVNVS7qx0Pv4nUDlxuB6+IC+Jl59HYjl6S7LfHkBToJC1\nBQXYoxMwETAPBgNVHRMBAf8EBTADAQH/MAoGCCqGSM49BAMCA0gAMEUCIAo+UNnA\nO45ajto8hZyy5U/QzQErXeH9GOrHBAntP0UmAiEA18Hw1ulptrAB86K0pa9hM9NR\nZj3NAbOWDdk3Yt9BDIM=\n-----END CERTIFICATE-----\n"
+          }
+        }
+      }
+    },
+    "gatus": {
+      "lan": {
+        "gatus.home.arpa": {
+          "address": "10.123.0.11"
+        }
+      }
+    },
+    "ledger": {
+      "lan": {
+        "finance.home.arpa": {
+          "address": "10.123.0.14",
+          "tls": {
+            "ca": "-----BEGIN CERTIFICATE-----\nMIIBWjCCAQCgAwIBAgIBATAKBggqhkjOPQQDAjAsMSowKAYDVQQDDCFFeGFtcGxl\nIGxvY2FsIENBIChub3QgYSByZWFsIG9uZSkwHhcNMjYxMTAxMDAwMDAwWhcNMzYx\nMDI5MDAwMDAwWjAsMSowKAYDVQQDDCFFeGFtcGxlIGxvY2FsIENBIChub3QgYSBy\nZWFsIG9uZSkwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASw2Ic0+m+uE1ce/5TR\nJFHwyh1tGQm838qTPvQeVNVS7qx0Pv4nUDlxuB6+IC+Jl59HYjl6S7LfHkBToJC1\nBQXYoxMwETAPBgNVHRMBAf8EBTADAQH/MAoGCCqGSM49BAMCA0gAMEUCIAo+UNnA\nO45ajto8hZyy5U/QzQErXeH9GOrHBAntP0UmAiEA18Hw1ulptrAB86K0pa9hM9NR\nZj3NAbOWDdk3Yt9BDIM=\n-----END CERTIFICATE-----\n"
+          }
+        }
+      }
+    },
+    "home-assistant": {
+      "lan": {
+        "hub.home.arpa": {
+          "address": "10.123.0.20",
+          "tls": {
+            "pin": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        }
+      }
+    }
+  },
+  "links": {
+    "ledger": "https://10.123.0.14"
+  }
+}

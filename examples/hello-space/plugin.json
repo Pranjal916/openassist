@@ -1,0 +1,7 @@
+{
+  "name": "hello-space",
+  "version": "0.1.0",
+  "description": "A first space: a page of its own with notes and one quick ask, and no server.",
+  "license": "MIT",
+  "repository": "https://github.com/example/hello-space"
+}

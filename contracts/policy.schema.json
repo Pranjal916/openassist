@@ -1,0 +1,522 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "policy.schema.json",
+  "title": "config/policy.json",
+  "description": "The rails the gateway enforces for every run on this machine: which tools may run, which hosts may be reached, what pauses for a person, and the bounds that keep the audit log, background tasks and approvals in check. The owner edits it; nothing at run time writes it. Unknown keys are refused and the gateway will not start on them. The gateway's own reader (`gateway/internal/policy/load.go`) is the authority; this schema describes it, and checks across keys (a job's scope must exist, a provider host must be on the allowlist) are the reader's alone.",
+  "type": "object",
+  "required": [
+    "version",
+    "max_live_caller_keys",
+    "per_caller_queue_depth",
+    "max_subagent_depth",
+    "max_subagent_slots",
+    "max_action_len",
+    "run_grant_ttl_secs",
+    "namespaces",
+    "agent"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "description": "The version of this file's format. The gateway refuses a file older than 6, whose per-space allow lists it no longer reads.",
+      "type": "integer",
+      "minimum": 6
+    },
+    "network_tools": {
+      "description": "The tools that reach the network. The control plane reads this list; a network tool whose destination cannot be named is refused whatever it says.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tool_hosts": {
+      "description": "Where a tool goes when the call itself does not say: tool name to the one host it reaches.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "irreversible_tools": {
+      "description": "Tools whose effect cannot be undone. A call to one pauses for a person while `pause_irreversible` is on.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "irreversible_bash_patterns": {
+      "description": "Shell commands whose effect cannot be undone (a push, a delete, a send), matched against each command line. A matching command pauses for a person. A leading `!` names a form of a listed command that is safe, such as a read-only flag.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "audited_bash_patterns": {
+      "description": "Shell commands that change something on this machine and run without a pause, marked as changes in the audit log.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "network_bash_patterns": {
+      "description": "Shell commands whose whole purpose is to open a network connection, in the same pattern grammar. A shell is kept off the network by this list. Empty does nothing.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "allow": {
+      "description": "The tools any run on this machine may call. Empty allows nothing.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "deny": {
+      "description": "Tools no run may call, whatever else allows them.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "egress_allowlist": {
+      "description": "The internet hosts any run may reach. Empty reaches none. A leading dot matches every host under a name, so the gateway refuses a bare suffix such as `.com`.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "model_provider_hosts": {
+      "description": "The hosts that may receive content, such as a model provider's API. Every other allowed host may only be fetched from. Each entry must also be in `egress_allowlist`.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pause_irreversible": {
+      "description": "Whether an irreversible action stops and asks a person first. On is the strict setting.",
+      "type": "boolean"
+    },
+    "approval_max_age_secs": {
+      "description": "How long, in seconds, an approved action stays usable after the owner approved it. 0 or absent uses the gateway's default.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "skills": {
+      "description": "The skills this machine may load, each pinned by its digest as `<name>@sha256:<hex>`. Absent loads none, and `[\"*\"]` is the explicit opt-in to all. A skill the owner accepts at runtime is granted by the policy overlay's own `skills` (exact pins only, `core/skills/grants.py`), never written here.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "namespaces": {
+      "description": "The memory spaces, by name. At least one is required.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/namespace"
+      }
+    },
+    "scopes": {
+      "description": "What a scoped capability, such as a scheduled job's, may do, by scope name. Absent defines no scope, and a capability under an unknown scope may do nothing.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/scope"
+      }
+    },
+    "jobs": {
+      "description": "The scheduled jobs that may be given a principal of their own, by job name. Absent means no job can run with one.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/job"
+      }
+    },
+    "turn_ttl_secs_max": {
+      "description": "The longest, in seconds, any one turn may ask to run for. Absent uses the gateway's default.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 86400
+    },
+    "max_live_caller_keys": {
+      "description": "How many tasks may hold a place in the audit log's queue at once. A security bound: required, with no default, and greater than the places reserved for the system's own callers.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "per_caller_queue_depth": {
+      "description": "How many audit rows one task may have waiting at once. A security bound: required, with no default.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "max_subagent_depth": {
+      "description": "How far below the conversation a background task may sit; the conversation is depth 0. A security bound: required.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "max_subagent_slots": {
+      "description": "The most background tasks that may run at once. The owner's own setting is held under this. A security bound: required.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "max_action_len": {
+      "description": "How many bytes of a paused call's action reach the approval card and its spool file. Required. The floor keeps the card useful; the ceiling keeps a tool's arguments from filling the disk.",
+      "type": "integer",
+      "minimum": 1024,
+      "maximum": 1048576
+    },
+    "run_grant_ttl_secs": {
+      "description": "How long, in seconds, an approval tapped for the conversation's own run stays good. Required.",
+      "type": "integer",
+      "minimum": 60,
+      "maximum": 86400
+    },
+    "boxes": {
+      "description": "The owner's bounds on boxes. The gateway reads the turn grace bound from it; the control plane reads the rest.",
+      "type": "object"
+    },
+    "edge": {
+      "description": "The bounds on the edge process that fetches web pages: the fetch timeout, the body cap, redirect hops and the request, reply and shutdown limits. The edge refuses to start on a missing or invalid key.",
+      "type": "object"
+    },
+    "services": {
+      "description": "Which routes each internal service may call on the gateway. A security bound: a gateway behind the service table refuses to start without it, and a reload that changes it is refused.",
+      "type": "object"
+    },
+    "egress": {
+      "description": "The host lists per kind of workload, read by the control plane.",
+      "type": "object"
+    },
+    "max_bash_seconds": {
+      "description": "The longest one shell command may run, in seconds. The agent holds its own setting under it. Optional.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "security": {
+      "description": "Security bounds that only the control plane reads, such as how old a verdict may be.",
+      "type": "object"
+    },
+    "analyst": {
+      "description": "The analyst job's settings and their bounds, read by the control plane.",
+      "type": "object"
+    },
+    "handles": {
+      "$ref": "#/$defs/handles"
+    },
+    "outbound_arguments": {
+      "$ref": "#/$defs/markedArguments",
+      "description": "Per tool, the arguments whose text leaves this machine, and what kind each is. In a session that has read the internet, each must be words the owner typed in it, or the call asks first. Every tool and argument must be one the gateway knows."
+    },
+    "private_check": {
+      "$ref": "#/$defs/privateCheck"
+    },
+    "private_arguments": {
+      "$ref": "#/$defs/markedArguments",
+      "description": "Per tool, the arguments whose text the private-data check reads, marked as in `outbound_arguments`. Present exactly when `private_check` is."
+    },
+    "read_check": {
+      "$ref": "#/$defs/readCheck"
+    },
+    "recipient_from_outside": {
+      "description": "A send to an address the owner did not type, once a turn or chat read outside text: `ask`, a card that names the address and is for that send once, or `deny`. Absent is `ask`.",
+      "enum": [
+        "ask",
+        "deny"
+      ]
+    },
+    "shell_reader": {
+      "description": "The strict shell reader's rollout: `off`, or `shadow`, which records what it would have decided and decides nothing. Absent is `off`.",
+      "enum": [
+        "off",
+        "shadow"
+      ]
+    },
+    "outside_spans": {
+      "$ref": "#/$defs/outsideSpans"
+    },
+    "task_terms": {
+      "$ref": "#/$defs/taskTerms"
+    },
+    "agent": {
+      "description": "The agent's own limits, such as answer length and time bounds, read by the control plane. Required; the gateway checks only that it is an object.",
+      "type": "object"
+    },
+    "ranges": {
+      "description": "For each bound the Limits page draws, the lowest and highest value it may be moved to, by dotted key.",
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "namespace": {
+      "description": "One memory space.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "brain_root": {
+          "description": "The folder this space's notes live in. Absent uses the default memory folder.",
+          "type": "string"
+        },
+        "extra_roots": {
+          "description": "More folders this space may read.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "scope": {
+      "description": "What a capability minted under this scope may do.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tools": {
+          "description": "The tools it may call. Each must be on `allow`, a known connector tool, or a tool a job's own rows name.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "plugin_reads": {
+          "description": "Whether it may also call a plugin's read-only tools.",
+          "type": "boolean"
+        },
+        "never_asks": {
+          "description": "Whether a call that would pause for a card is refused instead (a Heavy helper's scope).",
+          "type": "boolean"
+        }
+      }
+    },
+    "job": {
+      "description": "One scheduled job.",
+      "type": "object",
+      "required": [
+        "scope",
+        "ttl_secs_max"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "description": "The scope its capability is minted under; it must be an entry of `scopes`.",
+          "type": "string"
+        },
+        "ttl_secs_max": {
+          "description": "The longest, in seconds, its capability may live.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400
+        },
+        "outbound": {
+          "description": "The calls it may make to the internet, each through a tool whose host `tool_hosts` names.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/jobOutbound"
+          }
+        },
+        "reads": {
+          "description": "The audit streams it may read.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/jobRead"
+          }
+        },
+        "root_only": {
+          "description": "Whether only the job's own top-level run may use the capability, and never a task it starts.",
+          "type": "boolean"
+        }
+      }
+    },
+    "jobOutbound": {
+      "description": "One outbound call a job may make.",
+      "type": "object",
+      "required": [
+        "tool",
+        "method"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "description": "The tool, which needs a `tool_hosts` entry and must be listed by the job's scope.",
+          "type": "string"
+        },
+        "method": {
+          "description": "The HTTP method.",
+          "enum": [
+            "GET",
+            "POST",
+            "PUT"
+          ]
+        },
+        "path": {
+          "description": "For a GET only, a pattern the request path must match.",
+          "type": "string"
+        },
+        "query": {
+          "description": "For a row with a path only, a pattern the whole request query must match; absent, the request carries no query.",
+          "type": "string"
+        }
+      }
+    },
+    "jobRead": {
+      "description": "One audit read a job may make.",
+      "type": "object",
+      "required": [
+        "tool",
+        "streams"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "description": "The tool that reads.",
+          "type": "string"
+        },
+        "streams": {
+          "description": "The streams it may read.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "days_back_max": {
+          "description": "How many days back it may read.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 365
+        }
+      }
+    },
+    "handles": {
+      "description": "Which web addresses a run may follow: an address it may open must be one the owner wrote or one a fetched page or search returned. Absent issues none.",
+      "type": "object",
+      "required": [
+        "mode",
+        "urls_per_body_max",
+        "urls_per_begin_max",
+        "per_trace_max"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "description": "`observe` notes an address that was not issued and lets the call run; `ask` asks the owner first.",
+          "enum": [
+            "observe",
+            "ask"
+          ]
+        },
+        "urls_per_body_max": {
+          "description": "The most addresses taken from one fetched page or search.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "urls_per_begin_max": {
+          "description": "The most addresses taken from the owner's own message.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "per_trace_max": {
+          "description": "The most addresses one conversation may hold.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "markedArguments": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": {
+          "description": "`query` is sent whole; `url` sends its path and query string, and its host is the allowlist's question.",
+          "enum": [
+            "query",
+            "url"
+          ]
+        }
+      }
+    },
+    "privateCheck": {
+      "description": "The private-data check: text marked private by the owner that would leave in an argument `private_arguments` names. Absent, nothing is checked.",
+      "type": "object",
+      "required": [
+        "path",
+        "mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "The absolute path of the file of the owner's marks.",
+          "type": "string"
+        },
+        "mode": {
+          "description": "`observe` notes a match and lets the call run; `decide` asks or refuses.",
+          "enum": [
+            "observe",
+            "decide"
+          ]
+        }
+      }
+    },
+    "readCheck": {
+      "description": "The check on what a session read: a run of words that a plugin, the notes or a shell returned, going out in a private argument. It needs `private_check`.",
+      "type": "object",
+      "required": [
+        "words",
+        "mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "words": {
+          "description": "How many words in a row count as a match.",
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 12
+        },
+        "mode": {
+          "description": "`observe` notes a match; `decide` asks or refuses.",
+          "enum": [
+            "observe",
+            "decide"
+          ]
+        }
+      }
+    },
+    "outsideSpans": {
+      "description": "What happens when words a session read from outside reach memory or a new task.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "memory_write": {
+          "description": "`ask` asks before a memory write that carries words the session read; `label` lets it run and marks the note as derived from outside text. Absent is `ask`.",
+          "enum": [
+            "ask",
+            "label"
+          ]
+        },
+        "web": {
+          "description": "Words from a web page or search in a new task's brief: `observe` notes them, `decide` asks. Absent is `observe`.",
+          "enum": [
+            "observe",
+            "decide"
+          ]
+        }
+      }
+    },
+    "taskTerms": {
+      "description": "Where the console writes the terms of the tasks the owner agreed to. Absent, no task can be started with terms.",
+      "type": "object",
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "The absolute path of the terms file.",
+          "type": "string"
+        }
+      }
+    }
+  }
+}

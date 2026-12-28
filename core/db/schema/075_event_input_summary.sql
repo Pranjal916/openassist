@@ -1,0 +1,30 @@
+-- WHAT A TOOL WAS ASKED TO DO, KEPT.
+--
+-- `Event.input_summary` has been computed host-side and put on the live stream since the
+-- trace panel existed, and `events` never stored it. So a turn watched live said which tool
+-- ran AND what it was handed; the same turn reopened after a reload said only which tool
+-- ran. Two accounts of one run, and the thinner one is the durable one.
+--
+-- THIS REVERSES A DECISION THAT WAS ARGUED, and the argument deserves recording rather than
+-- deleting. `Event.tool_input` -- the RAW arguments -- is deliberately populated for the
+-- safe-write tool alone, because shipping raw model input for every call would put file
+-- contents, shell commands and search terms on a seam that never needed them. That rule is
+-- untouched and this column is not a relaxation of it: what lands here is
+-- `core/inference/toolsummary.summarise`'s output, which is one line, capped, and run
+-- through the secret redactor before it is returned. The decision is that the
+-- record should hold it. Three modules had written the non-persistence down as design and
+-- each now says what is true instead, because a tree that argues with itself about a column
+-- is worse than either answer.
+--
+-- THE BACKFILL IS IMPOSSIBLE, and that is a property of the data rather than a shortcut.
+-- The summary was never written anywhere durable -- not to the ledger, not to a log -- so
+-- there is nothing to recover it from. Every row written before this migration has NULL
+-- here and always will, which is why the reading surfaces distinguish "this call carried
+-- nothing worth summarising" (empty string, written by the summariser itself) from "nobody
+-- was keeping this yet" (NULL). A screen that showed both as blank would be claiming the
+-- older runs made argument-less calls.
+--
+-- ADDITIVE, like every migration here, so a revert stays a checkout: a previous release
+-- opened against this database selects its columns by name and never sees this one.
+
+ALTER TABLE events ADD COLUMN input_summary TEXT;

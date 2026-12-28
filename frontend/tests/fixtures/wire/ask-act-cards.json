@@ -1,0 +1,156 @@
+{
+ "act": {
+  "actionable": true,
+  "chat_title": null,
+  "content_sha256": "<volatile>",
+  "critic_model": null,
+  "critic_reason": null,
+  "critic_verdict": null,
+  "destructive": false,
+  "effect": null,
+  "expires_at": "<volatile>",
+  "id": "<volatile>",
+  "input_digest": "{\"content\": \"hello\", \"path\": \"/mnt/docs/g4.txt\"}",
+  "kind": "plugin_tool",
+  "lines": {
+   "recommends": "Couldn't be checked. Read Details first",
+   "risk": "It can't be undone",
+   "what": "Run a Filesystem tool",
+   "why": "You set this tool to Ask in Plugins"
+  },
+  "ns": "work",
+  "parent_trace_id": null,
+  "parked": null,
+  "password_acts": {
+   "always": "Set write_file of Filesystem to Always allow, and allow it now on /mnt/docs/g4.txt",
+   "once": "Allow write_file of Filesystem once on /mnt/docs/g4.txt",
+   "run": "Allow write_file of Filesystem for this task on /mnt/docs/g4.txt"
+  },
+  "password_for": [
+   "once",
+   "run",
+   "always"
+  ],
+  "plain": "This cannot be undone once it runs, so it waits for your tap.",
+  "plugin": "filesystem",
+  "preview": {
+   "action": "/mnt/docs/g4.txt\ncontent: hello",
+   "arguments": "{\"content\": \"hello\", \"path\": \"/mnt/docs/g4.txt\"}",
+   "created_ms": "<volatile>",
+   "cwd": "/workspace",
+   "diff": "",
+   "expected_sha256": null,
+   "kind": "tool_call",
+   "ns": "work",
+   "path": null,
+   "preview_mac": "<volatile>",
+   "private": null,
+   "span_id": "<volatile>",
+   "tool": "mcp__filesystem__write_file",
+   "trace_id": "<volatile>",
+   "why": null
+  },
+  "preview_verified": true,
+  "reason": "irreversible-needs-approval",
+  "recommendation": {
+   "source": "unverified",
+   "text": "verdict did not verify"
+  },
+  "requested_at": "<volatile>",
+  "reviewer": null,
+  "risk": "irreversible",
+  "rule": "irreversible-needs-approval",
+  "run_status": "needs_approval",
+  "run_title": null,
+  "scopes": [
+   "once",
+   "run",
+   "always"
+  ],
+  "sentence": "Writes /mnt/docs/g4.txt — can't be undone.",
+  "sentence_source": "action",
+  "session_id": null,
+  "span_id": "<volatile>",
+  "task": null,
+  "tool": "mcp__filesystem__write_file",
+  "trace_id": "<volatile>",
+  "unreadable": null
+ },
+ "ask": {
+  "actionable": true,
+  "chat_title": null,
+  "content_sha256": "<volatile>",
+  "critic_model": null,
+  "critic_reason": null,
+  "critic_verdict": null,
+  "destructive": false,
+  "effect": null,
+  "expires_at": "<volatile>",
+  "id": "<volatile>",
+  "input_digest": "{\"content\": \"hello\", \"path\": \"/mnt/docs/g4.txt\"}",
+  "kind": "plugin_tool",
+  "lines": {
+   "recommends": "Couldn't be checked. Read Details first",
+   "risk": "It can't be undone",
+   "what": "Run a Filesystem tool",
+   "why": "You set this tool to Ask in Plugins"
+  },
+  "ns": "work",
+  "parent_trace_id": null,
+  "parked": null,
+  "password_acts": {
+   "always": "Set write_file of Filesystem to Always allow, and allow it now on /mnt/docs/g4.txt",
+   "once": "Allow write_file of Filesystem once on /mnt/docs/g4.txt",
+   "run": "Allow write_file of Filesystem for this task on /mnt/docs/g4.txt"
+  },
+  "password_for": [
+   "once",
+   "run",
+   "always"
+  ],
+  "plain": "This cannot be undone once it runs, so it waits for your tap.",
+  "plugin": "filesystem",
+  "preview": {
+   "action": "/mnt/docs/g4.txt\ncontent: hello",
+   "arguments": "{\"content\": \"hello\", \"path\": \"/mnt/docs/g4.txt\"}",
+   "created_ms": "<volatile>",
+   "cwd": "/workspace",
+   "diff": "",
+   "expected_sha256": null,
+   "kind": "tool_call",
+   "ns": "work",
+   "path": null,
+   "preview_mac": "<volatile>",
+   "private": null,
+   "span_id": "<volatile>",
+   "tool": "mcp__filesystem__write_file",
+   "trace_id": "<volatile>",
+   "why": null
+  },
+  "preview_verified": true,
+  "reason": "MODE:ask",
+  "recommendation": {
+   "source": "unverified",
+   "text": "verdict did not verify"
+  },
+  "requested_at": "<volatile>",
+  "reviewer": null,
+  "risk": "irreversible",
+  "rule": "MODE:ask",
+  "run_status": "needs_approval",
+  "run_title": null,
+  "scopes": [
+   "once",
+   "run",
+   "always"
+  ],
+  "sentence": "Writes /mnt/docs/g4.txt — can't be undone.",
+  "sentence_source": "action",
+  "session_id": null,
+  "span_id": "<volatile>",
+  "task": null,
+  "tool": "mcp__filesystem__write_file",
+  "trace_id": "<volatile>",
+  "unreadable": null
+ }
+}

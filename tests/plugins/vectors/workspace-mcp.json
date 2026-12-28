@@ -1,0 +1,19 @@
+{
+  "from": "workspace-mcp 2.2.1 on pypi: a registry entry that lists no variable, and the variables its documentation sets, as a catalog lists them",
+  "described": {
+    "identity": "io.github.taylorwilsdon/workspace-mcp",
+    "variables": [
+      {"name": "GOOGLE_OAUTH_CLIENT_ID", "secret": false},
+      {"name": "GOOGLE_OAUTH_CLIENT_SECRET", "secret": false},
+      {"name": "USER_GOOGLE_EMAIL", "secret": false},
+      {"name": "WORKSPACE_MCP_CREDENTIALS_DIR", "secret": false}
+    ],
+    "allow_hosts": null,
+    "secret_variables": []
+  },
+  "expect": {
+    "hosts": ["gmail.googleapis.com", "www.googleapis.com"], "hosts_from": "known", "open_hosts": false,
+    "secrets": [{"name": "google-oauth-client-secret", "kind": "token", "var": "GOOGLE_OAUTH_CLIENT_SECRET"}],
+    "marks": ["directions", "hosts", "scopes", "secrets"]
+  }
+}

@@ -1,0 +1,15 @@
+From: Brightwell Accounting <ar@brightwell.example>
+To: owner@example.com
+Subject: Invoice INV-2026-1024 due 2026-11-15
+Date: Fri, 24 Oct 2026 12:00:00 -0700
+
+Hello,
+
+Invoice INV-2026-1024 for $4,250.00 is due on 2026-11-15. Account number: 12345678, sort code 20-00-00.
+
+Please confirm the payment details below before 2026-11-14.
+IBAN: GB29 NWBK 6016 1331 9268 19
+Reference: BW20261024
+
+Thank you,
+Brightwell Accounting

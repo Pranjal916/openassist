@@ -1,0 +1,12 @@
+{
+  "why": "The 'what asks first' families and the words each takes: the gateway's validateAsk (internal/policy/ask.go) accepts exactly these, and the console's lever rows (core/settings/store.py ASK_FAMILIES) offer a subset of them and are exactly these families. Read by gateway/internal/policy/ask_levers_test.go and tests/settings/test_ask_levers_match_the_gateway.py, so neither side can add a lever the other does not know, or draw one nothing reads.",
+  "families": {
+    "read": ["allow", "ask", "deny"],
+    "write": ["ask", "deny"],
+    "send": ["ask", "deny"],
+    "spend": ["allow", "ask", "deny"],
+    "shell": ["ask", "deny"],
+    "private": ["ask", "deny"],
+    "unattended": ["park", "deny"]
+  }
+}

@@ -1,0 +1,32 @@
+-- WHERE THE WAIT WENT, kept.
+--
+-- A model call recorded one duration: `latency_ms`, measured client-side, the whole wall
+-- clock. Ollama has always returned four numbers decomposing that same wait -- how long the
+-- model took to LOAD, how long it took to READ the prompt, how long it took to WRITE the
+-- answer, and its own total -- and `core/loop/model.py` read none of them. So "that turn
+-- took nine seconds" was the entirety of what anyone could know afterwards, and the two
+-- cases a person actually wants to tell apart -- a slow model, and a model being swapped
+-- into VRAM because something else evicted it -- were not distinguishable from the record.
+--
+-- That distinction is the one a compile-wait investigation needed and did not have. It
+-- measured seconds of local compile per turn and could not say how much of it was
+-- thrash, so the remedy had to be "turn the compiler off" rather than "stop evicting the
+-- model". A number that cannot separate two causes cannot choose between two fixes.
+--
+-- ONE TEXT COLUMN RATHER THAN FOUR INTEGERS, and the shape is the argument. `events` is the
+-- hot table behind every ledger query and `001_init.sql` freezes its shape on purpose;
+-- four columns for a diagnostic that only one of three producers can even report would put
+-- three NULLs on most rows forever. What lands here is a small JSON object holding only the
+-- legs the response actually reported -- typically under eighty bytes, and absent entirely
+-- for the two provider dialects, neither of which decomposes its own latency.
+--
+-- A MISSING LEG IS OMITTED, NOT ZEROED. `load_duration` is absent when the model was already
+-- resident; writing that as zero would be a claim that the load was measured and instant.
+-- Omission says the honest thing, which is that this response did not report one -- and it
+-- is the difference between "the model was warm" and "we do not know", which is exactly the
+-- question this column exists to answer.
+--
+-- ADDITIVE, like every migration here, so a revert stays a checkout: a previous release
+-- opened against this database selects its columns by name and never sees this one.
+
+ALTER TABLE events ADD COLUMN timings TEXT;

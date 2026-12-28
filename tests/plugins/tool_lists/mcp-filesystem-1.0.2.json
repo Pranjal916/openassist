@@ -1,0 +1,155 @@
+{
+ "from": "the 14 tools mcp/filesystem 1.0.2 (sha256:7030b3d3...) lists, read from the image's /app/dist/index.js: names and argument names as the server sends them, a description cut to its first sentence, and no annotation, because the image declares none. Not a live tools/list: the journey compares it to one.",
+ "tools": [
+  {
+   "name": "read_file",
+   "description": "Read the complete contents of a file as text.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {},
+     "tail": {},
+     "head": {}
+    }
+   }
+  },
+  {
+   "name": "read_text_file",
+   "description": "Read the complete contents of a file from the file system as text.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {},
+     "tail": {},
+     "head": {}
+    }
+   }
+  },
+  {
+   "name": "read_media_file",
+   "description": "Read an image or audio file.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {}
+    }
+   }
+  },
+  {
+   "name": "read_multiple_files",
+   "description": "Read the contents of multiple files simultaneously.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "paths": {}
+    }
+   }
+  },
+  {
+   "name": "write_file",
+   "description": "Create a new file or completely overwrite an existing file with new content.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {},
+     "content": {}
+    }
+   }
+  },
+  {
+   "name": "edit_file",
+   "description": "Make line-based edits to a text file.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {},
+     "edits": {},
+     "dryRun": {}
+    }
+   }
+  },
+  {
+   "name": "create_directory",
+   "description": "Create a new directory or ensure a directory exists.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {}
+    }
+   }
+  },
+  {
+   "name": "list_directory",
+   "description": "Get a detailed listing of all files and directories in a specified path.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {}
+    }
+   }
+  },
+  {
+   "name": "list_directory_with_sizes",
+   "description": "Get a detailed listing of all files and directories in a specified path, including sizes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {},
+     "sortBy": {}
+    }
+   }
+  },
+  {
+   "name": "directory_tree",
+   "description": "Get a recursive tree view of files and directories as a JSON structure.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {},
+     "excludePatterns": {}
+    }
+   }
+  },
+  {
+   "name": "move_file",
+   "description": "Move or rename files and directories.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "source": {},
+     "destination": {}
+    }
+   }
+  },
+  {
+   "name": "search_files",
+   "description": "Recursively search for files and directories matching a pattern.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {},
+     "pattern": {},
+     "excludePatterns": {}
+    }
+   }
+  },
+  {
+   "name": "get_file_info",
+   "description": "Retrieve detailed metadata about a file or directory.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {}
+    }
+   }
+  },
+  {
+   "name": "list_allowed_directories",
+   "description": "Returns the list of directories that this server is allowed to access.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  }
+ ]
+}

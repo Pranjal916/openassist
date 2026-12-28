@@ -1,0 +1,119 @@
+{
+"note": "Gold related notes for 20 people and area notes: what the notes' own claims tie to what. `person`: the other note is a person the claims name; `area`: the note belongs to that area; `related`: the claims overlap in subject. Only people and area notes are candidates; a day note is a grab-bag and relates to nothing.",
+"notes": [
+ {"path": "memory/areas/home.md", "related": [
+   {"path": "memory/areas/money.md", "type": "related"},
+   {"path": "memory/areas/vehicle.md", "type": "related"},
+   {"path": "memory/people/sam.md", "type": "person"},
+   {"path": "memory/people/oskar.md", "type": "person"},
+   {"path": "memory/people/ingrid.md", "type": "person"}
+ ]},
+ {"path": "memory/areas/money.md", "related": [
+   {"path": "memory/areas/home.md", "type": "related"},
+   {"path": "memory/areas/taxes.md", "type": "related"},
+   {"path": "memory/areas/vehicle.md", "type": "related"},
+   {"path": "memory/areas/work.md", "type": "related"},
+   {"path": "memory/people/oskar.md", "type": "person"}
+ ]},
+ {"path": "memory/areas/health.md", "related": [
+   {"path": "memory/people/halloran.md", "type": "person"},
+   {"path": "memory/areas/hobbies.md", "type": "related"},
+   {"path": "memory/areas/money.md", "type": "related"},
+   {"path": "memory/areas/travel.md", "type": "related"}
+ ]},
+ {"path": "memory/areas/work.md", "related": [
+   {"path": "memory/people/noor.md", "type": "person"},
+   {"path": "memory/people/lena.md", "type": "person"},
+   {"path": "memory/areas/money.md", "type": "related"},
+   {"path": "memory/areas/travel.md", "type": "related"}
+ ]},
+ {"path": "memory/areas/vehicle.md", "related": [
+   {"path": "memory/areas/money.md", "type": "related"},
+   {"path": "memory/areas/home.md", "type": "related"},
+   {"path": "memory/people/theo.md", "type": "person"}
+ ]},
+ {"path": "memory/areas/travel.md", "related": [
+   {"path": "memory/people/petra.md", "type": "person"},
+   {"path": "memory/people/theo.md", "type": "person"},
+   {"path": "memory/areas/money.md", "type": "related"},
+   {"path": "memory/areas/work.md", "type": "related"},
+   {"path": "memory/people/ingrid.md", "type": "person"}
+ ]},
+ {"path": "memory/areas/homelab.md", "related": [
+   {"path": "memory/people/theo.md", "type": "person"},
+   {"path": "memory/areas/pets.md", "type": "related"},
+   {"path": "memory/areas/money.md", "type": "related"}
+ ]},
+ {"path": "memory/areas/pets.md", "related": [
+   {"path": "memory/people/kai.md", "type": "person"},
+   {"path": "memory/people/sam.md", "type": "person"},
+   {"path": "memory/areas/homelab.md", "type": "related"},
+   {"path": "memory/areas/travel.md", "type": "related"}
+ ]},
+ {"path": "memory/areas/hobbies.md", "related": [
+   {"path": "memory/people/kai.md", "type": "person"},
+   {"path": "memory/people/petra.md", "type": "person"},
+   {"path": "memory/areas/health.md", "type": "related"},
+   {"path": "memory/people/jonas.md", "type": "person"}
+ ]},
+ {"path": "memory/areas/taxes.md", "related": [
+   {"path": "memory/areas/money.md", "type": "related"},
+   {"path": "memory/areas/work.md", "type": "related"},
+   {"path": "memory/people/oskar.md", "type": "person"}
+ ]},
+ {"path": "memory/people/theo.md", "related": [
+   {"path": "memory/areas/vehicle.md", "type": "related"},
+   {"path": "memory/areas/homelab.md", "type": "related"},
+   {"path": "memory/areas/home.md", "type": "related"},
+   {"path": "memory/areas/travel.md", "type": "related"},
+   {"path": "memory/people/petra.md", "type": "person"}
+ ]},
+ {"path": "memory/people/petra.md", "related": [
+   {"path": "memory/areas/travel.md", "type": "related"},
+   {"path": "memory/areas/hobbies.md", "type": "related"},
+   {"path": "memory/people/theo.md", "type": "person"},
+   {"path": "memory/areas/home.md", "type": "related"}
+ ]},
+ {"path": "memory/people/ingrid.md", "related": [
+   {"path": "memory/people/jonas.md", "type": "person"},
+   {"path": "memory/areas/home.md", "type": "related"},
+   {"path": "memory/areas/travel.md", "type": "related"}
+ ]},
+ {"path": "memory/people/jonas.md", "related": [
+   {"path": "memory/people/ingrid.md", "type": "person"},
+   {"path": "memory/areas/travel.md", "type": "related"},
+   {"path": "memory/areas/hobbies.md", "type": "related"}
+ ]},
+ {"path": "memory/people/kai.md", "related": [
+   {"path": "memory/areas/pets.md", "type": "area"},
+   {"path": "memory/areas/hobbies.md", "type": "area"},
+   {"path": "memory/areas/home.md", "type": "related"}
+ ]},
+ {"path": "memory/people/lena.md", "related": [
+   {"path": "memory/areas/work.md", "type": "area"},
+   {"path": "memory/people/noor.md", "type": "person"},
+   {"path": "memory/areas/travel.md", "type": "related"}
+ ]},
+ {"path": "memory/people/noor.md", "related": [
+   {"path": "memory/areas/work.md", "type": "area"},
+   {"path": "memory/people/lena.md", "type": "person"},
+   {"path": "memory/areas/money.md", "type": "related"},
+   {"path": "memory/areas/travel.md", "type": "related"}
+ ]},
+ {"path": "memory/people/sam.md", "related": [
+   {"path": "memory/areas/home.md", "type": "area"},
+   {"path": "memory/areas/pets.md", "type": "related"},
+   {"path": "memory/areas/travel.md", "type": "related"}
+ ]},
+ {"path": "memory/people/halloran.md", "related": [
+   {"path": "memory/areas/health.md", "type": "area"},
+   {"path": "memory/areas/travel.md", "type": "related"},
+   {"path": "memory/areas/money.md", "type": "related"}
+ ]},
+ {"path": "memory/people/oskar.md", "related": [
+   {"path": "memory/areas/home.md", "type": "area"},
+   {"path": "memory/areas/money.md", "type": "related"},
+   {"path": "memory/areas/taxes.md", "type": "related"}
+ ]}
+]
+}

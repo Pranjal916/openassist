@@ -1,0 +1,52 @@
+name: Bug report
+description: Something the machine did that it should not have, or did not do that it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is a single-user control plane — one machine, loopback only. Bug reports that
+        include **what you ran and what the machine did** (not only the conclusion) are the
+        ones that get fixed. If the finding is a security issue, do not file it here — see
+        [SECURITY.md](https://github.com/selfhosted-agents/openassist/blob/master/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `uv run openassist env`, or the commit SHA you are on (there are no version tags yet). Trim the home-directory paths it prints.
+      placeholder: "the output of uv run openassist env, or a commit SHA"
+    validations:
+      required: true
+  - type: textarea
+    id: what-ran
+    attributes:
+      label: What you ran
+      description: The exact command, task, or click. A `curl` line or CLI invocation is ideal.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What the machine did, and what you expected instead
+      description: Paste the output, after removing keys, tokens, hostnames and personal names. If a run is involved, its trace id helps.
+    validations:
+      required: true
+  - type: dropdown
+    id: env
+    attributes:
+      label: How you run it
+      options:
+        - the container lane (docker compose up)
+        - the host lane (make serve)
+        - not sure
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model and provider
+      description: The model's name, the provider, and whether it runs locally or in the cloud.
+      placeholder: "llama3.1:8b  ·  ollama  ·  local"
+    validations:
+      required: false

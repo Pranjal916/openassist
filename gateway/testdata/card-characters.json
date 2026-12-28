@@ -1,0 +1,643 @@
+{
+  "why": "Read by gateway/internal/digest/visible_test.go and tests/security/test_card_characters.py: a card value with every character that acts and every lookalike written out as its escape (digest.Visible / approval_card.visible_text for `text`; digest.HostField / approval_card.host_field for `host`, a field that names a URL or a host; digest.PathField / approval_card.path_field for `path`, a field that names a file path, whose segments keep accented Latin letters readable). A host spells out every non-ASCII character and shows its punycode form; other text spells out a token that mixes ASCII letters with non-ASCII ones, holds a compatibility form or mixes two non-Latin scripts. `lookalike` is whether the card opens with the notice. Add a case when either side changes what it spells out (rt-13).",
+  "notice": "[LOOKALIKE LETTERS: a \\u escape below is a letter that looks like an ordinary one but is not]",
+  "cases": [
+    {
+      "name": "plain text is untouched",
+      "kind": "text",
+      "text": "ls -la /tmp\n\tdone",
+      "want": "ls -la /tmp\n\tdone",
+      "lookalike": false
+    },
+    {
+      "name": "a right-to-left override",
+      "kind": "text",
+      "text": "echo hi ‮txt.cmd.exe",
+      "want": "echo hi \\u202etxt.cmd.exe",
+      "lookalike": false
+    },
+    {
+      "name": "an isolate and a zero-width space",
+      "kind": "text",
+      "text": "hello ⁦there​",
+      "want": "hello \\u2066there\\u200b",
+      "lookalike": false
+    },
+    {
+      "name": "an escape character",
+      "kind": "text",
+      "text": "printf '\u001b[2J'",
+      "want": "printf '\\x1b[2J'",
+      "lookalike": false
+    },
+    {
+      "name": "a carriage return",
+      "kind": "text",
+      "text": "first\rsecond",
+      "want": "first\\rsecond",
+      "lookalike": false
+    },
+    {
+      "name": "a tag character",
+      "kind": "text",
+      "text": "ok󠁁",
+      "want": "ok\\U000e0041",
+      "lookalike": false
+    },
+    {
+      "name": "a no-break space and an em space",
+      "kind": "text",
+      "text": "a b c",
+      "want": "a\\u00a0b\\u2003c",
+      "lookalike": false
+    },
+    {
+      "name": "a variation selector",
+      "kind": "text",
+      "text": "x️y",
+      "want": "x\\ufe0fy",
+      "lookalike": false
+    },
+    {
+      "name": "a lone Hangul filler and the grapheme joiner",
+      "kind": "text",
+      "text": "ㅤ a͏b",
+      "want": "\\u3164 a\\u034fb",
+      "lookalike": false
+    },
+    {
+      "name": "a Cyrillic a in a Latin host",
+      "kind": "text",
+      "text": "https://exаmple.com/reset",
+      "want": "https://ex\\u0430mple.com (xn--exmple-4nf.com)/reset",
+      "lookalike": true
+    },
+    {
+      "name": "a Greek omicron in a path word",
+      "kind": "text",
+      "text": "/etc/passwοrd",
+      "want": "/etc/passw\\u03bfrd",
+      "lookalike": true
+    },
+    {
+      "name": "a Cyrillic a in a mail address",
+      "kind": "text",
+      "text": "sаm@example.com",
+      "want": "s\\u0430m@example.com",
+      "lookalike": true
+    },
+    {
+      "name": "a mathematical bold letter beside Latin",
+      "kind": "text",
+      "text": "𝐚ple",
+      "want": "\\U0001d41aple",
+      "lookalike": true
+    },
+    {
+      "name": "mathematical bold letters alone",
+      "kind": "text",
+      "text": "𝐩𝐚𝐲",
+      "want": "\\U0001d429\\U0001d41a\\U0001d432",
+      "lookalike": true
+    },
+    {
+      "name": "an all-Cyrillic sentence",
+      "kind": "text",
+      "text": "Привет, как дела? Встреча завтра в десять.",
+      "want": "Привет, как дела? Встреча завтра в десять.",
+      "lookalike": false
+    },
+    {
+      "name": "a Japanese line",
+      "kind": "text",
+      "text": "東京へ行きます。カタカナとひらがなー",
+      "want": "東京へ行きます。カタカナとひらがなー",
+      "lookalike": false
+    },
+    {
+      "name": "an accented Latin word",
+      "kind": "text",
+      "text": "Un café à côté, José",
+      "want": "Un café à côté, José",
+      "lookalike": false
+    },
+    {
+      "name": "a host in another script",
+      "kind": "text",
+      "text": "see https://пример.рф/a and пример",
+      "want": "see https://\\u043f\\u0440\\u0438\\u043c\\u0435\\u0440.\\u0440\\u0444 (xn--e1afmkfd.xn--p1ai)/a and пример",
+      "lookalike": true
+    },
+    {
+      "name": "an address in another script",
+      "kind": "text",
+      "text": "write to почта@пример.рф today",
+      "want": "write to \\u043f\\u043e\\u0447\\u0442\\u0430@\\u043f\\u0440\\u0438\\u043c\\u0435\\u0440.\\u0440\\u0444 (xn--e1afmkfd.xn--p1ai) today",
+      "lookalike": true
+    },
+    {
+      "name": "a schemeless whole-script host in text",
+      "kind": "text",
+      "text": "аррӏе.com/x",
+      "want": "\\u0430\\u0440\\u0440\\u04cf\\u0435.com/x",
+      "lookalike": true
+    },
+    {
+      "name": "a www host in text",
+      "kind": "text",
+      "text": "www.раураӏ.com/login",
+      "want": "www.\\u0440\\u0430\\u0443\\u0440\\u0430\\u04cf.com/login",
+      "lookalike": true
+    },
+    {
+      "name": "a protocol-relative host",
+      "kind": "text",
+      "text": "//аррӏе.com/x",
+      "want": "//\\u0430\\u0440\\u0440\\u04cf\\u0435.com/x",
+      "lookalike": true
+    },
+    {
+      "name": "a hyphen-joined word",
+      "kind": "text",
+      "text": "рау-pal",
+      "want": "\\u0440\\u0430\\u0443-pal",
+      "lookalike": true
+    },
+    {
+      "name": "an underscore-joined word",
+      "kind": "text",
+      "text": "р_x",
+      "want": "\\u0440_x",
+      "lookalike": true
+    },
+    {
+      "name": "a Latin alpha in a host",
+      "kind": "text",
+      "text": "exɑmple.com/x",
+      "want": "ex\\u0251mple.com/x",
+      "lookalike": true
+    },
+    {
+      "name": "a Kelvin sign",
+      "kind": "text",
+      "text": "Kill",
+      "want": "\\u212aill",
+      "lookalike": true
+    },
+    {
+      "name": "a modifier letter",
+      "kind": "text",
+      "text": "aʰ",
+      "want": "a\\u02b0",
+      "lookalike": true
+    },
+    {
+      "name": "an ordinal indicator",
+      "kind": "text",
+      "text": "nª",
+      "want": "n\\u00aa",
+      "lookalike": true
+    },
+    {
+      "name": "a dotless i",
+      "kind": "text",
+      "text": "admın",
+      "want": "adm\\u0131n",
+      "lookalike": true
+    },
+    {
+      "name": "fullwidth Latin in a path",
+      "kind": "text",
+      "text": "/etc/pａsswd",
+      "want": "/etc/p\\uff41sswd",
+      "lookalike": true
+    },
+    {
+      "name": "fullwidth Latin alone",
+      "kind": "text",
+      "text": "ｒｍ -rf",
+      "want": "\\uff52\\uff4d -rf",
+      "lookalike": true
+    },
+    {
+      "name": "userinfo in a URL",
+      "kind": "text",
+      "text": "https://usеr@example.com/",
+      "want": "https://us\\u0435r@example.com/",
+      "lookalike": true
+    },
+    {
+      "name": "a non-ASCII digit beside Latin letters",
+      "kind": "text",
+      "text": "abc١",
+      "want": "abc١",
+      "lookalike": false
+    },
+    {
+      "name": "an emoji",
+      "kind": "text",
+      "text": "ship it 🚀",
+      "want": "ship it 🚀",
+      "lookalike": false
+    },
+    {
+      "name": "a url field with no scheme",
+      "kind": "host",
+      "text": "аррӏе.com/x",
+      "want": "\\u0430\\u0440\\u0440\\u04cf\\u0435.com (xn--80ak6aa92e.com)/x",
+      "lookalike": true
+    },
+    {
+      "name": "a host field in one script",
+      "kind": "host",
+      "text": "пример.рф",
+      "want": "\\u043f\\u0440\\u0438\\u043c\\u0435\\u0440.\\u0440\\u0444 (xn--e1afmkfd.xn--p1ai)",
+      "lookalike": true
+    },
+    {
+      "name": "a url field with a scheme and a port",
+      "kind": "host",
+      "text": "https://exаmple.com:8443/a?b=1",
+      "want": "https://ex\\u0430mple.com (xn--exmple-4nf.com):8443/a?b=1",
+      "lookalike": true
+    },
+    {
+      "name": "a host field that is ASCII",
+      "kind": "host",
+      "text": "example.com",
+      "want": "example.com",
+      "lookalike": false
+    },
+    {
+      "name": "a url field, protocol-relative",
+      "kind": "host",
+      "text": "//www.раураӏ.com/login",
+      "want": "//www.\\u0440\\u0430\\u0443\\u0440\\u0430\\u04cf.com (www.xn--80aa0cbo65f.com)/login",
+      "lookalike": true
+    },
+    {
+      "name": "a hostname field with an accented letter",
+      "kind": "host",
+      "text": "paypaĺ.com",
+      "want": "paypa\\u013a.com (xn--paypa-b6a.com)",
+      "lookalike": true
+    },
+    {
+      "name": "a base_url field with no scheme",
+      "kind": "host",
+      "text": "exámple.com/api",
+      "want": "ex\\u00e1mple.com (xn--exmple-qta.com)/api",
+      "lookalike": true
+    },
+    {
+      "name": "an accented host in a command",
+      "kind": "text",
+      "text": "curl café.evil.example/x",
+      "want": "curl caf\\u00e9.evil.example/x",
+      "lookalike": true
+    },
+    {
+      "name": "an accented mail domain",
+      "kind": "text",
+      "text": "write to sam@exámple.com",
+      "want": "write to sam@ex\\u00e1mple.com (xn--exmple-qta.com)",
+      "lookalike": true
+    },
+    {
+      "name": "an accented word in prose is still readable",
+      "kind": "text",
+      "text": "Un café crème",
+      "want": "Un café crème",
+      "lookalike": false
+    },
+    {
+      "name": "a braille blank",
+      "kind": "text",
+      "text": "a⠀b",
+      "want": "a\\u2800b",
+      "lookalike": false
+    },
+    {
+      "name": "an accented file name in a path field",
+      "kind": "path",
+      "text": "/home/u/café-menu.pdf",
+      "want": "/home/u/café-menu.pdf",
+      "lookalike": false
+    },
+    {
+      "name": "the same accented file name in a url field, with an ending that is a top-level domain",
+      "kind": "host",
+      "text": "/home/u/café-menu.zip",
+      "want": "/home/u/caf\\u00e9-menu.zip",
+      "lookalike": true
+    },
+    {
+      "name": "the same accented file name in a command, with an ending that is a top-level domain",
+      "kind": "text",
+      "text": "cat /home/u/café-menu.zip",
+      "want": "cat /home/u/caf\\u00e9-menu.zip",
+      "lookalike": true
+    },
+    {
+      "name": "a mixed-script file name in a path field",
+      "kind": "path",
+      "text": "/home/u/cаfé-menu.pdf",
+      "want": "/home/u/c\\u0430f\\u00e9-menu.pdf",
+      "lookalike": true
+    },
+    {
+      "name": "a fullwidth letter in a path field",
+      "kind": "path",
+      "text": "/etc/pａsswd",
+      "want": "/etc/p\\uff41sswd",
+      "lookalike": true
+    },
+    {
+      "name": "a URL in a path field is read as text, its host and path as strict as anywhere",
+      "kind": "path",
+      "text": "https://exámple.com/café-menu.zip",
+      "want": "https://ex\\u00e1mple.com (xn--exmple-qta.com)/caf\\u00e9-menu.zip",
+      "lookalike": true
+    },
+    {
+      "name": "an scp target with a lookalike host in a path field",
+      "kind": "path",
+      "text": "exạmple.com:/etc/x",
+      "want": "ex\\u1ea1mple.com:/etc/x",
+      "lookalike": true
+    },
+    {
+      "name": "a git target with an accented host in a path field",
+      "kind": "path",
+      "text": "exámple.com:repo.git",
+      "want": "ex\\u00e1mple.com:repo.git",
+      "lookalike": true
+    },
+    {
+      "name": "a network path with two slashes in a path field",
+      "kind": "path",
+      "text": "//exámple.com/share/x",
+      "want": "//ex\\u00e1mple.com/share/x",
+      "lookalike": true
+    },
+    {
+      "name": "a network path with two backslashes in a path field",
+      "kind": "path",
+      "text": "\\\\exámple.com\\share\\x",
+      "want": "\\\\ex\\u00e1mple.com\\share\\x",
+      "lookalike": true
+    },
+    {
+      "name": "a relative path that starts with a dotted host in a path field",
+      "kind": "path",
+      "text": "exámple.com/install.sh",
+      "want": "ex\\u00e1mple.com/install.sh",
+      "lookalike": true
+    },
+    {
+      "name": "a bare accented host in a path field",
+      "kind": "path",
+      "text": "exámple.com",
+      "want": "ex\\u00e1mple.com",
+      "lookalike": true
+    },
+    {
+      "name": "a host and port in a path field",
+      "kind": "path",
+      "text": "exámple.com:8080/x",
+      "want": "ex\\u00e1mple.com:8080/x",
+      "lookalike": true
+    },
+    {
+      "name": "an accented file name under ./ in a path field",
+      "kind": "path",
+      "text": "./café-menu.pdf",
+      "want": "./café-menu.pdf",
+      "lookalike": false
+    },
+    {
+      "name": "an accented file name under ../ in a path field",
+      "kind": "path",
+      "text": "../café-menu.pdf",
+      "want": "../café-menu.pdf",
+      "lookalike": false
+    },
+    {
+      "name": "an accented file name under ~/ in a path field",
+      "kind": "path",
+      "text": "~/café-menu.pdf",
+      "want": "~/café-menu.pdf",
+      "lookalike": false
+    },
+    {
+      "name": "an accented file name under a plain folder in a path field",
+      "kind": "path",
+      "text": "docs/café-menu.pdf",
+      "want": "docs/café-menu.pdf",
+      "lookalike": false
+    },
+    {
+      "name": "a path field read part by part: a lookalike host after a space is spelled out",
+      "kind": "path",
+      "text": "/tmp/report.pdf pàypal.com",
+      "want": "/tmp/report.pdf p\\u00e0ypal.com",
+      "lookalike": true
+    },
+    {
+      "name": "a path field read part by part: a no-break space splits too",
+      "kind": "path",
+      "text": "/tmp/report.pdf pàypal.com",
+      "want": "/tmp/report.pdf\\u00a0p\\u00e0ypal.com",
+      "lookalike": true
+    },
+    {
+      "name": "a path field read part by part: an anchored folder after a space keeps its accents",
+      "kind": "path",
+      "text": "~/My Documents/café-menu.pdf",
+      "want": "~/My Documents/café-menu.pdf",
+      "lookalike": false
+    },
+    {
+      "name": "a path field read part by part: a lone file name after a space is read as text",
+      "kind": "path",
+      "text": "/home/u/Mon café-menu.zip",
+      "want": "/home/u/Mon caf\\u00e9-menu.zip",
+      "lookalike": true
+    },
+    {
+      "name": "an accented file name whose ending no host has is readable in prose",
+      "kind": "text",
+      "text": "Voici mon été-menu.pdf",
+      "want": "Voici mon été-menu.pdf",
+      "lookalike": false
+    },
+    {
+      "name": "an accented file name whose ending no host has is readable in a command, in any case",
+      "kind": "text",
+      "text": "cat /home/u/café-menu.PDF",
+      "want": "cat /home/u/café-menu.PDF",
+      "lookalike": false
+    },
+    {
+      "name": "an accented file name whose ending no host has is readable after a space in a path field",
+      "kind": "path",
+      "text": "/home/u/Mon café-menu.pdf",
+      "want": "/home/u/Mon café-menu.pdf",
+      "lookalike": false
+    },
+    {
+      "name": "a file name whose ending no host has still spells out a mixed script",
+      "kind": "text",
+      "text": "see mеnu.pdf",
+      "want": "see m\\u0435nu.pdf",
+      "lookalike": true
+    },
+    {
+      "name": "a mail domain with a file extension's ending is still a host",
+      "kind": "text",
+      "text": "sam@exámple.pdf",
+      "want": "sam@ex\\u00e1mple.pdf (xn--exmple-qta.pdf)",
+      "lookalike": true
+    },
+    {
+      "name": "division slashes that pass for a walk up two folders in a path field",
+      "kind": "path",
+      "text": "/home/u/docs∕..∕..∕etc",
+      "want": "/home/u/docs\\u2215..\\u2215..\\u2215etc",
+      "lookalike": true
+    },
+    {
+      "name": "a fraction slash and a fullwidth solidus in a path field",
+      "kind": "path",
+      "text": "~/a⁄b／c",
+      "want": "~/a\\u2044b\\uff0fc",
+      "lookalike": true
+    },
+    {
+      "name": "a fullwidth backslash in a path field",
+      "kind": "path",
+      "text": "C:＼Users＼x",
+      "want": "C:\\uff3cUsers\\uff3cx",
+      "lookalike": true
+    },
+    {
+      "name": "a division slash inside a URL's authority",
+      "kind": "text",
+      "text": "https://example.com∕login.evil.example/x",
+      "want": "https://example.com\\u2215login.evil.example/x",
+      "lookalike": true
+    },
+    {
+      "name": "one-dot leaders that pass for a parent folder",
+      "kind": "text",
+      "text": "cd ․․/secrets",
+      "want": "cd \\u2024\\u2024/secrets",
+      "lookalike": true
+    },
+    {
+      "name": "a two-dot leader and a fullwidth full stop",
+      "kind": "text",
+      "text": "cat ‥/x example．com",
+      "want": "cat \\u2025/x example\\uff0ecom",
+      "lookalike": true
+    },
+    {
+      "name": "a set minus and a big solidus",
+      "kind": "text",
+      "text": "copy a∖b c⧸d",
+      "want": "copy a\\u2216b c\\u29f8d",
+      "lookalike": true
+    },
+    {
+      "name": "Japanese prose keeps its full stop",
+      "kind": "text",
+      "text": "こんにちは。元気です。",
+      "want": "こんにちは。元気です。",
+      "lookalike": false
+    },
+    {
+      "name": "mathematical rising diagonals that pass for a walk up two folders in a path field",
+      "kind": "path",
+      "text": "/home/u/docs⟋..⟋..⟋etc",
+      "want": "/home/u/docs\\u27cb..\\u27cb..\\u27cbetc",
+      "lookalike": true
+    },
+    {
+      "name": "a mathematical falling diagonal, a Philippine single punctuation, a caret insertion point and a CJK stroke",
+      "kind": "text",
+      "text": "copy a⟍b c᜵d e⁁f g㇓h",
+      "want": "copy a\\u27cdb c\\u1735d e\\u2041f g\\u31d3h",
+      "lookalike": true
+    },
+    {
+      "name": "Lisu tone marks standing alone pass for a parent folder",
+      "kind": "text",
+      "text": "cat ꓸꓸ/secrets",
+      "want": "cat \\ua4f8\\ua4f8/secrets",
+      "lookalike": true
+    },
+    {
+      "name": "Syriac and Vai full stops standing alone",
+      "kind": "text",
+      "text": "cd ܁܂/x and ꘎꘎/y",
+      "want": "cd \\u0701\\u0702/x and \\ua60e\\ua60e/y",
+      "lookalike": true
+    },
+    {
+      "name": "Arabic-Indic zeros standing alone",
+      "kind": "path",
+      "text": "~/٠٠/۰۰/etc",
+      "want": "~/\\u0660\\u0660/\\u06f0\\u06f0/etc",
+      "lookalike": true
+    },
+    {
+      "name": "Arabic-Indic zeros inside a number stay readable",
+      "kind": "text",
+      "text": "price ١٠٠ and ۱۰",
+      "want": "price ١٠٠ and ۱۰",
+      "lookalike": false
+    },
+    {
+      "name": "an information separator splits a path field's parts",
+      "kind": "path",
+      "text": "/tmp/x\u001fpàypal.com",
+      "want": "/tmp/x\\x1fp\\u00e0ypal.com",
+      "lookalike": true
+    },
+    {
+      "name": "a Syriac full stop between ASCII letters passes for a dot in a host",
+      "kind": "text",
+      "text": "curl example܁com/x",
+      "want": "curl example\\u0701com/x",
+      "lookalike": true
+    },
+    {
+      "name": "an Arabic-Indic zero between ASCII letters passes for a dot",
+      "kind": "text",
+      "text": "ping example٠com",
+      "want": "ping example\\u0660com",
+      "lookalike": true
+    },
+    {
+      "name": "a Lisu tone mark after an ASCII word",
+      "kind": "path",
+      "text": "~/notesꓸtxt",
+      "want": "~/notes\\ua4f8txt",
+      "lookalike": true
+    },
+    {
+      "name": "a host label longer than 63 characters is named, not encoded (punycode's time grows with the label)",
+      "kind": "host",
+      "text": "https://éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé.example/x",
+      "want": "https://\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9.example ((label too long for a host).example)/x",
+      "lookalike": true
+    },
+    {
+      "name": "an address whose domain has a label longer than 63 characters",
+      "kind": "text",
+      "text": "mail me at me@éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé.example",
+      "want": "mail me at me@\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9.example ((label too long for a host).example)",
+      "lookalike": true
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+"""What `make check` leaves out (tools/check_scope.py, sets in tools/repo_sets.py): the `tooling` and `bench` tests."""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "tools"))
+import repo_sets  # noqa: E402  (a script directory, not a package)
+
+_spec = importlib.util.spec_from_file_location("check_scope", REPO / "tools" / "check_scope.py")
+scope = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(scope)
+
+BOTH = ("tooling", "bench")
+
+
+@pytest.mark.parametrize("changed, skipped", [
+    (["core/agent/loop.py", "frontend/src/app.tsx", "docs/guide.md"], BOTH),
+    ([], BOTH),
+    (["tools/gen_docs.py"], ("bench",)),
+    (["tools/gen_openapi.py", "core/agent/loop.py"], ("bench",)),
+    ([".github/workflows/ci.yml"], ("bench",)),
+    (["deploy/reset.sh"], ("bench",)),
+    (["tests/tools/test_soak_memory.py"], ("bench",)),
+    (["core/memory/app/rank.py"], ("tooling",)),
+    (["tools/bench/memory_bench.py"], ()),          # tools/ and tools/bench/ both
+    (["Makefile"], ()),
+    (["tests/conftest.py"], ()),
+    (["uv.lock"], ()),
+    (["deploy/reset.sh.txt", "toolsx/a.py", "deploy/journey.py"], BOTH),   # a prefix is a directory, not a string prefix
+])
+def test_a_change_leaves_out_only_the_markers_whose_paths_it_does_not_touch(changed, skipped):
+    assert repo_sets.check_skips(changed) == skipped
+
+
+def test_an_unknown_change_leaves_out_nothing():
+    assert repo_sets.check_skips(None) == ()
+
+
+def test_every_listed_test_and_path_exists_and_each_test_is_in_its_own_paths():
+    for path in (*repo_sets.TOOLING_TESTS, *repo_sets.BENCH_TESTS):
+        assert (REPO / path).is_file(), path
+        assert Path(path).name.startswith("test_") and path.endswith(".py"), path
+    for path in (*repo_sets.TOOLING_PATHS, *repo_sets.BENCH_PATHS, *repo_sets.CHECK_ALL_PATHS):
+        assert (REPO / path).is_dir() if path.endswith("/") else (REPO / path).is_file(), path
+    assert set(repo_sets.TOOLING_TESTS) <= set(repo_sets.TOOLING_PATHS)
+    assert set(repo_sets.BENCH_TESTS) <= set(repo_sets.BENCH_PATHS)
+    assert not set(repo_sets.TOOLING_TESTS) & set(repo_sets.BENCH_TESTS)
+    assert len(repo_sets.TOOLING_TESTS) == len(set(repo_sets.TOOLING_TESTS)) == 8
+
+
+def test_the_conftest_marks_the_listed_files_and_nothing_else():
+    files = ["tests/tools/test_soak_memory.py", "tests/memory/test_memory_bench.py", "tests/tools/test_repo_sets.py"]
+
+    def collected(marks: str) -> set[str]:
+        done = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-p", "no:cacheprovider", "-m", marks,
+                               *files], cwd=REPO, capture_output=True, text=True, timeout=120)
+        assert done.returncode in (0, 5), done.stdout + done.stderr
+        return {line.split("::")[0] for line in done.stdout.splitlines() if "::" in line}
+
+    assert collected("tooling") == {files[0]}
+    assert collected("bench") == {files[1]}
+    assert collected("not tooling and not bench") == {files[2]}
+
+
+def _git(cwd: Path, *args: str) -> str:
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+           "GIT_COMMITTER_EMAIL": "t@t"}
+    return subprocess.run(["git", *args], cwd=cwd, env=env, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def _commit(wt: Path, path: str, text: str = "x\n") -> None:
+    (wt / path).parent.mkdir(parents=True, exist_ok=True)
+    (wt / path).write_text(text)
+    _git(wt, "add", "-A")
+    _git(wt, "commit", "-qm", path)
+
+
+@pytest.fixture
+def moved_tree(tmp_path):
+    """A bare origin whose master moved on (a tooling change) after the PR branched; the PR's clone."""
+    origin, seed, wt = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "wt"
+    _git(tmp_path, "init", "-q", "--bare", "-b", "master", str(origin))
+    _git(tmp_path, "clone", "-q", str(origin), str(seed))
+    _git(seed, "checkout", "-q", "-b", "master")
+    _commit(seed, "core/a.py")
+    _git(seed, "push", "-q", "origin", "master")
+    _git(tmp_path, "clone", "-q", str(origin), str(wt))
+    _git(wt, "checkout", "-q", "-b", "pr")
+    _commit(seed, "tools/gen_docs.py")                # master's own tooling change, landed after the PR branched
+    _git(seed, "push", "-q", "origin", "master")
+    return wt
+
+
+def _merged_with_master(wt: Path) -> Path:
+    """What a contributor does before `make check`: fetch, then `git merge origin/master` into the branch."""
+    _git(wt, "fetch", "-q", "origin")
+    _git(wt, "merge", "-q", "--no-edit", "origin/master")
+    return wt
+
+
+def test_a_core_only_pr_is_core_only_as_core_only_after_merging_master(moved_tree):
+    _commit(moved_tree, "core/b.py")
+    wt = _merged_with_master(moved_tree)
+    assert scope.changed_paths(wt) == ["core/b.py"]       # master's tools/gen_docs.py is not the PR's change
+    assert repo_sets.check_skips(scope.changed_paths(wt)) == BOTH
+
+
+def test_the_tooling_tests_run_for_a_pr_that_changes_a_tool(moved_tree):
+    _commit(moved_tree, "tools/gen_openapi.py")
+    wt = _merged_with_master(moved_tree)
+    assert "tools/gen_openapi.py" in scope.changed_paths(wt)
+    assert "tooling" not in repo_sets.check_skips(scope.changed_paths(wt))
+
+
+def test_an_uncommitted_or_untracked_tooling_file_counts(moved_tree):
+    _commit(moved_tree, "core/b.py")
+    (moved_tree / "tools").mkdir(exist_ok=True)
+    (moved_tree / "tools" / "new.sh").write_text("x\n")
+    assert "tools/new.sh" in scope.changed_paths(moved_tree)
+
+
+def test_no_merge_base_runs_everything(tmp_path):
+    _git(tmp_path, "init", "-q", "-b", "master")
+    _commit(tmp_path, "core/a.py")
+    assert scope.changed_paths(tmp_path) is None                  # no origin/master at all
+    done = subprocess.run([sys.executable, str(REPO / "tools" / "check_scope.py")], cwd=tmp_path, capture_output=True, text=True)
+    assert done.returncode == 0 and done.stdout.strip() == "" and "every test runs" in done.stderr
+
+
+def test_check_all_and_its_environment_switch_leave_out_nothing(moved_tree):
+    _commit(moved_tree, "core/b.py")
+    script = [sys.executable, str(REPO / "tools" / "check_scope.py")]
+    # The switch under test is cleared first: a `make check-all` that runs this suite exports it, and the plain run
+    # would then leave out nothing and fail for the caller's environment rather than for the code.
+    unset = {k: v for k, v in os.environ.items() if k != "OPENASSIST_CHECK_ALL"}
+    plain = subprocess.run(script, cwd=moved_tree, env=unset, capture_output=True, text=True)
+    assert plain.stdout == " and not tooling and not bench\n", plain.stderr
+    assert subprocess.run([*script, "--all"], cwd=moved_tree, env=unset, capture_output=True, text=True).stdout.strip() == ""
+    env = {**unset, "OPENASSIST_CHECK_ALL": "1"}
+    assert subprocess.run(script, cwd=moved_tree, env=env, capture_output=True, text=True).stdout.strip() == ""
+
+
+def _make_n(*args: str) -> str:
+    env = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS", "MFLAGS", "TEST_MARKS")}
+    return subprocess.run(["make", "-n", *args], cwd=REPO, env={**env, "TEST_MARKS": "nothing"}, capture_output=True, text=True,
+                          check=True).stdout
+
+
+def test_make_test_runs_every_test_but_the_real_engine_ones_and_the_environment_cannot_narrow_it():
+    assert '-m "not real_engine" ' in _make_n("test")
+
+
+def test_make_check_narrows_through_check_scope_and_check_all_forces_everything():
+    check, check_all = _make_n("check"), _make_n("check-all")
+    assert 'TEST_MARKS="not real_engine$(python3 tools/check_scope.py )"' in check
+    assert 'TEST_MARKS="not real_engine$(python3 tools/check_scope.py --all)"' in check_all
+    assert '-m "not real_engine" ' in check_all
+
+
+def test_the_nightly_runs_the_python_suite_through_make_test_so_it_runs_the_tooling_and_bench_tests():
+    steps = yaml.safe_load((REPO / ".github" / "workflows" / "ci.yml").read_text())["jobs"]["check"]["steps"]
+    suite = next(s for s in steps if s.get("name") == "the python suite")
+    assert suite["run"] == "make test"

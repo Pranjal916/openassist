@@ -1,0 +1,11 @@
+{
+  "name": "hello-space",
+  "title": "Hello",
+  "icon": "user",
+  "hue": "c2",
+  "memory": {"area": "hello-space"},
+  "blocks": [
+    {"id": "notes", "feed": "memory", "kind": "list", "columns": ["text", "day"], "title": "Notes"}
+  ],
+  "asks": ["What did I note here this week?"]
+}

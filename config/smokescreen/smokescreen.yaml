@@ -1,0 +1,13 @@
+# Both smokescreen instances (docker-compose.yml: `smokescreen` for hostd, `smokescreen-edge` for the
+# edge) load this file; each is given its own ACL by `--egress-acl-file`.
+#
+# THE CALLER IS THE INSTANCE. Stock smokescreen names a caller by its TLS client certificate and
+# has no per-role listener; `X-Smokescreen-Role` is only stripped from the request, never read. With
+# no certificate every request takes the ACL's `default` rule (`allow_missing_role`), so each caller
+# gets an instance whose network only that caller shares, and its host list is that instance's
+# `default`. A private-address exception (`--allow-address`) is global to an instance, which is why
+# the edge's, with `*` public, is not the one that carries the host's model servers.
+ip: 0.0.0.0
+port: 4750
+allow_missing_role: true
+connect_timeout: 10s

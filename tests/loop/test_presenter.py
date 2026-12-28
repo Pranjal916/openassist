@@ -1,0 +1,190 @@
+"""The presenter: a pure function of the record, never a model, never a forward."""
+
+from __future__ import annotations
+
+import json
+import pytest
+
+from core.agent.loop import presenter
+
+
+def test_composing_takes_no_client_and_can_take_none():
+    """Structural, and worth a test of its own: if `compose_run` ever grows a `client` argument."""
+    import inspect
+
+    params = set(inspect.signature(presenter.compose_run).parameters)
+    assert "client" not in params and "model" not in params, 'compose_run can reach a model'
+
+
+def test_a_paused_run_says_it_paused_before_it_says_anything_else():
+    """A run that stopped for a human is the one state where the first six words matter."""
+    out = presenter.compose_run({
+        "status": "needs_approval", "model": "claude-sonnet-5", "adapter": "claude_code",
+        "totals": {"events": 3, "model_calls": 2, "tool_calls": 1,
+                   "cost": 0.033},
+    })
+    assert out.tldr.startswith("Paused for you")
+    assert out.facts["status"] == "needs_approval"
+
+
+def test_a_local_run_says_it_never_left_the_machine():
+    out = presenter.compose_run({
+        "status": "ok", "model": "qwen2.5:7b-instruct", "adapter": "provider:ollama-local",
+        "calls_local": True,
+        "totals": {"events": 1, "model_calls": 1, "tool_calls": 0,
+                   "cost": 0.0007},
+    })
+    assert "without leaving this machine" in out.tldr
+    assert out.facts["local_only"] is True
+
+
+def test_an_adapter_that_looks_local_says_nothing_until_a_call_does():
+    """The name `ollama-local` can be re-pointed at another host: with no recorded call the run is unsaid, never Local."""
+    out = presenter.compose_run({
+        "status": "ok", "model": "qwen2.5:7b-instruct", "adapter": "provider:ollama-local",
+        "totals": {"events": 1, "model_calls": 1, "tool_calls": 0, "cost": 0.0007},
+    })
+    assert "without leaving this machine" not in out.tldr
+    assert "through the plan" not in out.tldr
+    assert out.facts["local_only"] is None
+
+
+def test_a_run_whose_locality_is_unknown_does_not_claim_a_cloud_route():
+    """No recorded calls and no adapter: nothing establishes where it went."""
+    for run in ({"status": "ok", "calls_local": None},
+                {"status": "ok", "adapter": "", "totals": {}}):
+        out = presenter.compose_run(run)
+        assert "through the plan" not in out.tldr
+        assert "without leaving this machine" not in out.tldr
+        assert out.facts["local_only"] is None
+        assert out.tldr == "Answered by no model — nothing."
+
+
+def _seed_mixed_run(db, trace_id: str):
+    """A cloud call that failed over to the local model: `runs.adapter` names the last answering member."""
+    db.execute(
+        "INSERT INTO runs (trace_id, task, adapter, started_ts, status, ns, tier)"
+        " VALUES (?, 'q', 'provider:ollama-local', 1, 'ok', 'work', 'cheap')",
+        (trace_id,))
+    for span_id, provider, model, status, on_machine in (
+            ("s-cloud", "anthropic", "claude-sonnet-5", "error", 0),
+            ("s-local", "ollama-local", "qwen2.5:7b-instruct", "ok", 1)):
+        db.execute(
+            "INSERT INTO events (trace_id, span_id, kind, ts, provider, model, status, on_machine)"
+            " VALUES (?, ?, 'model_call', 2, ?, ?, ?, ?)",
+            (trace_id, span_id, provider, model, status, on_machine))
+    db.commit()
+
+
+def test_a_cloud_call_then_a_local_fallback_is_not_called_local(db):
+    """The calls' own providers beat the row's stamped adapter."""
+    from core.views.reads import run_tree
+
+    _seed_mixed_run(db, "t-mixed")
+    out = presenter.compose_run(run_tree(db, "t-mixed"))
+    assert out.facts["local_only"] is False
+    assert "without leaving this machine" not in out.tldr
+
+
+@pytest.mark.parametrize("on_machine,local_only", [
+    (1, True),
+    (0, False),       # `ollama-local` re-pointed at another host: every name reads local, the call left
+    (None, None),     # a call nobody recorded leaves the run unsaid, not local
+])
+def test_a_run_is_local_only_by_what_its_recorded_calls_say(db, on_machine, local_only):
+    from core.views.reads import run_tree
+
+    _one_call_run(db, "t", on_machine)
+    out = presenter.compose_run(run_tree(db, "t"))
+    assert out.facts["local_only"] is local_only
+    assert ("without leaving this machine" in out.tldr) is bool(local_only)
+
+
+def _one_call_run(db, trace_id: str, on_machine: int | None):
+    db.execute(
+        "INSERT INTO runs (trace_id, task, adapter, started_ts, status, ns, tier)"
+        " VALUES (?, 'q', 'provider:ollama-local', 1, 'ok', 'work', 'cheap')", (trace_id,))
+    db.execute(
+        "INSERT INTO events (trace_id, span_id, kind, ts, provider, model, status, on_machine)"
+        " VALUES (?, 's1', 'model_call', 2, 'ollama-local', 'qwen2.5:7b-instruct', 'ok', ?)",
+        (trace_id, on_machine))
+    db.commit()
+
+
+def test_the_routing_rule_identifiers_stay_in_the_detail():
+    """`tier-from-spec(cheap)` is exactly the build vocabulary the owner asked not to be shown as an explanation."""
+    out = presenter.compose_run({
+        "status": "ok", "model": "haiku", "adapter": "claude_code",
+        "reason": "personal at tier cheap via the claude CLI (haiku)",
+        "rules_fired": ["tier-from-spec(cheap)", "cloud-model(haiku)"],
+        "totals": {"events": 3, "model_calls": 3, "tool_calls": 0,
+                   "cost": 0.033},
+    })
+    shown = out.tldr + " " + " ".join(c.body for c in out.sections)
+    assert "tier-from-spec(" not in shown and "cloud-model(" not in shown
+    assert "tier-from-spec(cheap)" in " ".join(c.detail for c in out.sections)
+
+
+def _seed_memory_run(conn, trace_id: str, memory_used: list[dict], model: str | None = None) -> None:
+    conn.execute(
+        "INSERT INTO runs (trace_id, task, adapter, started_ts, status, ns, tier, memory_used, model)"
+        " VALUES (?, 'q', 'claude', 1, 'ok', 'work', 'cheap', ?, ?)",
+        (trace_id, json.dumps(memory_used), model))
+    conn.commit()
+
+
+def test_did_lines_counts_claims_and_distinct_files_separately(db):
+    """`runs.memory_used` is one item per claim LINE, several of which can share one file."""
+    _seed_memory_run(db, "t-claims", [
+        {"path": "memory/2026-09-01.md", "line_no": 3, "claim": "a fact", "bytes": 20,
+         "reason": "hit"},
+        {"path": "memory/2026-09-01.md", "line_no": 5, "claim": "another fact", "bytes": 15,
+         "reason": "hit"},
+        {"path": "memory/2026-08-30.md", "line_no": 1, "claim": "a third fact", "bytes": 10,
+         "reason": "hit"},
+    ])
+    assert presenter.did_lines(db, "t-claims") == ["sent 3 claims from 2 notes"]
+
+
+def test_did_lines_does_not_count_the_head_cut_as_a_claim(db):
+    """The `reason: "head"` item is `MEMORY.md`'s own byte prefix, not a claim line."""
+    _seed_memory_run(db, "t-head", [
+        {"path": "MEMORY.md", "line_no": 0, "claim": "", "bytes": 900, "reason": "head"},
+        {"path": "memory/2026-09-01.md", "line_no": 2, "claim": "a fact", "bytes": 12,
+         "reason": "hit"},
+    ])
+    assert presenter.did_lines(db, "t-head") == ["sent MEMORY.md and 1 claim from 1 note"]
+
+
+def test_did_lines_on_the_head_alone_names_no_claim(db):
+    _seed_memory_run(db, "t-head-only", [
+        {"path": "MEMORY.md", "line_no": 0, "claim": "", "bytes": 900, "reason": "head"},
+    ])
+    assert presenter.did_lines(db, "t-head-only") == ["sent MEMORY.md"]
+
+
+def test_did_lines_reads_one_claim_from_one_note_in_the_singular(db):
+    _seed_memory_run(db, "t-one", [
+        {"path": "memory/2026-09-01.md", "line_no": 2, "claim": "a fact", "bytes": 12,
+         "reason": "hit"},
+    ])
+    assert presenter.did_lines(db, "t-one") == ["sent 1 claim from 1 note"]
+
+
+def test_did_lines_names_the_model_the_memory_block_was_sent_to(db):
+    _seed_memory_run(db, "t-model", [
+        {"path": "memory/2026-09-01.md", "line_no": 2, "claim": "a fact", "bytes": 12,
+         "reason": "hit"},
+    ], model="unit-test-model")
+    assert presenter.did_lines(db, "t-model") == ["sent 1 claim from 1 note to unit-test-model"]
+
+
+
+def test_did_lines_say_how_many_of_a_tools_runs_failed_and_count_only_what_ran(db):
+    """The footer is the ledger's: three shell runs, one failed, and a refused call that never ran is not counted."""
+    for span, status, allowed in (("c1", "ok", 1), ("c2", "error", 1), ("c3", "ok", 1), ("c4", "denied", 0)):
+        db.execute("INSERT INTO events (trace_id, span_id, kind, ts, tool, status, allowed) VALUES ('t-did', ?, 'tool_call', 1, 'bash', ?, ?)",
+                   (span, status, allowed))
+    db.commit()
+    assert presenter.did_lines(db, "t-did") == ["ran a shell command ×3, 1 failed"]
+    assert presenter.did_by_trace(db, ["t-did", "t-none"]) == {"t-did": ["ran a shell command ×3, 1 failed"]}

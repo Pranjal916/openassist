@@ -1,0 +1,19 @@
+{
+  "python": [
+    "core/plugins/**",
+    "core/memory/domain/**",
+    "core/memory/ports.py",
+    "core/memory/door.py",
+    "core/memory/ownerlog.py",
+    "core/rooms/**",
+    "core/workload/**",
+    "core/rooms/bridge/**",
+    "core/spaces/**",
+    "core/fileindex/**",
+    "core/topics/**",
+    "core/jobs/goals/**",
+    "core/compaction/**",
+    "core/channels/**"
+  ],
+  "go": []
+}

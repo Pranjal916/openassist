@@ -1,0 +1,15 @@
+# What hostd may reach: the provider catalog's hosts (config/providers.json), Google's OAuth and API
+# hosts (hostd/routes/connectors.py), and the host's own model servers (Ollama, a router), which are
+# private and admitted by address and port in docker-compose.yml. No chat host: those are the channels
+# service's (channels.acl.yaml). tests/deploy/test_smokescreen.py holds this list to those files.
+version: v1
+services: []
+default:
+  project: hostd
+  action: enforce
+  allowed_domains:
+    - api.anthropic.com
+    - api.openai.com
+    - host.docker.internal
+    - oauth2.googleapis.com
+    - gmail.googleapis.com

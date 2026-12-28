@@ -1,0 +1,13 @@
+# Ingrid Voss
+- ~~Ingrid lives in a house in Duluth — [own] curation, from memory/2025-08-12.md, 2025-08-12~~ superseded 2026-07-08 (replaced by a newer claim)
+- Ingrid visited Portland for a weekend and saw the old flat — [own] curation, from memory/2025-08-12.md, 2025-08-12
+- ~~Ingrid's hip surgery is on the 20th of May at St Luke's — [own] curation, from memory/2026-03-14.md, 2026-03-14~~ superseded 2026-06-15 (forgotten by the owner)
+- Walt drives a green Ford F-150 with a snow plough — [own] curation, from memory/2026-05-15.md, 2026-05-15
+- Ingrid's neighbour in Duluth is Walt — [own] curation, from memory/2026-05-19.md, 2026-05-19
+- Ingrid's surgeon for the hip replacement is Dr Brandvold — [own] curation, from memory/2026-05-26.md, 2026-05-26
+- Ingrid lives in Duluth and calls on Sunday afternoons — [own] curation, from memory/2026-06-05.md, 2026-06-05
+- Dr Brandvold works at St Luke's in Duluth — [own] curation, from memory/2026-06-05.md, 2026-06-05
+- Ingrid moved to a flat near the lake in Duluth — [own] curation, from memory/2026-07-08.md, 2026-07-08
+- Ingrid visited Marrowick for four days and saw the new house — [own] curation, from memory/2026-10-19.md, 2026-10-19
+- Ingrid will stay with Jonas in Denver for Thanksgiving — [own] curation, from memory/2026-10-20.md, 2026-10-20
+- Ingrid will visit the Marrowick house at Christmas and stay in the guest room — [own] curation, from memory/2026-10-21.md, 2026-10-21

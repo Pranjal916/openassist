@@ -1,0 +1,41 @@
+# Status — what is proven
+
+OpenAssist is a self-hosted assistant: an agent loop that reads your files, searches the web, uses plugins
+(MCP servers), keeps notes it can search, and pauses for you before anything irreversible. How it runs:
+[`docs/how-it-works.md`](docs/how-it-works.md).
+
+Each feature has one proof level, as of the first public release (December 2026): **live** (used on a running instance
+by the maintainer), **tests** (automated tests only) or **no** (not working yet).
+
+| Feature | Proof | Limit |
+|---|---|---|
+| Chat with Claude through an OpenAI-compatible adapter, streamed | live | Some answers come back doubled, from the adapter |
+| Read a file and summarise it | live | |
+| Web search, with the source | live | |
+| Multi-step plan | live | Slow to start |
+| Remember a fact, recall it in a new chat | live | An unmarked yes/no question can be saved as a fact |
+| Follow-up, recovery from a tool error, long answer | live | |
+| Approval card, with the password for standing permissions | live | Ask-mode cards are less exact than Act-mode ones |
+| First-run wizard, with a model on this machine | live | The bridge and custom-endpoint rows are finished on Models, not in the wizard |
+| First install on a clean Linux VM | live | Not tried on Windows or macOS |
+| Phone layout | live | |
+| Backup | live | A restore has not been tried live |
+| "What did I do last week" | tests | Failed live; the fix is not re-walked |
+| Second check on a file create | tests | Flagged correct creates live; the fix is not re-walked |
+| Plugins from a package URL or the MCP Registry | tests | No outside author has tried it |
+| Plugins from a pasted `npx`, `uvx` or `docker run` line, or an `mcpServers` block | tests | Never tried live; its room starts with no host or folder, every tool on Ask |
+| Discord channel | tests | Never connected live; approvals are given in the browser only |
+| Telegram channel | tests | Never connected live (no real token); DMs only; approvals are given in the browser only |
+| The agent holds no key and has no route out; shell commands have no network | tests | rt-12 (critical) is narrowed, not closed; the boundary is Docker on a shared kernel. `tests/deploy/test_compose.py` |
+| Every tool call passes the sentinel, which fails closed | tests | rt-27 is interim by design (data-flow asks are the control; reopen trigger in its catalogue note): see the [coverage page](docs/reference/security-coverage.md). `tests/agent/test_loop.py` |
+| Plugin rooms reach only their declared hosts | tests | rt-57 is narrowed, not closed. `tests/rooms/test_egress.py` |
+| A send or write asks after outside text is read | tests | A scripted model only; never seen live |
+| Write into a read-only folder | no | The "Allow changes" button shows, but nobody has finished it end to end |
+| A free or local model as the chat model | live | Too slow for daily use |
+
+## Not yet
+
+- A light install: twelve long-running containers built from source, no published images.
+- Password prompts are frequent on a first day.
+
+Open security rows: the generated [coverage page](docs/reference/security-coverage.md). What is next: [GitHub issues](https://github.com/selfhosted-agents/openassist/issues).

@@ -1,0 +1,60 @@
+{
+  "$comment": "plugin.json documents for tests/contract/test_plugin_schema.py. Each accept document passes the parser (core/plugins/domain/package.py) and plugin.schema.json; each refuse document fails the parser at `field`, and the schema too unless `parser_only`.",
+  "accept": [
+    {"name": "a name alone", "document": {"name": "hello-plugin"}},
+    {
+      "name": "every field a card or a registry reads",
+      "document": {
+        "name": "weather-lookup",
+        "version": "1.4.0",
+        "description": "Looks up the forecast for a place by name.\nReads one public weather service and writes nothing.",
+        "author": {"name": "Example Weather Co", "email": "plugins@example.com", "url": "https://example.com/team"},
+        "homepage": "https://example.com/weather-lookup",
+        "repository": "https://github.com/example/weather-lookup",
+        "license": "Apache-2.0 OR MIT",
+        "keywords": ["weather", "forecast", "read only"]
+      }
+    },
+    {
+      "name": "an Agent Plugins manifest naming the folders a room does not load",
+      "document": {
+        "name": "notes-helper",
+        "version": "0.3",
+        "description": "Files and finds notes.",
+        "author": {"name": "Sam Example"},
+        "license": "MIT",
+        "commands": "./commands",
+        "agents": ["./agents/reviewer.md"],
+        "hooks": "./hooks/hooks.json"
+      }
+    }
+  ],
+  "refuse": [
+    {"name": "no name", "field": "manifest", "document": {"version": "1.0.0"}},
+    {"name": "a key Agent Plugins names that is not read", "field": "manifest", "document": {"name": "hello-plugin", "displayName": "Hello"}},
+    {"name": "a name in capitals", "field": "name", "document": {"name": "Hello-Plugin"}},
+    {"name": "a name that starts with a hyphen", "field": "name", "document": {"name": "-hello"}},
+    {"name": "a name of 65 characters", "field": "name", "document": {"name": "a1234567890123456789012345678901234567890123456789012345678901234"}},
+    {"name": "a name that is a route", "field": "name", "document": {"name": "vault"}},
+    {"name": "a name that is a number", "field": "name", "document": {"name": 7}},
+    {"name": "a version with a v", "field": "version", "document": {"name": "hello-plugin", "version": "v1.0.0"}},
+    {"name": "a pre-release version", "field": "version", "document": {"name": "hello-plugin", "version": "1.0.0-beta.1"}},
+    {"name": "a version of seven parts", "field": "version", "document": {"name": "hello-plugin", "version": "1.2.3.4.5.6.7"}},
+    {"name": "an empty description", "field": "description", "document": {"name": "hello-plugin", "description": ""}},
+    {"name": "a description that is a list", "field": "description", "document": {"name": "hello-plugin", "description": ["Says hello."]}},
+    {"name": "an http homepage", "field": "homepage", "document": {"name": "hello-plugin", "homepage": "http://example.com"}},
+    {"name": "a repository with a space in it", "field": "repository", "document": {"name": "hello-plugin", "repository": "https://example.com/a repo"}},
+    {"name": "a licence with a slash", "field": "license", "document": {"name": "hello-plugin", "license": "MIT/X11"}},
+    {"name": "an author with no name", "field": "author", "document": {"name": "hello-plugin", "author": {"email": "a@example.com"}}},
+    {"name": "an author that is a string", "field": "author", "document": {"name": "hello-plugin", "author": "Sam Example"}},
+    {"name": "an author with a key it does not have", "field": "author", "document": {"name": "hello-plugin", "author": {"name": "Sam", "twitter": "@sam"}}},
+    {"name": "an author email over two lines", "field": "author", "document": {"name": "hello-plugin", "author": {"name": "Sam", "email": "a@example.com\nb@example.com"}}},
+    {"name": "keywords as one string", "field": "keywords", "document": {"name": "hello-plugin", "keywords": "weather"}},
+    {"name": "an empty keyword", "field": "keywords", "document": {"name": "hello-plugin", "keywords": ["weather", ""]}},
+    {
+      "name": "21 keywords",
+      "field": "keywords",
+      "document": {"name": "hello-plugin", "keywords": ["k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "k10", "k11", "k12", "k13", "k14", "k15", "k16", "k17", "k18", "k19", "k20", "k21"]}
+    }
+  ]
+}

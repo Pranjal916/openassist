@@ -1,0 +1,1395 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openassist.local/gateway/api/v1/schema.json",
+  "title": "The gateway's wire contract, v7",
+  "description": "What a caller says it is about to do, and what the gateway answers. Checked against the Go structs by gateway/api/v1/schema_test.go \u2014 a field in one and not the other fails, in both directions, because a schema that describes a shape nobody sends is worse than no schema: a second harness writes to it and is refused for a reason nothing explains.",
+  "$defs": {
+    "Request": {
+      "type": "object",
+      "description": "POST /authorize and POST /execute take this.",
+      "required": [
+        "ns",
+        "tool"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "trace_id": {
+          "type": "string",
+          "description": "the run this call belongs to"
+        },
+        "span_id": {
+          "type": "string",
+          "description": "the model's own id for this call; the audit row joins on it"
+        },
+        "ns": {
+          "type": "string",
+          "description": "the brain this run is filing into"
+        },
+        "tool": {
+          "type": "string",
+          "description": "the tool's wire name"
+        },
+        "tool_input": {
+          "type": "object",
+          "description": "the tool's arguments, as the tool's own schema spells them"
+        },
+        "tool_use_id": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string",
+          "description": "where a shell command runs; a relative write target resolves against it, and omitting it makes the effect unresolvable rather than absent"
+        },
+        "brains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "the brains this run was granted, by NAME. Empty means just ns, so forgetting it over-contains rather than under-checks"
+        },
+        "declared_tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "the caller narrowing ITSELF. Intersected with the machine's allow list, never unioned \u2014 omitted means no narrowing, [] means nothing"
+        },
+        "approved_tool": {
+          "type": "string"
+        },
+        "approved_digest": {
+          "type": "string"
+        },
+        "approval_id": {
+          "type": "string"
+        },
+        "approved_sha256": {
+          "type": "string",
+          "description": "the fingerprint of the arguments a person approved. The gateway recomputes it, so a resumed turn emitting a different call does not match"
+        },
+        "approval_decided_at": {
+          "type": "string",
+          "description": "when the decision was recorded, in milliseconds, as a string. Bound by approval_mac and sent only with it"
+        },
+        "approval_mac": {
+          "type": "string",
+          "description": "the tag the door wrote when a human decided, over the approval id, this call's trace and span, the tool, the word approved, and approval_decided_at. It is what makes approval_id a proof rather than a claim: the id is core's rowid and approved_sha256 is derived from the caller's own arguments, so a caller holding the bearer mints both. The key is held by the door and the gateway and never by the room"
+        },
+        "approval_scope": {
+          "type": "string",
+          "description": "once (or absent) spends the tap on this one call; run also admits a repeat of the same call, or a fetch to the same host, for the rest of this trace and nothing after it. Bound by approval_mac, so the room cannot widen a tap it was given"
+        },
+        "influenced_by": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "what was in the model's context when it produced this call, in the memory provider's own reference spelling. Opaque: no rule reads it, nothing resolves it as a path. It is the provenance a prompt-injection rule would need and the contract could not otherwise answer — carried now, while adding a field is a line rather than a migration"
+        },
+        "unattended": {
+          "type": "boolean",
+          "description": "there is nobody to ask, so a pause becomes a refusal carrying the same rule id. It can only ever tighten: it reads a need_approval and writes a deny, and reaches no other verdict. Absent means attended, so forgetting it pauses rather than refuses"
+        },
+        "timeout_s": {
+          "type": "number",
+          "description": "how long the caller is prepared to wait, in seconds. Absent takes the gateway's default. It can only LOWER the ceiling: a request cannot buy itself more time than this machine allows."
+        },
+        "parent_trace_id": {
+          "type": "string",
+          "description": "the run that started this one, when this call belongs to a background task. Absent is a run nobody started"
+        },
+        "parent_span_id": {
+          "type": "string",
+          "description": "the span of the spawn call that started this run. With parent_trace_id it names the grant the owner tapped on that spawn, which only this gateway mints"
+        },
+        "depth": {
+          "type": "integer",
+          "description": "how far below the conversation this run sits: absent or 0 for a conversation's own run, 1 for a background task. A spawn from depth 1 or deeper is refused"
+        },
+        "runner_boot": {
+          "type": "string",
+          "description": "the boot id of the process that will verify the exec ticket this mints: the runner's for a shell call, the room's (the broker's boot plus the room id) for a plugin call. Required for either to mint anything at all; absent for every other tool"
+        }
+      }
+    },
+    "Decision": {
+      "type": "object",
+      "required": [
+        "decision",
+        "rule",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "allow",
+            "deny",
+            "need_approval"
+          ]
+        },
+        "rule": {
+          "type": "string",
+          "description": "a stable id; the whole vocabulary is gateway/testdata/gateway-rules.json"
+        },
+        "reason": {
+          "type": "string",
+          "description": "a sentence for whoever is refused"
+        },
+        "mutating": {
+          "type": "boolean",
+          "description": "an ALLOWED call that changed something on this machine"
+        },
+        "parked": {
+          "type": "boolean",
+          "description": "a need_approval the sentinel filed as a card for the owner's morning: the run carries on without the call, which has not happened"
+        },
+        "chat_class": {
+          "type": "string",
+          "description": "on a need_approval: the mode-controlled case an \"Allow for this chat\" would grant (workspace-write, unread-code, workspace-destroy, fetched-code, computed-target). Words for the card; the grant is worked out again from the call when the tap is spent"
+        },
+        "chat_prefixes": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "on a need_approval: the command prefixes the shell parser read, which a chat-prefix tap would grant; absent on a destroy"
+        },
+        "host": {
+          "type": "string",
+          "description": "what this decision was about, from the effects the rules were given"
+        },
+        "path": {
+          "type": "string"
+        }
+      }
+    },
+    "Posture": {
+      "type": "object",
+      "description": "the memory-and-internet label on a Response and a TurnBeginResponse: what the run and its session have read.",
+      "required": [
+        "memory",
+        "internet",
+        "private"
+      ],
+      "properties": {
+        "memory": {
+          "type": "boolean",
+          "description": "the run opened or searched the owner's memory folder"
+        },
+        "internet": {
+          "type": "boolean",
+          "description": "the run read anything else the taint rule counts: a page, a search, an MCP tool, a shell, a skill from outside"
+        },
+        "derived": {
+          "type": "boolean",
+          "description": "this call is a memory write whose words carry five words of a read or a replayed row the owner did not type, under outside_spans.memory_write: label; the door stamps its claim tainted-derived whatever the run's reads say. Absent otherwise."
+        },
+        "private": {
+          "type": "boolean",
+          "description": "the chat holds the private posture: its notes, a shell or a plugin read since Start clean, or a ledger nobody can trust. Core's page reader keeps a page and the question about it on this machine under it."
+        }
+      }
+    },
+    "Effect": {
+      "type": "object",
+      "description": "One thing a call will do. An effect whose certainty is `unknown` is never allowed: it holds for a person, or is refused when there is nobody to ask.",
+      "required": [
+        "kind",
+        "certainty"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "none",
+            "fs_read",
+            "fs_write",
+            "net",
+            "exec"
+          ]
+        },
+        "certainty": {
+          "enum": [
+            "exact",
+            "unknown"
+          ]
+        },
+        "why": {
+          "type": "string",
+          "description": "required when certainty is unknown: what could not be worked out"
+        },
+        "path": {
+          "type": "string"
+        },
+        "relative_to": {
+          "enum": [
+            "",
+            "brain",
+            "cwd"
+          ]
+        },
+        "namespace": {
+          "type": "string",
+          "description": "which granted brain a relative_to:brain path is under; empty means the run's own. A name, never a root: the gateway derives the directory itself and refuses a brain this run was not granted."
+        },
+        "mode": {
+          "enum": [
+            "",
+            "create",
+            "overwrite",
+            "delete",
+            "move"
+          ]
+        },
+        "url": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "sends": {
+          "type": "boolean",
+          "description": "content is leaving this machine, not only being asked for"
+        },
+        "send_field": {
+          "type": "string",
+          "description": "what carried it"
+        },
+        "cred": {
+          "type": "string",
+          "description": "a credential by REFERENCE (\"connector/gmail\"), never a secret"
+        },
+        "argv": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cwd": {
+          "type": "string"
+        }
+      }
+    },
+    "Response": {
+      "type": "object",
+      "description": "The decision's fields sit at the TOP LEVEL, so a caller that wants the verdict reads three fields and stops.",
+      "required": [
+        "decision",
+        "rule",
+        "reason",
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "allow",
+            "deny",
+            "need_approval"
+          ]
+        },
+        "rule": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "mutating": {
+          "type": "boolean"
+        },
+        "parked": {
+          "type": "boolean"
+        },
+        "chat_class": {
+          "type": "string"
+        },
+        "chat_prefixes": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "host": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "description": "the contract these bytes are written to"
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          },
+          "description": "what this gateway understood the call to do. A caller drawing a card from the raw arguments is drawing its own reading"
+        },
+        "ticket": {
+          "type": "string",
+          "description": "a one-shot permission for a call this gateway decides and does not perform"
+        },
+        "exec_ticket": {
+          "type": "string",
+          "description": "the signed permission the runner requires before an allowed shell command may run, or the room broker before an allowed plugin call in a room its trace started — distinct from ticket above, verified with a public key rather than redeemed with a credential"
+        },
+        "ran": {
+          "type": "boolean",
+          "description": "false on every refusal AND on an allow whose dispatch did not happen \u2014 read `note`, never an empty stdout"
+        },
+        "exit_code": {
+          "type": "integer"
+        },
+        "stdout": {
+          "type": "string"
+        },
+        "stderr": {
+          "type": "string"
+        },
+        "output_dropped": {
+          "type": "integer",
+          "description": "bytes past the cap; non-zero means the output is a prefix"
+        },
+        "timed_out": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string",
+          "description": "why an allow did not run"
+        },
+        "outcome": {
+          "enum": [
+            "ok",
+            "anomaly",
+            "refused",
+            "empty"
+          ],
+          "description": "how a performed web_search was answered, the same value its broker-searched audit row counts: results, the engine's anomaly page, a refusal (a timeout counts here), or an honest nothing. Absent on every other answer."
+        },
+        "posture": {
+          "$ref": "#/$defs/Posture",
+          "description": "which kinds of untrusted read this call's run and its session have live in the sentinel's taint store, once this call's own read is recorded. Present on every answer the rules decided; the session's flags have no TTL and clear on Start clean."
+        },
+        "not_run": {
+          "enum": [
+            "already_ran",
+            "in_flight",
+            "outcome_unknown",
+            "dispatch_failed",
+            "not_performed_here"
+          ],
+          "description": "why an ALLOWED call did not run. Absent when it ran. The decision is still an allow and the status is still 200 \u2014 this is not a refusal, and a caller that renders it as one tells a person their command was refused for the reason that nothing refused it."
+        },
+        "status": {
+          "type": "integer",
+          "description": "the HTTP status a fetch came back with"
+        },
+        "content_type": {
+          "type": "string"
+        },
+        "final_url": {
+          "type": "string",
+          "description": "where the bytes came from, which is not the url asked for when a redirect was followed. Every hop was decided against the same rules as the first."
+        },
+        "body": {
+          "type": "string",
+          "description": "what a fetch returned, capped. Distinct from stdout: a caller must not have to know which arm ran to read the answer."
+        },
+        "hold_id": {
+          "type": "string",
+          "description": "the pause this gateway recorded, on a need_approval. Spending the approval on /execute needs a hold this process actually held, so an id and a fingerprint a caller minted are not enough on the door that forks."
+        }
+      }
+    },
+    "RedeemRequest": {
+      "type": "object",
+      "description": "POST /redeem takes this: the call being presented for the ticket that authorises it. The call is sent AGAIN rather than trusted from the ticket \u2014 a ticket carrying the call would be one its holder could act on without asking.",
+      "required": [
+        "ticket",
+        "slug",
+        "method",
+        "path"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ticket": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string",
+          "description": "what the call is: a room start's is room-secret"
+        },
+        "method": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "description": "what the call is bound to, in full \u2014 the binding covers all of it"
+        },
+        "body_sha256": {
+          "type": "string",
+          "description": "the hex SHA-256 of the canonical JSON body about to be sent (keys sorted, compact); absent for a read"
+        }
+      }
+    },
+    "RedeemResponse": {
+      "type": "object",
+      "description": "What /redeem answers. A refusal says nothing about WHICH of the four reasons it was \u2014 expired, already spent, never minted, or minted for a different call.",
+      "required": [
+        "version",
+        "ok"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "error": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        }
+      }
+    },
+    "HealthResponse": {
+      "type": "object",
+      "description": "What GET /healthz answers. Liveness to anybody; the policy hash, the brain names and whether this build executes only to a caller holding the bearer, because those describe the boundary and what is on this machine.",
+      "required": [
+        "version",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string"
+        },
+        "executes": {
+          "type": "boolean",
+          "description": "whether this gateway RUNS commands or only answers about them. A supervisor that cannot ask adopts a gateway that only answers, and every shell call afterwards is refused with nothing saying why."
+        },
+        "policy_version": {
+          "type": "integer"
+        },
+        "policy_sha256": {
+          "type": "string"
+        },
+        "tickets_live": {
+          "type": "integer"
+        },
+        "namespaces": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exec_public_key": {
+          "type": "string",
+          "description": "this gateway's own exec-ticket public key, base64 — compared against the runner's OPENASSIST_EXEC_PUBLIC_KEY to diagnose a mismatch from outside either process"
+        },
+        "plugins": {
+          "type": "array",
+          "description": "each plugin of the plugin store this gateway loaded, on or off here and why; set only for a caller holding the bearer",
+          "items": {
+            "$ref": "#/$defs/PluginHealth"
+          }
+        }
+      }
+    },
+    "PluginHealth": {
+      "type": "object",
+      "description": "One plugin of the plugin store as this gateway reads it: whole and on, or off with the reason, and the hash of the settings file it last read.",
+      "required": [
+        "name",
+        "on"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "on": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string",
+          "description": "which kind of reason it is, in a word that stays the same when the sentence is reworded: files_not_whole, spec_refused, host_not_admitted, settings_refused or reload_pending; absent for a plugin that is on"
+        },
+        "settings_sha256": {
+          "type": "string"
+        }
+      }
+    },
+    "ReloadResponse": {
+      "type": "object",
+      "description": "What POST /reload answers. On failure the gateway keeps serving the policy it has: running with a stale policy is the one state better than running with none.",
+      "required": [
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "policy_version": {
+          "type": "integer"
+        }
+      }
+    },
+    "InheritPostureRequest": {
+      "type": "object",
+      "description": "POST /posture/inherit takes this: a forked conversation starts under its parent's posture. `from` and `to` are session keys (session:<id>). It can only add: what `from` has read is joined into `to`'s posture, no grant is copied, and only /grants/release can lower a posture.",
+      "required": [
+        "from",
+        "to"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      }
+    },
+    "InheritPostureResponse": {
+      "type": "object",
+      "description": "What POST /posture/inherit answers: whether `to` now holds at least `from`'s posture. `inherited` false carries an error: the ledger could not be written, and the caller must not start the fork.",
+      "required": [
+        "version",
+        "inherited"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "inherited": {
+          "type": "boolean"
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "ReadPostureRequest": {
+      "type": "object",
+      "description": "POST /posture/read takes this: the trace whose posture the console asks for, or a chat session. Read-only, the standing bearer, and a service the policy's services block names (the console alone).",
+      "additionalProperties": false,
+      "properties": {
+        "trace": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string",
+          "description": "a chat's session, asked instead of a trace: the answer carries private alone"
+        },
+        "text": {
+          "type": "string",
+          "description": "the words of a memory write the console is about to make for the trace: the answer's posture carries derived when the sentinel finds in them what outside_spans.memory_write: label turns from a card into a label the door must apply"
+        }
+      }
+    },
+    "ReadPostureResponse": {
+      "type": "object",
+      "description": "What POST /posture/read answers: the posture the memory rule reads for the trace right now (its own reads joined with its session's), as an /authorize answer carries it. `posture` is absent only with an `error`, and a caller that gets none reads the session as tainted.",
+      "required": [
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "posture": {
+          "$ref": "#/$defs/Posture"
+        },
+        "private": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "on an ask by session: what the chat read since Start clean that keeps it private, in a card's words"
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "ReleaseRequest": {
+      "type": "object",
+      "description": "POST /grants/release takes this: the keys whose grants and taint are forgotten — a run's trace id, the sub:<parent trace>:<spawn span> key a background task's web grant was written under, or session:<id>, a chat session's posture (the owner's Start clean). It can only take away: nothing on this route writes a grant.",
+      "required": [
+        "keys"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ReleaseResponse": {
+      "type": "object",
+      "description": "What POST /grants/release answers: how many run grants, and how many taint entries, were forgotten. Zero is an answer, not an error — a run never allowed anything, or one already released, has nothing to drop. `released` is a count of run grants alone; `taint_released` (v6) counts taint entries separately, so a caller never has to guess which kind made up a folded total.",
+      "required": [
+        "version",
+        "released"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "released": {
+          "type": "integer"
+        },
+        "taint_released": {
+          "type": "integer"
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "Grant": {
+      "type": "object",
+      "description": "One standing grant GET /grants lists: `what` is the tool and target the card showed, `scope` is run (this conversation) or task (a background task, released when it settles), and the times are unix milliseconds. `approval_id` is the console's id for the approval that was tapped, which is how the page names who gave the grant; `last_used` is the time of the latest call the grant covered, absent while it has covered none. Nothing on these routes writes a grant.",
+      "required": [
+        "id",
+        "what",
+        "tool",
+        "scope",
+        "granted_at",
+        "until"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "what": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "run",
+            "chat",
+            "task"
+          ]
+        },
+        "granted_at": {
+          "type": "integer"
+        },
+        "until": {
+          "type": "integer"
+        },
+        "approval_id": {
+          "type": "string"
+        },
+        "last_used": {
+          "type": "integer"
+        }
+      }
+    },
+    "GrantsResponse": {
+      "type": "object",
+      "description": "What GET /grants answers: every run and task grant still in force, oldest first.",
+      "required": [
+        "version",
+        "grants"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "grants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Grant"
+          }
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "RevokeRequest": {
+      "type": "object",
+      "description": "POST /grants/revoke takes this: the id of the one grant to drop, as GET /grants listed it. It can only take away.",
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "RevokeResponse": {
+      "type": "object",
+      "description": "What POST /grants/revoke answers: revoked true, or a 404 with revoked false when no live grant has that id.",
+      "required": [
+        "version",
+        "revoked"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "revoked": {
+          "type": "boolean"
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "ProfileResponse": {
+      "type": "object",
+      "description": "What POST /profile answers: the box one call would run in, rendered by the process that APPLIES it. One renderer \u2014 a screen drawing its own from a second implementation is describing a box nobody is in the moment the two disagree, and they can disagree while both are correct.",
+      "required": [
+        "version",
+        "applies"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "profile": {
+          "type": "string",
+          "description": "the text handed to the kernel. Absent when `error` is set: a profile for a confinement this gateway would refuse describes something that never happens."
+        },
+        "applies": {
+          "type": "boolean",
+          "description": "whether this build boxes a command at all"
+        },
+        "driver": {
+          "type": "string"
+        },
+        "home": {
+          "type": "string"
+        },
+        "data_root": {
+          "type": "string"
+        },
+        "brains_root": {
+          "type": "string"
+        },
+        "scratch_root": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "brains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "TurnBeginRequest": {
+      "type": "object",
+      "description": "POST /turns/begin takes this, behind the gateway's own bearer: mint a capability for one trace. Minting again for a trace already live ends the earlier one. parent_trace_id, parent_span_id and depth name the lineage this trace was spawned under, the trusted caller's own say.",
+      "required": [
+        "trace_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "trace_id": {
+          "type": "string"
+        },
+        "parent_trace_id": {
+          "type": "string"
+        },
+        "parent_span_id": {
+          "type": "string"
+        },
+        "depth": {
+          "type": "integer"
+        },
+        "ttl_s": {
+          "type": "number"
+        },
+        "scope": {
+          "type": "string",
+          "description": "A name from policy.json's scopes block. The capability may call only what that scope lists; a re-mint of a scoped trace keeps its scope, and naming another is refused."
+        },
+        "job": {
+          "type": "string",
+          "description": "A name from policy.json's jobs block. The capability is minted as principal job:<name> with that job's scope and a ttl clamped to its ttl_secs_max; an undeclared job mints nothing, and a scope that differs from the job's is refused, and so is re-minting a live job trace as another job (409)."
+        },
+        "task": {
+          "type": "string",
+          "description": "A standing task the owner wrote. The capability is minted as principal task:<name>, and only if the console wrote that task's terms to /policy/task-terms.json; a task with none, or whose terms name a hard line, mints nothing. The terms' instructions are the task's words, so a mint naming a task carries no owner_text, session or urls of its own."
+        },
+        "park": {
+          "type": "string",
+          "description": "An open parked call's id. The capability is minted to run that one call, once, with no model: the trace, the task and the call's fingerprint come from the park's own file, so a mint naming a park carries no trace, task, job, scope, lineage, session or urls of its own. Refused (409) while the trace holds a live capability, when the park was spent, and when the task's terms are gone."
+        },
+        "urls": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "The URLs the owner's own message names, issued to the trace as handles. A mint naming a parent carries none (400)."
+        },
+        "session_id": {
+          "type": "string",
+          "description": "The chat session this turn runs in. The ledger keeps the session's posture beside the trace's, with no TTL, until /grants/release names session:<id>."
+        },
+        "owner_text": {
+          "type": "string",
+          "description": "What the owner typed to start this turn, never the model's words or a tool's result. The sentinel keeps it in memory under session_id, bounded, as the words an outbound string (a search query, a fetch URL's path and query string) must appear in once the session has read the internet. A mint naming a parent carries none (400)."
+        },
+        "mode": {
+          "type": "string",
+          "description": "The chat's permission mode for this turn: manual, accept_edits, plan or auto, stated by the console from the owner's own request. Empty keeps the trace's binding, else the chat's last stated mode, else manual; any other word is a 400. /authorize takes no mode: only this door, behind the gateway's own bearer, binds one."
+        },
+        "plan_approved": {
+          "type": "boolean",
+          "description": "The turn carries a plan the owner approved: plan then reads as accept_edits."
+        }
+      }
+    },
+    "TurnBeginResponse": {
+      "type": "object",
+      "description": "What POST /turns/begin answers: the capability a turn's own calls present as their bearer.",
+      "required": [
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "capability": {
+          "type": "string"
+        },
+        "expires_ms": {
+          "type": "integer"
+        },
+        "error": {
+          "type": "string"
+        },
+        "posture": {
+          "$ref": "#/$defs/Posture",
+          "description": "what the trace and its session have read as this turn begins. Absent only on a refusal."
+        }
+      }
+    },
+    "TurnEndRequest": {
+      "type": "object",
+      "description": "POST /turns/end takes this: this trace's own capability stops answering once the deployment's grace has passed. Releases nothing else.",
+      "required": [
+        "trace_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "trace_id": {
+          "type": "string"
+        }
+      }
+    },
+    "TurnEndResponse": {
+      "type": "object",
+      "description": "What POST /turns/end answers: 1 if this trace had a live capability to end, 0 otherwise. Zero is an answer, not an error.",
+      "required": [
+        "version",
+        "ended"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "ended": {
+          "type": "integer"
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "TurnCheckRequest": {
+      "type": "object",
+      "description": "POST /turns/check takes this, behind the gateway's own bearer: hostd's own introspection, asked fresh on every request rather than cached.",
+      "required": [
+        "capability"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "capability": {
+          "type": "string"
+        }
+      }
+    },
+    "TurnCheckResponse": {
+      "type": "object",
+      "description": "What POST /turns/check answers: whether the capability is live right now, and for which trace.",
+      "required": [
+        "version",
+        "ok"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "trace_id": {
+          "type": "string"
+        },
+        "principal": {
+          "type": "string",
+          "description": "Who the capability was minted for: svc:<caller> or job:<name>. Absent when it is not live."
+        },
+        "expires_ms": {
+          "type": "integer"
+        },
+        "root_trace_id": {
+          "type": "string",
+          "description": "The original task the capability descends from: a subagent's capability names the run that started it, so a run's children are counted against one limit."
+        },
+        "budget_usd": {
+          "type": "number",
+          "description": "The most this run may spend on a metered model, from the task's terms. Present only for a capability minted as task:<name>; 0 is a task that stays on this machine, and a task whose terms cannot be read now answers 0, never no limit."
+        }
+      }
+    },
+    "TurnSayRequest": {
+      "type": "object",
+      "description": "POST /turns/say takes this, behind the gateway's own bearer: what the owner typed while this trace's turn was running, said by the console that took it. The session keeps the words (an outbound string may be traced to them once the session has read the internet) and the trace is issued the message's URLs. Nothing is minted and no posture changes. A turn's own capability is refused (401), a run with a parent is refused (400), and so is a session other than the one the trace is bound to; a trace with no live turn is 409.",
+      "required": ["trace_id", "session_id", "owner_text"],
+      "additionalProperties": false,
+      "properties": {
+        "trace_id": {"type": "string"},
+        "session_id": {"type": "string"},
+        "owner_text": {"type": "string"},
+        "urls": {
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      }
+    },
+    "TurnSayResponse": {
+      "type": "object",
+      "description": "What POST /turns/say answers: that the words were kept.",
+      "required": ["version", "said"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer"},
+        "said": {"type": "boolean"},
+        "error": {"type": "string"}
+      }
+    },
+    "TurnAnswerRequest": {
+      "type": "object",
+      "description": "POST /turns/answer takes this, under the turn's own capability, after a call returns. Two posts share the route. THE STRINGS (plugin, strings, numbers): the string leaves and number literals of a plugin's answer; the sentinel keeps their SHA-256 hashes in memory under the session the capability's trace is bound to, and a string whole in the called plugin's own answer then passes the outbound-string rule for that plugin alone; the post is refused whole when it holds more than 512 strings or 64 KiB of text. THE TEXT (source, span, text): a read's words, up to 64 KiB a chunk; the sentinel keeps keyed fingerprints of every run of words, never the text, under the session (or the trace, when it is bound to none), and tells when a run goes out in a search or a URL. Either post is refused when the session has not made such a read; the standing bearer owns no session and is refused (403).",
+      "additionalProperties": false,
+      "properties": {
+        "plugin": {
+          "type": "string",
+          "description": "The server name, as in mcp__<server>__<tool>. For source plugin, the plugin that answered."
+        },
+        "strings": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "numbers": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "The number literals of a plugin's answer, as the plugin wrote them. The sentinel spells each as a call that sends it back does (Go's JSON over the float64 it decodes to) and drops one no float64 holds; they count toward the same bounds as strings."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["plugin", "memory", "shell", "web"],
+          "description": "What was read. A closed set, so a plugin that happens to be called shell is never taken for a shell. A web read (a fetched page, a search's results) is kept only for a spawn's brief and a standing task to be read against: no search, fetch or plugin call looks at it, it never sets the session's counted bit, and a post that is not delivered is a missed card and never a gap."
+        },
+        "span": {
+          "type": "string",
+          "description": "The span of the call that made the read. All chunks of one read share it; a post for a span answers the sentinel's wait for that read."
+        },
+        "text": {
+          "type": "string",
+          "description": "The read's words, one chunk. Empty answers the span of a call that failed, and keeps nothing."
+        }
+      }
+    },
+    "TurnAnswerResponse": {
+      "type": "object",
+      "description": "What POST /turns/answer answers: how many distinct strings were kept, and how many prints a text post added.",
+      "required": [
+        "version",
+        "kept",
+        "prints"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "kept": {
+          "type": "integer"
+        },
+        "prints": {
+          "type": "integer"
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "ThreadSpan": {
+      "type": "object",
+      "description": "One row or block of a conversation as a turn is about to replay it, with the origin the console stored for it. role is the row's own; kind, source and receipt are the origin (all empty for a row with none); trace and seq are the place the receipt is bound to; sha256 is the digest of the whole text and text its words, sent for an owner span only.",
+      "required": ["role", "trace", "seq", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "role": {"type": "string"},
+        "trace": {"type": "string"},
+        "seq": {"type": "integer"},
+        "kind": {"type": "string", "enum": ["", "system", "owner", "child"]},
+        "source": {"type": "string"},
+        "receipt": {"type": "string"},
+        "sha256": {"type": "string"},
+        "text": {"type": "string"},
+        "excerpt": {"type": "string", "description": "The words of a user row or a task's report that has no text, as the turn will hand them to the model (first and last 32 KiB when over 64 KiB). Bound to nothing and trusted for nothing: never compared with sha256, never the owner's words, never a reason a verdict changes. The sentinel keeps prints of it for spans that did not verify as the owner's and for a task's report, so a spawn brief, a standing task or a memory write that copies five words of them asks. Over 64 KiB it is ignored, not refused."},
+        "live": {"type": "boolean", "description": "The span is a message taken from this run's inbox, a table the agent can write: its receipt must be bound to this turn's own trace."}
+      }
+    },
+    "TurnThreadRequest": {
+      "type": "object",
+      "description": "POST /turns/thread takes this, under the turn's own capability: the spans the turn is about to replay. The session is the one the capability's trace is bound to. The sentinel checks every receipt, feeds the owner-words exemption from the verified owner spans, raises the turn's label for a verified task report and for a user row with no valid receipt, and answers which spans verified. The standing bearer owns no session and is refused (403); at most 512 spans.",
+      "required": ["spans"],
+      "additionalProperties": false,
+      "properties": {
+        "spans": {"type": "array", "items": {"$ref": "#/$defs/ThreadSpan"}}
+      }
+    },
+    "TurnThreadResponse": {
+      "type": "object",
+      "description": "What POST /turns/thread answers: for each span in order, whether its receipt verified. enforced is false where the deployment holds no key and nothing is checked. outside is true where the presentation raised the turn's label: a user row or a report nothing vouches for, or the report of a task that read anything (a task that read nothing raises nothing). A presentation whose taint could not be written is refused whole (503).",
+      "required": ["version", "enforced", "outside"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer"},
+        "enforced": {"type": "boolean"},
+        "verified": {"type": "array", "items": {"type": "boolean"}},
+        "outside": {"type": "boolean"},
+        "error": {"type": "string"}
+      }
+    },
+    "ProvenanceMintRequest": {
+      "type": "object",
+      "description": "POST /provenance/mint takes this, behind the gateway's own bearer (the console's): mint the receipt for a span the console is writing. kind is owner or child (system is minted by the sentinel itself, for a clean run's summary at /turns/summary); no other kind carries a receipt (unsigned means outside). The text is bound by its sha256 and never sent.",
+      "required": ["session_id", "trace_id", "seq", "kind", "source", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {"type": "string"},
+        "trace_id": {"type": "string"},
+        "seq": {"type": "integer"},
+        "kind": {"type": "string", "enum": ["owner", "child"]},
+        "source": {"type": "string"},
+        "sha256": {"type": "string", "description": "The lowercase hex SHA-256 of the whole text. The text itself is never sent."}
+      }
+    },
+    "ProvenanceMintResponse": {
+      "type": "object",
+      "description": "What POST /provenance/mint answers: the receipt, or none where the deployment holds no key (enforced false).",
+      "required": ["version", "enforced"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer"},
+        "enforced": {"type": "boolean"},
+        "receipt": {"type": "string"},
+        "error": {"type": "string"}
+      }
+    },
+    "BackfillRow": {
+      "type": "object",
+      "description": "One row that predates receipts: its conversation, its place and the digest of its words.",
+      "required": ["session_id", "seq", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {"type": "string"},
+        "seq": {"type": "integer"},
+        "sha256": {"type": "string"}
+      }
+    },
+    "ProvenanceBackfillRequest": {
+      "type": "object",
+      "description": "POST /provenance/backfill takes this, behind the gateway's own bearer (the console's): the one-time vouching for the owner rows that predate receipts. The console asks at every start and the sentinel refuses (409, closed) once its own latch is shut, which a last batch (done) or the first turn begun shuts: the once is the sentinel's, never a flag in a table the agent can write. Each row is owner words with source legacy. At most 512 rows.",
+      "required": ["rows"],
+      "additionalProperties": false,
+      "properties": {
+        "rows": {"type": "array", "items": {"$ref": "#/$defs/BackfillRow"}},
+        "done": {"type": "boolean", "description": "This is the console's last batch: the latch shuts with it."}
+      }
+    },
+    "ProvenanceBackfillResponse": {
+      "type": "object",
+      "description": "What POST /provenance/backfill answers: one receipt per row, in order; none where the deployment holds no key (enforced false). closed is true (409) once the latch is shut: nothing is vouched for, now or at any later start.",
+      "required": ["version", "enforced"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer"},
+        "enforced": {"type": "boolean"},
+        "closed": {"type": "boolean"},
+        "receipts": {"type": "array", "items": {"type": "string"}},
+        "error": {"type": "string"}
+      }
+    },
+    "TurnSummaryRequest": {
+      "type": "object",
+      "description": "POST /turns/summary takes this, under the turn's own capability: the run has written a compaction summary and asks for the sentinel's word that nothing from outside went into it. Only the digest of the summary's text and the place it will sit; the session and the trace are the capability's. The standing bearer is refused (403).",
+      "required": ["seq", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "seq": {"type": "integer"},
+        "sha256": {"type": "string"}
+      }
+    },
+    "TurnSummaryResponse": {
+      "type": "object",
+      "description": "What POST /turns/summary answers: a system receipt with the source summary, bound to the session, the trace, the place and the digest, or none (a 200 with no receipt) when the run's label is not clean. enforced is false where the deployment holds no key.",
+      "required": ["version", "enforced"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer"},
+        "enforced": {"type": "boolean"},
+        "receipt": {"type": "string"},
+        "error": {"type": "string"}
+      }
+    },
+    "TurnRecalledRequest": {
+      "type": "object",
+      "description": "POST /turns/recalled takes this, under the turn's own capability, before the model runs: the notes the memory search found for the turn are about to be handed to the model beside the question. notes is how many lines and text the lines, cut at 32 KiB. The sentinel records it as a private read of the chat the capability's trace is bound to, so the chat holds the private posture until Start clean, and keeps the words of text so a background task whose brief carries none of them holds no recall. outside is true when any line is labelled [outside] or [tainted-derived]: a brief written after it may have been steered by it, so the chat's tasks hold the recall whatever the brief spells. The standing bearer is refused (403).",
+      "required": ["notes"],
+      "additionalProperties": false,
+      "properties": {
+        "notes": {"type": "integer"},
+        "text": {"type": "string"},
+        "outside": {"type": "boolean"}
+      }
+    },
+    "TurnRecalledResponse": {
+      "type": "object",
+      "description": "What POST /turns/recalled answers: held is true when the chat now holds the private posture, false for a trace bound to no chat (a job), which keeps its own rules. A recall the ledger could not record is refused (503), and the turn is not handed the notes.",
+      "required": ["version", "held"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer"},
+        "held": {"type": "boolean"},
+        "error": {"type": "string"}
+      }
+    },
+    "ProvenanceSummaryRequest": {
+      "type": "object",
+      "description": "POST /provenance/summary takes this, behind the gateway's own bearer: the summary of a manual /compact, which no run wrote. trace_id is the compaction's own run id, sha256 the digest of the summary's text, spans what it folded that claims an origin (at most 4096). The sentinel signs only when every span verifies in the session, none is a task's report, and the conversation has read nothing from outside since the owner last started it clean. It changes nothing.",
+      "required": ["session_id", "trace_id", "sha256", "spans"],
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {"type": "string"},
+        "trace_id": {"type": "string"},
+        "sha256": {"type": "string"},
+        "spans": {"type": "array", "items": {"$ref": "#/$defs/ThreadSpan"}}
+      }
+    },
+    "ProvenanceSummaryResponse": {
+      "type": "object",
+      "description": "What POST /provenance/summary answers: a system receipt with the source summary, bound to the session, the trace, place 0 and the digest, or none (a 200 with no receipt, and why in plain words) when the range or the conversation is not known clean. enforced is false where the deployment holds no key.",
+      "required": ["version", "enforced"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer"},
+        "enforced": {"type": "boolean"},
+        "receipt": {"type": "string"},
+        "why": {"type": "string"},
+        "error": {"type": "string"}
+      }
+    },
+    "ProvenanceVerifyRequest": {
+      "type": "object",
+      "description": "POST /provenance/verify takes this, behind the gateway's own bearer: whether the receipts of rows the console is about to show verify in a session. It changes nothing.",
+      "required": ["session_id", "spans"],
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {"type": "string"},
+        "spans": {"type": "array", "items": {"$ref": "#/$defs/ThreadSpan"}}
+      }
+    },
+    "ProvenanceVerifyResponse": {
+      "type": "object",
+      "description": "What POST /provenance/verify answers: for each span in order, whether its receipt verified.",
+      "required": ["version", "enforced"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer"},
+        "enforced": {"type": "boolean"},
+        "verified": {"type": "array", "items": {"type": "boolean"}},
+        "error": {"type": "string"}
+      }
+    },
+    "TurnChildRequest": {
+      "type": "object",
+      "description": "POST /turns/child takes this. The bearer is the PARENT's own live capability, never the gateway's token: a caller names no parent trace here because the capability it presents already is one. parent_span_id is the spawning call's own span, required. The named trace must be unknown to this gateway, or the call is refused 409.",
+      "required": [
+        "trace_id",
+        "parent_span_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "trace_id": {
+          "type": "string"
+        },
+        "parent_span_id": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string",
+          "description": "A name from policy.json's scopes block the child is limited to. It may only narrow: a scoped parent's child must be within the parent's scope (403 scope-wider-than-parent, nothing minted), an unscoped parent may state any defined scope, and an undefined name is 400. Left out, the child copies its parent's scope."
+        },
+        "urls": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Always refused (400): only the owner's own message issues URLs, and a child inherits its parent's."
+        }
+      }
+    },
+    "TurnChildResponse": {
+      "type": "object",
+      "description": "What POST /turns/child answers: a capability for the child's own trace. NOT ended with the parent's — a child outlives the leg that spawned it.",
+      "required": [
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "capability": {
+          "type": "string"
+        },
+        "expires_ms": {
+          "type": "integer"
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "ExecOutcomeRequest": {
+      "type": "object",
+      "description": "POST /exec/outcome takes this: what a runner reply told the cell, reported because the runner itself holds no network to report with. nonce is empty on a refusal and present on every attempt the runner verified, whatever the command then did. parent_trace_id and parent_span_id are bound the same way /authorize and /execute bind them under a capability.",
+      "required": [
+        "trace_id",
+        "span_id",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "trace_id": {
+          "type": "string"
+        },
+        "parent_trace_id": {
+          "type": "string"
+        },
+        "parent_span_id": {
+          "type": "string"
+        },
+        "span_id": {
+          "type": "string"
+        },
+        "nonce": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "timeout",
+            "exception",
+            "refused"
+          ]
+        },
+        "exit": {
+          "type": "integer"
+        },
+        "bytes_out": {
+          "type": "integer"
+        },
+        "duration_ms": {
+          "type": "integer"
+        },
+        "reason": {
+          "type": "string",
+          "description": "the runner's own refusal code — no_ticket, bad_signature, expired, fingerprint_mismatch, trace_mismatch, wrong_boot or replayed"
+        }
+      }
+    },
+    "ExecOutcomeResponse": {
+      "type": "object",
+      "description": "What POST /exec/outcome answers. A refusal (409) means this nonce is unknown or already reported, not that the write failed.",
+      "required": [
+        "version",
+        "ok"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Request"
+    },
+    {
+      "$ref": "#/$defs/Response"
+    }
+  ]
+}

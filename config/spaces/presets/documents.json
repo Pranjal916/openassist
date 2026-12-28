@@ -1,0 +1,13 @@
+{
+  "id": "documents",
+  "name": "Documents",
+  "icon": "laptop",
+  "blurb": "Ask across ~/Documents and folders you pick.",
+  "spaces": [
+    "documents"
+  ],
+  "picks": [
+    "checked:filesystem"
+  ],
+  "order": 2
+}

@@ -1,0 +1,10 @@
+{
+ "from": "the one tool markitdown-mcp 0.0.1a8 lists over stdio (`python -m markitdown_mcp`, `tools/list`): a copy recorded from one live run, the name and argument name as the server sends them, its description, and no annotation, because the server declares none. Its output schema is left out; the journey compares this copy to a live tools/list.",
+ "tools": [
+  {
+   "name": "convert_to_markdown",
+   "description": "Convert a resource described by an http:, https:, file: or data: URI to markdown",
+   "inputSchema": {"type": "object", "properties": {"uri": {"title": "Uri", "type": "string"}}, "required": ["uri"], "title": "convert_to_markdownArguments"}
+  }
+ ]
+}

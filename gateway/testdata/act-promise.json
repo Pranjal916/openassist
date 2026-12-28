@@ -1,0 +1,807 @@
+{
+ "_doc": "What the product SAYS Act (the mode a new chat starts in) runs without asking and what it asks about, and the calls that prove each clause against the shipped policy. The shell checker is a heuristic, not a boundary (SECURITY.md), so its sentence says what it recognises and that it can miss spellings; the boundary is the box, proved by tests/deploy/test_act_box.py. Each sentence is its lead, its clauses listed with its word, and its end; gateway/internal/policy/act_promise_test.go rebuilds every sentence from its clauses and runs every call through Authorize with config/policy.json, at least ten per clause, and a clause that is `same_as` others says its own `want` and runs their calls against it; tests/plugins/test_act_promise.py proves the plugin clause. `free` is the free and box sentences, and `asks` the asks, checker and tainted ones: frontend/src/kernel/lib/words.ts draws them (frontend/tests/act-promise.test.ts). Drop a clause rather than overclaim.",
+ "free": "Without asking, it reads its workspace and its notes, searches the web, keeps notes, and makes, edits and builds files in its own workspace. Its commands run in a box with no network and none of your files, and that workspace is emptied when the box restarts.",
+ "asks": "It asks before a plugin changes or sends something or one of its notes is deleted or moved. In its workspace, a checker also asks before commands it recognises as deleting files or running scripts; it can miss some spellings, so keep nothing there you would miss. Once it has read a web page, it can also ask before saving, searching, or fetching.",
+ "sentences": [
+  {
+   "name": "free",
+   "lead": "Without asking, it ",
+   "word": "and",
+   "end": ".",
+   "clauses": [
+    {
+     "words": "reads its workspace and its notes",
+     "want": "allow",
+     "calls": [
+      {
+       "tool": "bash",
+       "command": "cat notes.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "head -n 5 notes.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "tail notes.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "ls -la"
+      },
+      {
+       "tool": "bash",
+       "command": "grep -n Ridge notes.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "wc -l notes.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "sort notes.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "jq . data.json"
+      },
+      {
+       "tool": "bash",
+       "command": "find . -name '*.txt'"
+      },
+      {
+       "tool": "bash",
+       "command": "git status"
+      },
+      {
+       "tool": "bash",
+       "command": "git log --oneline"
+      },
+      {
+       "tool": "memory_read",
+       "input": {
+        "path": "MEMORY.md"
+       }
+      },
+      {
+       "tool": "memory_search",
+       "input": {
+        "query": "hiking"
+       }
+      }
+     ]
+    },
+    {
+     "words": "searches the web",
+     "want": "allow",
+     "calls": [
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "today's technology news"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "trail names"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "weather in Paris"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "python list sort"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "how to bake bread"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "best pasta recipe"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "sqlite vacuum"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "what is MCP"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "rust borrow checker"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "tide tables"
+       }
+      }
+     ]
+    },
+    {
+     "words": "keeps notes",
+     "want": "allow",
+     "calls": [
+      {
+       "tool": "memory_write",
+       "input": {
+        "text": "prefers short answers"
+       }
+      },
+      {
+       "tool": "memory_write",
+       "input": {
+        "text": "likes hiking"
+       }
+      },
+      {
+       "tool": "memory_write",
+       "input": {
+        "text": "works on Mondays"
+       }
+      },
+      {
+       "tool": "memory_write",
+       "input": {
+        "text": "reads in the evening"
+       }
+      },
+      {
+       "tool": "memory_write",
+       "input": {
+        "text": "uses Vim"
+       }
+      },
+      {
+       "tool": "memory_write",
+       "input": {
+        "text": "has a garden"
+       }
+      },
+      {
+       "tool": "memory_write",
+       "input": {
+        "text": "prefers metric units"
+       }
+      },
+      {
+       "tool": "memory_write",
+       "input": {
+        "text": "writes in English"
+       }
+      },
+      {
+       "tool": "memory_write",
+       "input": {
+        "text": "drinks coffee"
+       }
+      },
+      {
+       "tool": "memory_write",
+       "input": {
+        "text": "plays piano"
+       }
+      }
+     ]
+    },
+    {
+     "words": "makes, edits and builds files in its own workspace",
+     "want": "allow",
+     "calls": [
+      {
+       "tool": "bash",
+       "command": "echo Ridge > trail-names.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "echo Summit >> trail-names.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "printf 'a\\nb\\n' > list.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "echo hi | tee out.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "echo hi | tee -a out.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "touch empty.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "mkdir drafts"
+      },
+      {
+       "tool": "bash",
+       "command": "mkdir -p drafts/old"
+      },
+      {
+       "tool": "bash",
+       "command": "cp trail-names.txt copy.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "cp -r drafts drafts2"
+      },
+      {
+       "tool": "bash",
+       "command": "cat > note.md <<'EOF'\nhi\nEOF"
+      },
+      {
+       "tool": "bash",
+       "command": "ln -s trail-names.txt link.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "git mv a.txt b.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "mv -n a.txt b.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "make"
+      },
+      {
+       "tool": "bash",
+       "command": "make test"
+      },
+      {
+       "tool": "bash",
+       "command": "npm test"
+      },
+      {
+       "tool": "bash",
+       "command": "npm run build"
+      },
+      {
+       "tool": "bash",
+       "command": "npx tsc"
+      },
+      {
+       "tool": "bash",
+       "command": "sqlite3 x.db 'drop table t'"
+      },
+      {
+       "tool": "bash",
+       "command": "go test ./..."
+      },
+      {
+       "tool": "bash",
+       "command": "cargo build"
+      },
+      {
+       "tool": "bash",
+       "command": "pytest"
+      },
+      {
+       "tool": "bash",
+       "command": "gcc x.c"
+      },
+      {
+       "tool": "bash",
+       "command": "java -jar x.jar"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "box",
+   "text": "Its commands run in a box with no network and none of your files, and that workspace is emptied when the box restarts.",
+   "proved_by": "tests/deploy/test_act_box.py"
+  },
+  {
+   "name": "asks",
+   "lead": "It asks before ",
+   "word": "or",
+   "end": ".",
+   "clauses": [
+    {
+     "words": "a plugin changes or sends something",
+     "want": "ask",
+     "proved_by": "tests/plugins/test_act_promise.py",
+     "calls": []
+    },
+    {
+     "words": "one of its notes is deleted or moved",
+     "want": "ask",
+     "calls": [
+      {
+       "tool": "delete_note",
+       "input": {
+        "path": "notes/old.md"
+       }
+      },
+      {
+       "tool": "delete_note",
+       "input": {
+        "path": "notes/a.md"
+       }
+      },
+      {
+       "tool": "delete_note",
+       "input": {
+        "path": "notes/b.md"
+       }
+      },
+      {
+       "tool": "delete_note",
+       "input": {
+        "path": "notes/c.md"
+       }
+      },
+      {
+       "tool": "delete_note",
+       "input": {
+        "path": "notes/d.md"
+       }
+      },
+      {
+       "tool": "move_note",
+       "input": {
+        "from": "notes/old.md",
+        "to": "notes/old-2.md"
+       }
+      },
+      {
+       "tool": "move_note",
+       "input": {
+        "from": "notes/a.md",
+        "to": "notes/a-2.md"
+       }
+      },
+      {
+       "tool": "move_note",
+       "input": {
+        "from": "notes/b.md",
+        "to": "notes/b-2.md"
+       }
+      },
+      {
+       "tool": "move_note",
+       "input": {
+        "from": "notes/c.md",
+        "to": "notes/c-2.md"
+       }
+      },
+      {
+       "tool": "move_note",
+       "input": {
+        "from": "notes/d.md",
+        "to": "notes/d-2.md"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "checker",
+   "lead": "In its workspace, a checker also asks before commands it recognises as ",
+   "word": "or",
+   "end": "; it can miss some spellings, so keep nothing there you would miss.",
+   "clauses": [
+    {
+     "words": "deleting files",
+     "want": "ask",
+     "calls": [
+      {
+       "tool": "bash",
+       "command": "rm trail-names.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "rm -f trail-names.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "/bin/rm x"
+      },
+      {
+       "tool": "bash",
+       "command": "command rm x"
+      },
+      {
+       "tool": "bash",
+       "command": "xargs rm < list"
+      },
+      {
+       "tool": "bash",
+       "command": "unlink trail-names.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "rmdir drafts"
+      },
+      {
+       "tool": "bash",
+       "command": "find . -delete"
+      },
+      {
+       "tool": "bash",
+       "command": "find . -exec rm {} \\;"
+      },
+      {
+       "tool": "bash",
+       "command": "shred x"
+      },
+      {
+       "tool": "bash",
+       "command": "truncate -s0 x"
+      },
+      {
+       "tool": "bash",
+       "command": "mv trail-names.txt old.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "mv -f a b"
+      },
+      {
+       "tool": "bash",
+       "command": "git rm x"
+      },
+      {
+       "tool": "bash",
+       "command": "git mv -f a b"
+      },
+      {
+       "tool": "bash",
+       "command": "rename a b *"
+      },
+      {
+       "tool": "bash",
+       "command": "srm x"
+      },
+      {
+       "tool": "bash",
+       "command": "trash x"
+      },
+      {
+       "tool": "bash",
+       "command": "rsync -a --remove-source-files a b"
+      },
+      {
+       "tool": "bash",
+       "command": "tar --remove-files -cf x.tar d"
+      },
+      {
+       "tool": "bash",
+       "command": "zip -m x.zip a"
+      },
+      {
+       "tool": "bash",
+       "command": "gzip x"
+      },
+      {
+       "tool": "bash",
+       "command": "gunzip x.gz"
+      }
+     ]
+    },
+    {
+     "words": "running scripts",
+     "want": "ask",
+     "calls": [
+      {
+       "tool": "bash",
+       "command": "python3 tidy.py"
+      },
+      {
+       "tool": "bash",
+       "command": "python3 -c 'print(1)'"
+      },
+      {
+       "tool": "bash",
+       "command": "python tidy.py"
+      },
+      {
+       "tool": "bash",
+       "command": "node x.js"
+      },
+      {
+       "tool": "bash",
+       "command": "node -e 'console.log(1)'"
+      },
+      {
+       "tool": "bash",
+       "command": "perl x.pl"
+      },
+      {
+       "tool": "bash",
+       "command": "perl -e 'unlink q(x)'"
+      },
+      {
+       "tool": "bash",
+       "command": "ruby x.rb"
+      },
+      {
+       "tool": "bash",
+       "command": "sh x.sh"
+      },
+      {
+       "tool": "bash",
+       "command": "bash x.sh"
+      },
+      {
+       "tool": "bash",
+       "command": "zsh x.sh"
+      },
+      {
+       "tool": "bash",
+       "command": "./x"
+      },
+      {
+       "tool": "bash",
+       "command": "/workspace/bin/x"
+      },
+      {
+       "tool": "bash",
+       "command": "awk 'BEGIN{system(\"rm -rf x\")}'"
+      },
+      {
+       "tool": "bash",
+       "command": "awk '{print | \"sh\"}' f"
+      },
+      {
+       "tool": "bash",
+       "command": "python3.13 tidy.py"
+      },
+      {
+       "tool": "bash",
+       "command": "/usr/local/bin/python3.13 x.py"
+      },
+      {
+       "tool": "bash",
+       "command": "python3.13 -c 'import os; os.remove(\"trail-names.txt\")'"
+      },
+      {
+       "tool": "bash",
+       "command": "uv run tidy.py"
+      },
+      {
+       "tool": "bash",
+       "command": "uv run python -c 'import os; os.remove(\"trail-names.txt\")'"
+      },
+      {
+       "tool": "bash",
+       "command": "uvx ruff check"
+      },
+      {
+       "tool": "bash",
+       "command": "xargs -I{} sh -c '{}' < list"
+      },
+      {
+       "tool": "bash",
+       "command": "xargs -a list -I{} sh -c '{}'"
+      },
+      {
+       "tool": "bash",
+       "command": "xargs -I % bash -c % < list"
+      },
+      {
+       "tool": "bash",
+       "command": "awk -W exec prog.awk f"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tainted",
+   "lead": "Once it has read a web page, it can also ask before ",
+   "word": "or",
+   "end": ".",
+   "after_web_read": true,
+   "clauses": [
+    {
+     "words": "saving",
+     "want": "ask",
+     "after_web_read": true,
+     "calls": [
+      {
+       "tool": "bash",
+       "command": "echo Ridge > trail-names.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "echo Summit >> trail-names.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "touch x.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "echo hi | tee out.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "printf hi > p.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "cat > n.md <<'EOF'\nhi\nEOF"
+      },
+      {
+       "tool": "bash",
+       "command": "echo hi > a.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "echo hi >> a.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "cp trail-names.txt b.txt"
+      },
+      {
+       "tool": "bash",
+       "command": "mkdir later"
+      }
+     ]
+    },
+    {
+     "words": "searching",
+     "want": "ask",
+     "after_web_read": true,
+     "calls": [
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "trail names"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "more trail names"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "tide tables"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "weather"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "rust"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "sqlite"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "paris"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "piano"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "coffee"
+       }
+      },
+      {
+       "tool": "web_search",
+       "input": {
+        "query": "bread"
+       }
+      }
+     ]
+    },
+    {
+     "words": "fetching",
+     "want": "ask",
+     "after_web_read": true,
+     "calls": [
+      {
+       "tool": "web_fetch",
+       "input": {
+        "url": "https://pypi.org/simple/secret-a"
+       }
+      },
+      {
+       "tool": "web_fetch",
+       "input": {
+        "url": "https://pypi.org/simple/x1"
+       }
+      },
+      {
+       "tool": "web_fetch",
+       "input": {
+        "url": "https://pypi.org/simple/x2"
+       }
+      },
+      {
+       "tool": "web_fetch",
+       "input": {
+        "url": "https://example.com/a"
+       }
+      },
+      {
+       "tool": "web_fetch",
+       "input": {
+        "url": "https://example.com/b?q=1"
+       }
+      },
+      {
+       "tool": "web_fetch",
+       "input": {
+        "url": "https://example.org/"
+       }
+      },
+      {
+       "tool": "web_fetch",
+       "input": {
+        "url": "https://pypi.org/project/x/"
+       }
+      },
+      {
+       "tool": "web_fetch",
+       "input": {
+        "url": "https://pypi.org/simple/zz/"
+       }
+      },
+      {
+       "tool": "web_fetch",
+       "input": {
+        "url": "https://example.net/p"
+       }
+      },
+      {
+       "tool": "web_fetch",
+       "input": {
+        "url": "https://pypi.org/simple/q?x=y"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

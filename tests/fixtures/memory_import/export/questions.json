@@ -1,0 +1,62 @@
+{
+  "questions": [
+    {
+      "query": "what does Mira drink",
+      "class": "exact",
+      "gold_path": "MEMORY.md",
+      "gold_text": "Mira drinks oolong tea and never coffee"
+    },
+    {
+      "query": "where does Mira work",
+      "class": "exact",
+      "gold_path": "MEMORY.md",
+      "gold_text": "Mira works as a staff nurse at Harlow General"
+    },
+    {
+      "query": "when is the boiler serviced",
+      "class": "exact",
+      "gold_path": "MEMORY.md",
+      "gold_text": "The flat boiler is serviced every October"
+    },
+    {
+      "query": "what is Tomas's job",
+      "class": "paraphrase",
+      "gold_path": "memory/people/tomas.md",
+      "gold_text": "Tomas is a carpenter who works for himself"
+    },
+    {
+      "query": "what is Tomas allergic to",
+      "class": "exact",
+      "gold_path": "memory/people/tomas.md",
+      "gold_text": "Tomas is allergic to penicillin"
+    },
+    {
+      "query": "who is the landlord",
+      "class": "exact",
+      "gold_path": "memory/areas/home.md",
+      "gold_text": "The landlord is Greenway Lettings"
+    },
+    {
+      "query": "how big is the emergency fund",
+      "class": "exact",
+      "gold_path": "memory/areas/money.md",
+      "gold_text": "The emergency fund holds four months of spending"
+    },
+    {
+      "query": "when is the dentist appointment",
+      "class": "exact",
+      "gold_path": "memory/2026-09-20.md",
+      "gold_text": "Mira has a dentist appointment on the 24th at Lime Street Dental"
+    },
+    {
+      "query": "where are the Lisbon flights booked for",
+      "class": "exact",
+      "gold_path": "memory/2026-09-21.md",
+      "gold_text": "Mira booked the Lisbon flights for the first week of November"
+    },
+    {
+      "query": "what is the capital of Australia",
+      "class": "none"
+    }
+  ]
+}

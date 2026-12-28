@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- Vite needs an entry HTML to build against. The page ACTUALLY served in production is
+     rendered by core/surfaces/ui.py, which inlines the API token and stamps data-env before first
+     paint; this file exists so `vite dev` has something to open and so the build has a
+     module graph root. tests/contract/test_frontend_bundle.py asserts the two agree on the
+     script and stylesheet names. -->
+<html lang="en" data-env="dev">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>OpenAssist</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/app/static/brand/favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/app/static/brand/favicon.svg" />
+    <link rel="apple-touch-icon" href="/app/static/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="/app/static/brand/site.webmanifest" />
+    <link rel="stylesheet" href="/app/static/tokens.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

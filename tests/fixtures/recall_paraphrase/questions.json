@@ -1,0 +1,76 @@
+{
+  "questions": [
+    {
+      "query": "how much do I owe the bank every month",
+      "class": "paraphrase",
+      "gold_path": "memory/areas/money.md",
+      "gold_text": "The payment is 2140 a month"
+    },
+    {
+      "query": "what is my take-home pay and when does it arrive",
+      "class": "paraphrase",
+      "gold_path": "memory/areas/money.md",
+      "gold_text": "Salary lands on the last working day"
+    },
+    {
+      "query": "how big is my emergency fund",
+      "class": "paraphrase",
+      "gold_path": "memory/areas/money.md",
+      "gold_text": "The rainy day pot holds six months of spending"
+    },
+    {
+      "query": "who is my landlord or who fixes the heating",
+      "class": "paraphrase",
+      "gold_path": "memory/areas/home.md",
+      "gold_text": "The boiler is serviced every October"
+    },
+    {
+      "query": "which neighbourhood am I in",
+      "class": "paraphrase",
+      "gold_path": "memory/areas/home.md",
+      "gold_text": "Dana lives on Alder Street in Portland"
+    },
+    {
+      "query": "who is my physician",
+      "class": "paraphrase",
+      "gold_path": "memory/areas/health.md",
+      "gold_text": "Dr Okafor is the family doctor"
+    },
+    {
+      "query": "what prescription do I take",
+      "class": "paraphrase",
+      "gold_path": "memory/areas/health.md",
+      "gold_text": "A daily antihistamine is taken in spring"
+    },
+    {
+      "query": "where do we stand on the resident parking request",
+      "class": "paraphrase",
+      "gold_path": "memory/areas/permits.md",
+      "gold_text": "The renewal application was mailed by post in June"
+    },
+    {
+      "query": "when does my car insurance come up",
+      "class": "paraphrase",
+      "gold_path": "memory/areas/vehicle.md",
+      "gold_text": "The policy renews in March"
+    },
+    {
+      "query": "which subaru do I have",
+      "class": "paraphrase",
+      "gold_path": "memory/areas/vehicle.md",
+      "gold_text": "A blue Outback is parked in the garage"
+    },
+    {
+      "query": "what is Dana's current project",
+      "class": "staleness",
+      "gold_path": "memory/2026-09-30.md",
+      "gold_text": "Dana moved to the Helios rollout as her project right now"
+    },
+    {
+      "query": "what project is Dana on right now",
+      "class": "staleness",
+      "gold_path": "memory/2026-09-30.md",
+      "gold_text": "Dana moved to the Helios rollout as her project right now"
+    }
+  ]
+}

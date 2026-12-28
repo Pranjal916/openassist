@@ -1,0 +1,57 @@
+-- Pin a conversation's context block, so turns 2..N read the cache instead of
+-- rewriting it. The single largest cost lever this project has found.
+--
+-- WHAT WAS HAPPENING. `core/run.py` re-ran retrieval and rebuilt `ctx.system_prompt` on
+-- every turn, and `claude_runner` passed the result as `--append-system-prompt` alongside
+-- `--resume`. The transcript was stable, which is what the design intended and what the
+-- comment on `sessions.cli_session_id` claims -- but the system prompt sits IN FRONT of
+-- the transcript, so a note block that differed by one byte invalidated the cached prefix
+-- and the whole conversation was re-read at cache-WRITE prices. A real six-turn chat,
+-- trace by trace:
+--
+--     turn 1  cache_read 14,946  cache_write 114,994   $1.16
+--     turn 2  cache_read 14,946  cache_write 127,637   $1.28
+--     turn 3  cache_read 14,946  cache_write 126,199   $1.27
+--     turn 4  cache_read 14,946  cache_write 129,360   $1.30
+--     turn 5  cache_read 14,946  cache_write 155,210   $1.56
+--     turn 6  cache_read 14,946  cache_write 157,514   $1.58
+--
+-- cache_read identical on every turn is the tell: it is only ever hitting the CLI's own
+-- fixed preamble, and missing from our block onward. ~811,000 write-tokens for one
+-- conversation. A 1-hour cache write costs 2x input and a read costs 0.1x, so this is a
+-- 20x penalty paid on almost the entire context, every turn.
+--
+-- WHY THE OBVIOUS FIX IS WRONG, measured rather than reasoned. "Just stop sending the
+-- system prompt on a resumed turn" seems right -- the session already has it. Three real
+-- CLI runs, same conversation, only the second turn differing:
+--
+--     resend the SAME block   read 60,275  write     26   $0.018
+--     send NO block           read 27,754  write 22,438   $0.143
+--     send a CHANGED block    read 27,763  write 32,590   $0.204   <- today
+--
+-- Omitting it is nearly as bad as changing it, because removing text from the prefix
+-- changes the prefix too. The fix is not to send less. It is to send the SAME BYTES.
+-- (All three still knew a codeword planted in turn 1, so the transcript was never at
+-- risk either way -- which is exactly why guessing here would have shipped the wrong fix
+-- with a passing smoke test.)
+--
+-- WHAT THIS COLUMN HOLDS. `context_block` is the rendered persona + note block that the
+-- conversation's first cloud turn established, replayed verbatim on every later turn.
+-- `context_paths` is the JSON list of note paths inside it, so a later turn can tell
+-- which of its freshly-retrieved notes are NEW and hand those to the model as a suffix on
+-- the user message -- where they cost cache-write on their own bytes only, and leave the
+-- prefix untouched. `context_ns` guards the reuse: a conversation that routes into a
+-- different brain gets a new pin rather than the wrong brain's notes.
+--
+-- NOTHING THE MODEL COULD SEE BEFORE IS TAKEN AWAY. Retrieval still runs every turn
+-- against that turn's own words; the constraint is that quality must not come
+-- down, because a cheaper chat that answers worse is not a win. What changes is only WHERE the new notes ride.
+--
+-- The honest cost of pinning: identity and note counts inside the block are frozen for
+-- the life of a conversation, so a brain created mid-chat is not announced until the next
+-- one. That is the trade, and it is the right way round -- the alternative is paying a
+-- full cache rewrite per turn to keep a note count fresh.
+
+ALTER TABLE sessions ADD COLUMN context_block TEXT;
+ALTER TABLE sessions ADD COLUMN context_paths TEXT;
+ALTER TABLE sessions ADD COLUMN context_ns    TEXT;

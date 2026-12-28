@@ -1,0 +1,172 @@
+/* tokens.css — the only place this product defines a colour, a size, a space, a radius, a
+ * shadow or a duration. Components spell their look in these tokens and nothing else; this
+ * file carries the values. THERE IS NO SECOND COPY.
+ *
+ * THE CLARITY THEME: the approved prototype (v2), one palette in a light and a
+ * dark set. The OS picks one (`prefers-color-scheme`); `data-theme` on <html>, stamped from the
+ * saved pref, wins in both directions. The prototype's names map onto this file's:
+ *   --fg-2 -> --fg-dim · --fg-3 -> --fg-dimmer · --line-2 -> --line-hi · --accent* -> --brand*
+ *   --t-large..--t-cap -> --fs-* (sheet is the prototype's --t-title) · --r-s.. -> --r-s..
+ * Four hues, four meanings: --signal waits on you, --here stayed on this machine, --sent left it,
+ * --stop was refused or failed. --live is the connection light and nothing else. --brand is the
+ * action colour: a brand role, never a state. A colour with no name here is a failed review.
+ *
+ * Every text hue clears AA on --surface and on --bg in both sets (4.87 to 9.78, measured);
+ * --line-ctl, the border of a control, clears 3:1. Hex stays ASCII: a Devanagari
+ * six once sat inside `--dimmer`, was dropped by the parser and went unseen for weeks.
+ * --c1..--c6 are a chart series ramp, never a state; their values came out of the dataviz
+ * validator, so rerun it rather than hand-pick one.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* faces: one sans for the voice and the interface, the system stack, nothing fetched.
+     This product answers on loopback and must not make a browser reach a font host. */
+  --f-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --f-voice: var(--f-ui);
+  --f-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* type: the Clarity scale in rem, so a reader's browser text size is respected. Compact
+     density re-steps it below. The roles keep their names; each points at a step. */
+  --fs-large: 1.875rem; --fs-sheet: 1.3125rem; --fs-head: 1rem; --fs-body: 0.9375rem;
+  --fs-callout: 0.875rem; --fs-sub: 0.8125rem; --fs-foot: 0.75rem; --fs-cap: 0.6875rem;
+  --fs-micro: 0.65625rem;
+
+  --t-greeting-size: var(--fs-large);   --t-greeting-lh: 1.15; --t-greeting-track: -0.025em;
+  --t-greeting-weight: 700;
+  --t-title-size:    var(--fs-head);    --t-title-lh: 1.25;    --t-title-track: -0.01em;
+  --t-lead-size:     var(--fs-body);    --t-lead-lh: 1.45;     --t-lead-track: -0.005em;
+  --t-ui-size:       var(--fs-callout); --t-ui-lh: 1.45;       --t-ui-track: 0;
+  --t-body-size:     var(--fs-sub);     --t-body-lh: 1.5;      --t-body-track: 0;
+  --t-root-size:     var(--fs-body);    --t-root-lh: 1.47;
+  --t-meta-size:     var(--fs-foot);    --t-meta-lh: 1.5;      --t-meta-track: 0;
+  --t-eyebrow-size:  var(--fs-cap);     --t-eyebrow-lh: 1;     --t-eyebrow-track: 0.06em;
+  --t-micro-size:    var(--fs-micro);   --t-micro-lh: 1;       --t-micro-track: 0.04em;
+
+  /* the measurements: mono, tabular and fluid. `cqi` is the CONTAINER's width, so a figure
+     in a 290px inspector and one in a 982px column are each sized for the room they are in. */
+  --t-hero-size:     clamp(1.25rem,  0.83rem + 2.31cqi, 2.25rem);
+  --t-hero-lh: 1.0;  --t-hero-track: -0.035em;
+  --t-display-size:  clamp(1rem,     0.74rem + 1.45cqi, 1.625rem);
+  --t-display-lh: 1.05; --t-display-track: -0.03em;
+  --t-num-size:      clamp(0.875rem, 0.74rem + 0.72cqi, 1.1875rem);
+  --t-num-lh: 1.1;   --t-num-track: -0.02em;
+
+  /* the measure: prose stops at 74ch, and the shell's column stops growing at --measure-max. */
+  --measure: 74ch; --measure-tight: 70ch; --measure-max: 92rem;
+  --page-w: 61rem; --page-narrow: 43.5rem;   /* the page column: 976 px of content, and about 700 for the pages drawn narrow (shell/column.ts) */
+  --thread-w: 47.5rem;   /* a conversation's column: the thread and the box under it */
+
+  /* space, shape, motion. A duration is zero under reduced motion (below). */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px;
+  --card-pad: 0.875rem; --card-gap: 0.75rem; --rail-w: 14.75rem;
+  --r-s: 8px; --r-m: 12px; --r-l: 16px; --r-xl: 22px; --r-pill: 999px;
+  --r-in: var(--r-s); --r-card: var(--r-l);
+  --sans: var(--f-ui); --serif: var(--f-voice); --mono: var(--f-mono);
+  --r: var(--r-card); --r-sm: var(--r-in);
+  --dur-fast: var(--d1); --dur: var(--d2); --dur-slow: var(--d3);
+  --d1: 120ms; --d2: 180ms; --d3: 260ms;
+  --ease: cubic-bezier(.2,.8,.2,1); --spring: cubic-bezier(.3,1.3,.5,1);
+  --blur: 14px;
+
+  /* what never changes with the theme: the connection light is the prototype's green, a dark panel (the sign-in page's, a placeholder's) stays
+     dark, and the dev edge is transparent until the last block below. */
+  --live: var(--here);
+  --sidebar: #111113; --sidebar-ink: #F4F4F6; --sidebar-muted: #9A9AA2;
+  --glow-mix: 0%; --dev-edge: transparent;
+  --seg-on-shadow: 0 1px 2px rgba(0,0,0,.12);
+  --spec: color-mix(in srgb, var(--fg) 46%, transparent);
+  --glow:
+    0 0 0 1px color-mix(in srgb, var(--hue, transparent) 22%, transparent),
+    0 4px 24px 0 color-mix(in srgb, var(--hue, transparent) var(--glow-mix), transparent);
+
+  /* the light set */
+  --bg: #F5F5F7; --surface: #FFFFFF; --surface-2: #F2F2F5; --surface-3: #E8E8ED; --rail: #EDEDF0;
+  /* the card model (`docs/specs/6-interface.md`): neutrals only, so a state hue on the Grounds always means its one thing. */
+  --map-ground: #E7E7EC; --map-edge: #D3D3DA; --map-street: #F4F4F7; --map-front: #FFFFFF; --map-side: #CFD0D9; --map-top: #EFEFF3;
+  --map-glass: #D9DBE3; --map-door: #E4E5EB; --map-tree: #CDCFD8; --map-shadow: rgba(30,32,56,.09); --map-lit: #BCCBFF;
+  --fg: #1D1D1F; --fg-dim: #48484D; --fg-dimmer: #6B6B70;
+  --line: rgba(0,0,0,.09); --line-hi: rgba(0,0,0,.14); --line-ctl: #8A8A90;
+  --brand: #2E56E0; --brand-2: #2547C2; --brand-ink: #FFFFFF; --brand-soft: rgba(46,86,224,.10);
+  --focus: var(--brand);
+  --signal: #945800; --signal-soft: rgba(232,153,26,.16); --signal-solid: #E8991A; --on-signal: #1D1300;
+  --stop: #BE3328; --stop-soft: rgba(190,51,40,.09);
+  --here: #1B7A4C; --here-soft: rgba(27,122,76,.10);
+  --sent: #8E3AAE; --sent-soft: rgba(142,58,174,.09);
+  --c1: #7364ac; --c2: #cb83b5; --c3: #984741; --c4: #bb873d; --c5: #566609; --c6: #359e7b;
+  --scrim: rgba(20,20,24,.32);
+  --shadow-1: 0 1px 2px rgba(0,0,0,.05), 0 0 0 1px rgba(0,0,0,.04);
+  --shadow-2: 0 10px 30px rgba(0,0,0,.10), 0 2px 6px rgba(0,0,0,.06);
+  --shadow-3: 0 24px 60px rgba(0,0,0,.20), 0 4px 12px rgba(0,0,0,.08);
+  --elev-1: var(--shadow-1); --elev-2: var(--shadow-2);
+}
+
+/* the dark set, written twice because CSS cannot say "this media query OR this attribute" in
+   one rule: frontend/tests/theme-tokens.test.ts holds the two copies identical. A shadow's
+   no-op is `0 0 0 0 transparent`, never `none`, which voids a composed shadow list. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C0C0E; --surface: #17171A; --surface-2: #1F1F23; --surface-3: #2A2A2F; --rail: #111113;
+  --map-ground: #1A1A1E; --map-edge: #0E0E10; --map-street: #26262B; --map-front: #34343B; --map-side: #1F1F24; --map-top: #424249;
+  --map-glass: #1E1E24; --map-door: #27272D; --map-tree: #2D2D33; --map-shadow: rgba(0,0,0,.34); --map-lit: #7D97FF;
+    --fg: #F4F4F6; --fg-dim: #C4C4CA; --fg-dimmer: #9A9AA2;
+    --line: rgba(255,255,255,.08); --line-hi: rgba(255,255,255,.14); --line-ctl: #6E6E76;
+    --brand: #7D97FF; --brand-2: #97ABFF; --brand-ink: #0B1026; --brand-soft: rgba(125,151,255,.14);
+    --signal: #F2A93B; --signal-soft: rgba(242,169,59,.14); --signal-solid: #F2A93B; --on-signal: #1D1300;
+    --stop: #FF7A6E; --stop-soft: rgba(255,122,110,.12);
+    --here: #52C78F; --here-soft: rgba(82,199,143,.12);
+    --sent: #D694EA; --sent-soft: rgba(214,148,234,.12);
+    --c1: #8879c3; --c2: #884575; --c3: #ca736b; --c4: #8b5a00; --c5: #8a9c4a; --c6: #007f5e;
+    --scrim: rgba(0,0,0,.55);
+    --shadow-1: 0 0 0 1px rgba(255,255,255,.06);
+    --shadow-2: 0 12px 32px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06);
+    --shadow-3: 0 24px 64px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C0C0E; --surface: #17171A; --surface-2: #1F1F23; --surface-3: #2A2A2F; --rail: #111113;
+  --map-ground: #1A1A1E; --map-edge: #0E0E10; --map-street: #26262B; --map-front: #34343B; --map-side: #1F1F24; --map-top: #424249;
+  --map-glass: #1E1E24; --map-door: #27272D; --map-tree: #2D2D33; --map-shadow: rgba(0,0,0,.34); --map-lit: #7D97FF;
+  --fg: #F4F4F6; --fg-dim: #C4C4CA; --fg-dimmer: #9A9AA2;
+  --line: rgba(255,255,255,.08); --line-hi: rgba(255,255,255,.14); --line-ctl: #6E6E76;
+  --brand: #7D97FF; --brand-2: #97ABFF; --brand-ink: #0B1026; --brand-soft: rgba(125,151,255,.14);
+  --signal: #F2A93B; --signal-soft: rgba(242,169,59,.14); --signal-solid: #F2A93B; --on-signal: #1D1300;
+  --stop: #FF7A6E; --stop-soft: rgba(255,122,110,.12);
+  --here: #52C78F; --here-soft: rgba(82,199,143,.12);
+  --sent: #D694EA; --sent-soft: rgba(214,148,234,.12);
+  --c1: #8879c3; --c2: #884575; --c3: #ca736b; --c4: #8b5a00; --c5: #8a9c4a; --c6: #007f5e;
+  --scrim: rgba(0,0,0,.55);
+  --shadow-1: 0 0 0 1px rgba(255,255,255,.06);
+  --shadow-2: 0 12px 32px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06);
+  --shadow-3: 0 24px 64px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* density: compact is the prototype's smaller type and the tighter card gap. */
+:root[data-density="compact"] {
+  --fs-large: 1.625rem; --fs-sheet: 1.1875rem; --fs-head: 0.9375rem; --fs-body: 0.875rem;
+  --fs-callout: 0.8125rem; --fs-sub: 0.75rem; --fs-foot: 0.6875rem; --fs-cap: 0.65625rem;
+  --card-gap: 10px;
+}
+
+/* Accessibility is a token concern, not a component concern. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --d1: 0ms; --d2: 0ms; --d3: 0ms; }
+}
+/* The owner's own switch (Settings → Appearance) is the same rule, stamped by the door. */
+:root[data-motion="reduced"] { --d1: 0ms; --d2: 0ms; --d3: 0ms; }
+@media (prefers-reduced-transparency: reduce) {
+  :root { --blur: 0px; --scrim: var(--bg); }
+}
+
+/* Every figure in this product lines up in a column somewhere. Without tabular figures a
+   ledger that updates once a second visibly shimmies, and the eye reads that instability
+   as a fault in the system rather than in the font. */
+.num, .stat, td, th, .badge, .money { font-variant-numeric: tabular-nums; }
+
+/* WHICH INSTANCE IS THIS. `--dev-edge` is full ink on a development instance, drawn by `index.css`
+   as a 2px rule along the top of the page: monochrome, and carrying no meaning that belongs
+   to a hue. A development and a deployed instance served byte-identical pages before it. */
+:root[data-env="dev"] { --dev-edge: var(--fg); }

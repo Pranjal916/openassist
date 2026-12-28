@@ -1,0 +1,80 @@
+# What a merge publishes for good: the PR's files, and its title and body, which a squash merge writes into master's
+# history. This check sweeps both with the identity sweep (`deploy/no-identity.py`, and `--message` for the text): no
+# co-author but a handle, a bot or the model, no private address, nothing of the owner's life, and nothing of the private
+# term list, the repository secret SCRUB_DENYLIST.
+#
+# It runs the sweep as the BASE branch holds it and never runs the PR's code: the PR's files are checked out beside it
+# only to be read (OPENASSIST_IDENTITY_TREE). So a PR can neither loosen the rule that judges it nor reach the list. It
+# runs again when the title or body is edited, since that is what the squash commit is made from.
+#
+# A PR that gets no secret (a fork's: GitHub withholds secrets from one) FAILS here, saying so: a maintainer runs
+# `make premerge PR=<n>` with the local list before merging it. Dependabot's PRs read the same list as a Dependabot secret.
+name: pr-text
+
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: pr-text-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-text:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: head
+          persist-credentials: false
+
+      - name: the PR's files, title, body and commit messages name no person, no life and no private address
+        env:
+          # Every value reaches the script through the environment, never an expression in the script.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SCRUB_DENYLIST: ${{ secrets.SCRUB_DENYLIST }}
+        run: |
+          if [ -n "$SCRUB_DENYLIST" ]; then
+            list="$RUNNER_TEMP/scrub-denylist.txt"
+            trap 'rm -f "$list"' EXIT
+            (umask 077 && printf '%s\n' "$SCRUB_DENYLIST" > "$list")
+            export OPENASSIST_SCRUB_DENYLIST="$list"
+            unset SCRUB_DENYLIST
+          fi
+          rc=0
+          OPENASSIST_IDENTITY_TREE="$GITHUB_WORKSPACE/head" python3 deploy/no-identity.py || rc=1
+          printf '%s\n\n%s\n' "$PR_TITLE" "$PR_BODY" | python3 deploy/no-identity.py --message || rc=1
+          gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/commits" --jq '.[] | .commit.message + "\n\u0000"' > "$RUNNER_TEMP/messages"
+          python3 - "$RUNNER_TEMP/messages" <<'PY' || rc=1
+          import subprocess, sys
+          failed = False
+          for n, message in enumerate(open(sys.argv[1], encoding="utf-8").read().split("\0"), 1):
+              if message.strip() and subprocess.run([sys.executable, "deploy/no-identity.py", "--message"], input=message, text=True).returncode:
+                  print(f"  ^ in commit {n} of this PR")
+                  failed = True
+          sys.exit(1 if failed else 0)
+          PY
+          if [ -z "${OPENASSIST_SCRUB_DENYLIST:-}" ]; then
+            echo "::error title=The private term list was not applied::GitHub gives this PR no secrets (a fork's PR gets none), so every rule but the private list ran. A maintainer runs 'make premerge PR=$PR_NUMBER' before merging."
+            rc=1
+          fi
+          exit "$rc"

@@ -1,0 +1,84 @@
+/* THE ONE NUMBER: how many things need the owner. The rail's Today badge, the phone's Today tab, the tab title and Today's own line ("3 things need you") all say this number, from
+ * one rule, so they cannot disagree (a count that is wrong anywhere is wrong everywhere the owner looks).
+ *
+ * It is the cards waiting (the night's parked cards counted from the sentinel's files, and none twice), the cards the owner denied whose run is still paused, the plans held for the owner's
+ * yes (`GET /waiting/plans`: a plan files no card, and the Overview used to be the only page that said one waited) and the plugins that wait on a token. `null` is "not read yet": nothing is drawn rather than a zero that may be wrong. Today draws the same sum from the reads it already holds (`needsYou`); the shell reads them
+ * itself (`useNeedsYou`) so the badge is there on every page, and each read is asked again when the approvals revision moves.
+ *
+ * IT IS READ ONCE. The shell wraps the app in `NeedsYouProvider`, which makes the five reads one time and hands the number to every `useNeedsYou` below it (the rail, the phone's
+ * bars, the tray, the title, Activity's line, the Map and Approvals' own heading), so one revision costs five requests and not twenty, and no two places can show different numbers for
+ * a moment. A caller with no provider above it (a page drawn alone) reads for itself.
+ */
+import { createContext, useContext, useEffect, useReducer, type ReactNode } from "react";
+
+import { api } from "./api";
+import type { Approval } from "./approvaltypes";
+import { nightOf, waitingCount } from "./morning";
+import { useHolds } from "./decidehold";
+import { useRevision } from "./stream";
+import { onRunsSettled } from "./runsended";
+import { PARKED_READ } from "./useParked";
+import { useResource } from "./useResource";
+
+import type { HeldPlan, ParkedRead } from "../../contract/wire";
+
+type Row = { state?: string };
+
+/** The number, from the five reads, or null while one is not read. A parked read that failed leaves the night's cards in the queue and out of the count, so none disappears and none is counted twice. */
+export function needsYou(read: { approvals: Approval[] | null; paused: unknown; plans?: unknown; parked: ParkedRead | null; parkedFailed: boolean; plugins: Row[] | null; pluginsFailed?: boolean; held?: ReadonlySet<number> }): number | null {
+  const night = nightOf(read.parkedFailed ? null : read.parked);
+  const parkedN = waitingCount(night);
+  /* A CARD IN ITS HOLD FOR UNDO (`lib/decidehold`) IS ANSWERED AS FAR AS THE OWNER CAN TELL: the number leaves it at the tap and takes it back if Undo does, instead of waiting out the four seconds. */
+  const open = read.approvals && read.held?.size ? read.approvals.filter((row) => !read.held!.has(row.id)) : read.approvals;
+  const rows = open && parkedN !== null ? open.filter((row) => !row.parked) : open;
+  /* A read that failed counts none, as `paused` does: a number that is wrong is worse than one a plan short for a moment. */
+  const stuck = (Array.isArray(read.paused) ? read.paused.length : 0) + (Array.isArray(read.plans) ? read.plans.length : 0);
+  /* A PLUGINS READ THAT FAILED COUNTS NONE where the caller says so (the shell's one number), as a failed parked read does: left as "not read yet" it kept the number unread
+     for good, and the tray said its own fallback (the stream's card count) while Approvals said the cards and the plans, 2 against 1. Today's line passes no
+     `pluginsFailed`, so it never claims that nothing needs you over a read it could not make. */
+  if (!rows || (!read.plugins && !read.pluginsFailed) || (parkedN === null && !read.parkedFailed)) return null;
+  return rows.length + (read.plugins ?? []).filter((p) => p.state === "needs_secret").length + (parkedN ?? 0) + stuck;
+}
+
+type Read = { value: number | undefined };
+/** `null` is "no provider above": the hook then reads for itself. */
+const Shared = createContext<Read | null>(null);
+
+/** The five reads and the sum. With `skip` it asks nothing and says nothing: the caller has the number from above. */
+function useNeedsYouRead(skip: boolean): number | undefined {
+  /* A TURN OF THIS TAB PAUSED OR ENDED (`lib/runsended`): its card, or its plan, is on the server before its `done` is, so the number is read then and a
+     card on screen is never one the count does not hold yet. */
+  const [settled, settle] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => (skip ? undefined : onRunsSettled(settle)), [skip]);
+  const approvalsRev = `${useRevision("approvals")}:${settled}`;
+  const runsRev = useRevision("runs");
+  const none = <T,>(): Promise<T | null> => Promise.resolve(null);
+  const parked = useResource<ParkedRead | null>(() => (skip ? none<ParkedRead>() : api<ParkedRead>(PARKED_READ)), [approvalsRev, runsRev, skip]);
+  const approvals = useResource<Approval[] | null>(() => (skip ? none<Approval[]>() : api<Approval[]>("/approvals")), [approvalsRev, skip]);
+  const paused = useResource<Approval[] | null>(() => (skip ? none<Approval[]>() : api<Approval[]>("/approvals?state=paused")), [approvalsRev, skip]);
+  const plans = useResource<HeldPlan[] | null>(() => (skip ? none<HeldPlan[]>() : api<HeldPlan[]>("/waiting/plans")), [approvalsRev, runsRev, skip]);
+  const plugins = useResource<Row[] | null>(() => (skip ? none<Row[]>() : api<Row[]>("/plugins")), [approvalsRev, skip]);
+  const all = (value: unknown): Row[] | null => (Array.isArray(value) ? (value as Row[]) : null);
+  const holds = useHolds();
+  if (skip) return undefined;
+  return needsYou({ approvals: all(approvals.data) as Approval[] | null, paused: paused.data, plans: plans.data, parked: parked.data, parkedFailed: parked.error !== null,
+                    plugins: all(plugins.data), pluginsFailed: plugins.error !== null, held: new Set(holds.map((h) => h.id)) }) ?? undefined;
+}
+
+/** The shell's one read of the number. */
+export function NeedsYouProvider({ children }: { children: ReactNode }) {
+  const value = useNeedsYouRead(false);
+  return <Shared.Provider value={{ value }}>{children}</Shared.Provider>;
+}
+
+/** The number from the provider above and nothing else: undefined with none, and while it has not answered. For a page that holds reads of its own to fall back on (Approvals' line under its title). */
+export function useSharedNeedsYou(): number | undefined {
+  return useContext(Shared)?.value;
+}
+
+/** The number for the shell: undefined until every read has answered, so the badge draws nothing rather than a guess. */
+export function useNeedsYou(): number | undefined {
+  const shared = useContext(Shared);
+  const own = useNeedsYouRead(shared !== null);
+  return shared !== null ? shared.value : own;
+}

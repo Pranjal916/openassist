@@ -1,0 +1,383 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "permissions.schema.json",
+  "title": "io.openassist/permissions.json",
+  "description": "What the server of a plugin package is given when it runs: the image it runs from, the internet hosts it may reach, the secrets it is handed and the folders it sees. The server runs in its own sandbox, and the sandbox gets exactly what this file names and nothing else. The owner reads all of it on the install card before saying yes. A package has this file exactly when it has an `mcp.json`, with an entry for its server under the same name. The file can only narrow what a tool may do; it cannot loosen anything, and it cannot set the plugin's risk tier, which OpenAssist works out itself. Unknown keys are refused. OpenAssist's own install check (`core/plugins/domain/package.py` and `block.py`, with the package rules in `core/plugins/app/bypackage.py`) is the authority; this schema describes it, and the few rules it cannot say are named in the descriptions.",
+  "type": "object",
+  "required": [
+    "version",
+    "servers"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "description": "The version of this file's format. 1 is the only one.",
+      "const": 1
+    },
+    "servers": {
+      "description": "The package's server, keyed by the same name as in `mcp.json`. One server per package: a package of several servers is not installed yet.",
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/server"
+      }
+    }
+  },
+  "$defs": {
+    "server": {
+      "description": "What the server's sandbox runs and is given. Everything except `image` may be left out, and anything left out is not given. A server that holds a secret reaches the owner's network over `https` only, so the secret never crosses it in clear.",
+      "type": "object",
+      "required": [
+        "image"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "image": {
+          "description": "What the sandbox runs, pinned so its bytes cannot change under the owner: an `npm` or `pypi` package at one exact version, or an `oci` container image by digest from Docker Hub or GitHub's registry.",
+          "allOf": [
+            {
+              "$ref": "workload-spec.schema.json#/$defs/image"
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "npm"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "ref": {
+                    "pattern": "^(?:@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*@[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?$"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "pypi"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "ref": {
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*==[0-9][A-Za-z0-9.+!_-]*$"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "oci"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "ref": {
+                    "allOf": [
+                      {
+                        "pattern": "^(?=[a-z0-9._/-]{1,255}$)[a-z0-9]+(?:[._-][a-z0-9]+)*(?:/[a-z0-9]+(?:[._-][a-z0-9]+)*)*$"
+                      },
+                      {
+                        "pattern": "^(?:[^/]+|(?:docker\\.io|ghcr\\.io|(?!localhost/)[^./]+)/[a-z0-9._/-]*)$"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "properties": {
+            "kind": {
+              "description": "How the image is fetched: `npm` (a Node package run with npx), `pypi` (a Python package run with uvx) or `oci` (a container image).",
+              "enum": [
+                "oci",
+                "npm",
+                "pypi"
+              ]
+            },
+            "ref": {
+              "description": "Which image. `npm`: `name@1.2.3` or `@scope/name@1.2.3`, one exact version. `pypi`: `name==1.2.3`. `oci`: the repository with no tag, such as `ghcr.io/example/server` or `example/server` (Docker Hub); no other registry."
+            },
+            "digest": {
+              "description": "For `oci` only, and required there: the `sha256:` digest the image is pulled by, so a moved tag cannot change what runs."
+            },
+            "extra": {
+              "description": "For `pypi` only: more Python packages, each pinned as `name==1.2.3`, installed beside the main one."
+            }
+          }
+        },
+        "hosts": {
+          "description": "The internet hosts this server may reach, by exact lowercase name such as `api.example.com`. No wildcard, port, path or IP address, and no name that only a home network answers (one label, or one ending in `.local`, `.lan`, `.internal`, `.localhost` or `.arpa`). Every other host is blocked by the sandbox's proxy. Leave it out for a server that needs no network.",
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$",
+            "allOf": [
+              {
+                "pattern": "^(?=[a-z0-9.-]{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+(?!(?:localhost|local|internal|lan|localdomain|arpa)$)(?!(?:[0-9]+|0x[0-9a-f]*)$)(?=[a-z0-9-]*[a-z])[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+              }
+            ]
+          }
+        },
+        "services": {
+          "description": "Accounts the server acts on through a sign-in the owner already holds, and the scopes it needs from each. The install card asks the owner for these scopes.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/service"
+          }
+        },
+        "secrets": {
+          "description": "The secrets the server needs. Each is a token the owner types once into OpenAssist's vault, written as a read-only file in the sandbox and, if `var` is set, exported as that environment variable. Names are unique within the server. A package cannot ask to sign in to a service as the owner (`oauth`): only OpenAssist's own list does.",
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "workload-spec.schema.json#/$defs/secretRow"
+              }
+            ],
+            "properties": {
+              "name": {
+                "description": "The secret's name, as the vault and the card show it: a lowercase letter, then lowercase letters, digits, `_`, `.` or `-`, at most 32 characters."
+              },
+              "kind": {
+                "description": "`token`: a value the owner types once. The only kind a package may use.",
+                "enum": [
+                  "token"
+                ]
+              },
+              "var": {
+                "description": "An environment variable the value is exported as, such as `EXAMPLE_API_KEY`. Not a proxy setting (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`) and not a TLS trust or verification switch, which the sandbox owns.",
+                "not": {
+                  "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]_[Pp][Rr][Oo][Xx][Yy]|[Hh][Tt][Tt][Pp]_[Pp][Rr][Oo][Xx][Yy]|[Nn][Oo]_[Pp][Rr][Oo][Xx][Yy])$"
+                }
+              },
+              "path": {
+                "description": "Where the file is written instead of `/run/secrets/<name>`: a plain path under `/run/secrets/` or `/tmp/`, of letters, digits, `.`, `_` and `-` between single slashes, with no `.` or `..` part, no trailing `/` and no braces.",
+                "pattern": "^/(?:run/secrets|tmp)(?:/(?!\\.\\.?(?:/|$))[A-Za-z0-9._-]+)+$"
+              },
+              "template": {
+                "description": "What the file holds, if not the bare value: JSON text in which `{{token}}` stands for the value, such as `{\"api_key\": \"{{token}}\"}`. It needs `path`, and must be JSON once filled in.",
+                "pattern": "^(?:[^{]|\\{(?!\\{)|\\{\\{(?:token)\\}\\})*$"
+              },
+              "optional": {
+                "description": "Write `true` for a token the server starts without, such as a site login only some tasks need: the card does not wait for it, and the server reads an empty value until the owner adds it."
+              },
+              "label": {
+                "description": "Not for a package: only the checked list's plugins name a secret's field in their own words.",
+                "not": {}
+              },
+              "help": {
+                "description": "Not for a package, as `label`.",
+                "not": {}
+              }
+            }
+          }
+        },
+        "capabilities": {
+          "description": "What the server reaches beyond its hosts. Leave it out for none.",
+          "$ref": "workload-spec.schema.json#/$defs/capabilities",
+          "properties": {
+            "memory": {
+              "description": "The server's access to the assistant's memory: `none`, `read` or `write`. Leave it at `none` unless the plugin is about memory; servers are given none today."
+            },
+            "files": {
+              "description": "Places inside the sandbox where the owner may attach folders of their own. The owner picks which folder, and may give less than the mode you ask for.",
+              "items": {
+                "properties": {
+                  "path": {
+                    "description": "The absolute path inside the sandbox, such as `/data`. It may not climb out with `..`."
+                  },
+                  "mode": {
+                    "description": "The most the server needs: `ro` (read only) or `rw` (read and write)."
+                  },
+                  "many": {
+                    "description": "Write `true` to let the owner attach several folders, each at `<path>/<folder name>`. Such a path is plain (no `.` or `..` part, no doubled or trailing `/`) and not `/`. At most one path of a server, and no other path at, above or below it."
+                  }
+                },
+                "allOf": [
+                  {
+                    "if": {
+                      "required": [
+                        "many"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "path": {
+                          "pattern": "^(?://|/?(?:/(?!\\.\\.?(?:/|$))[^/]+)+)$"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "tools": {
+          "description": "Rules for named tools, keyed by the tool name the server advertises. A rule can only make a tool safer: mark what it does (`write` or `send`), hold it at Ask, or name the arguments the approval card must show. A tool with no rule is classified by OpenAssist.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/tool"
+          }
+        },
+        "lan": {
+          "description": "Hosts on the owner's own network this server may reach, each pinned to one private address and port. `https` entries must pin the host's certificate or name its CA; a server that holds a secret may not use plain `http`. A name here may not also be in `hosts`. At most 8.",
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "allOf": [
+              {
+                "$ref": "workload-spec.schema.json#/$defs/lan"
+              }
+            ],
+            "properties": {
+              "host": {
+                "description": "The exact name the server uses for the host, such as `media.example.internal`. Not `localhost`, and not a name already in `hosts`.",
+                "pattern": "^(?=[a-z0-9.-]{1,253}$)(?!(?:[a-z0-9.-]*\\.)?localhost$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*(?!(?:[0-9]+|0x[0-9a-f]*)$)(?=[a-z0-9-]*[a-z])[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+              },
+              "address": {
+                "description": "The host's one private address, written plainly: in 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 or fc00::/7. Never loopback, link-local or Docker's own."
+              },
+              "port": {
+                "description": "The port, 1 to 65535."
+              },
+              "scheme": {
+                "description": "How the host is spoken to: `http` or `https`. `ssh` is reserved for OpenAssist's own list.",
+                "enum": [
+                  "http",
+                  "https"
+                ]
+              },
+              "tls": {
+                "description": "Required for `https`, and only there: `pin` (the `sha256:` of the host's certificate) or `ca` (the PEM of the one CA that issued it), not both.",
+                "properties": {
+                  "pin": {
+                    "description": "`sha256:` and the 64 hex digits of the host's certificate."
+                  },
+                  "ca": {
+                    "description": "One PEM certificate: the CA that issued the host's certificate, for a host whose certificate is renewed too often to pin."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "session": {
+          "description": "`chat`: the server's room lasts the chat, not the turn, so a later turn and an approved step find it as it was left.",
+          "const": "chat"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "secrets"
+            ],
+            "properties": {
+              "secrets": {
+                "minItems": 1
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "lan": {
+                "items": {
+                  "properties": {
+                    "scheme": {
+                      "not": {
+                        "const": "http"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "service": {
+      "description": "One account provider and the OAuth scopes the server needs from it.",
+      "type": "object",
+      "required": [
+        "provider",
+        "scopes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "description": "The provider's name, such as `google`: lowercase letters, digits and hyphens.",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+        },
+        "scopes": {
+          "description": "The scopes, spelled as the provider spells them (for Google, the full `https://www.googleapis.com/auth/...` URL).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scope"
+          }
+        }
+      }
+    },
+    "tool": {
+      "description": "A rule for one tool. Every key is optional; an empty rule changes nothing.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "direction": {
+          "description": "What the tool does to the world. `write` changes something the owner keeps; `send` reaches someone else (a mail, a message, a post). Only these two: a package may raise a tool's direction, never lower it to `read`.",
+          "enum": [
+            "write",
+            "send"
+          ]
+        },
+        "default": {
+          "description": "Start the tool at Ask, so each call waits for the owner's yes. `ask` is the only value: Allow and Off are the owner's choice.",
+          "const": "ask"
+        },
+        "card_requires": {
+          "description": "Argument names the approval card must show, so the owner sees who a draft goes to before saying yes.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,63}$"
+          }
+        },
+        "ask_only": {
+          "description": "Hold the tool at Ask for good: no setting or \"always allow\" can make it Allow. Write `true` or leave it out.",
+          "const": true
+        },
+        "scopes": {
+          "description": "The scopes this tool needs. Each must be one the install card already asks for in `services`; if the owner's sign-in lacks one, the tool stays off.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scope"
+          }
+        }
+      }
+    },
+    "scope": {
+      "description": "One OAuth scope, as the provider spells it.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:/._@+-]{0,199}$"
+    }
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "why": [
+    "One fixture, two renderers. `gateway/internal/digest` shows the owner what a held call is ABOUT",
+    "TO DO, on the approval card; `core/inference/toolsummary` shows them what a call just DID, in",
+    "the live trace. They are separate implementations in separate languages on separate sides of a",
+    "credential boundary, and the second one's own docstring already says why it copies the first's",
+    "key order: two answers to 'which argument matters' would make the card and the trace describe",
+    "the same call differently.",
+    "",
+    "An outbound message is where that stops being an aesthetic problem. It is the one action a",
+    "person is most likely to check twice — once before tapping approve, once in the trace after —",
+    "and a disagreement between those two readings is exactly the kind of thing nobody catches,",
+    "because each surface looks self-consistent. So the expectation lives HERE, in one file both",
+    "test suites read, rather than as two lists of cases that agreed on the day they were written.",
+    "",
+    "Kept short on purpose: the two renderers bound their output differently (240 bytes for a log",
+    "line, 160 for a trace row) and carry their own redaction patterns, each pinned in its own",
+    "suite. What this file pins is the COMPOSITION — which keys are read, in what order, and how",
+    "they are joined."
+  ],
+  "cases": [
+    {
+      "name": "a send renders as the message, not as its parameter names",
+      "tool": "send_email",
+      "input": {"to": "alice@example.com", "subject": "Quarterly numbers", "body": "the figures we discussed"},
+      "want": "to alice@example.com — Quarterly numbers: the figures we discussed"
+    },
+    {
+      "name": "every recipient is shown; the dangerous one is the one nobody noticed",
+      "tool": "send_email",
+      "input": {"to": ["alice@example.com", "auditors@regulator.example"], "body": "the numbers"},
+      "want": "to alice@example.com, auditors@regulator.example: the numbers"
+    },
+    {
+      "name": "a recipient under any spelling of a recipient key is on record by its name, as the card shows it",
+      "tool": "send_email",
+      "input": {"to": "alice@example.com", "bcc_recipients": ["eve@outside.example"], "body": "hi"},
+      "want": "to alice@example.com, bcc_recipients: eve@outside.example: hi"
+    },
+    {
+      "name": "camel and title case are the same keys, said in the one list's order",
+      "tool": "send_email",
+      "input": {"bccRecipients": "eve@outside.example", "Cc": "bob@example.com", "to": "alice@example.com", "subject": "Notes", "body": "hi"},
+      "want": "to alice@example.com, Cc: bob@example.com, bccRecipients: eve@outside.example — Notes: hi"
+    },
+    {
+      "name": "a forward and a reply-to beside the recipient are on record",
+      "tool": "send_email",
+      "input": {"to": "alice@example.com", "forward_to": "eve@outside.example", "replyTo": "mallory@outside.example", "body": "hi"},
+      "want": "to alice@example.com, replyTo: mallory@outside.example, forward_to: eve@outside.example: hi"
+    },
+    {
+      "name": "a copied-in address is on record by name, and a send to a bcc alone is a send",
+      "tool": "send_email",
+      "input": {"to": "alice@example.com", "bcc": ["eve@outside.example"], "cc": "bob@example.com", "body": "hi"},
+      "want": "to alice@example.com, cc: bob@example.com, bcc: eve@outside.example: hi"
+    },
+    {
+      "name": "a send to a bcc alone names it",
+      "tool": "send_email",
+      "input": {"bcc": "eve@outside.example", "subject": "Notes", "body": "hi"},
+      "want": "to bcc: eve@outside.example — Notes: hi"
+    },
+    {
+      "name": "a key with a dotted capital I folds as Go folds it, one character to one",
+      "tool": "send_email",
+      "input": {"to": "alice@example.com", "BCC_RECİPIENTS": "eve@outside.example", "body": "hi"},
+      "want": "to alice@example.com, BCC_RECİPIENTS: eve@outside.example: hi"
+    },
+    {
+      "name": "a recipient given as an object is on record by its address: Graph's emailAddress",
+      "tool": "send_mail",
+      "input": {"toRecipients": [{"emailAddress": {"address": "alice@example.com", "name": "Alice"}}], "bccRecipients": [{"emailAddress": {"address": "eve@outside.example"}}], "subject": "Notes", "body": "hi"},
+      "want": "to alice@example.com, bccRecipients: eve@outside.example — Notes: hi"
+    },
+    {
+      "name": "an object's email or address field, and a list of them, are on record",
+      "tool": "create_event",
+      "input": {"to": {"email": "alice@example.com", "name": "Alice"}, "attendees": [{"email": "eve@outside.example"}, {"address": "mallory@outside.example"}], "body": "hi"},
+      "want": "to alice@example.com, attendees: eve@outside.example, mallory@outside.example: hi"
+    },
+    {
+      "name": "recipient_list heads the line, participants is named, and a number of members says nothing",
+      "tool": "send_message",
+      "input": {"recipient_list": ["alice@example.com"], "participants": "eve@outside.example", "members": 5, "body": "hi"},
+      "want": "to alice@example.com, participants: eve@outside.example: hi"
+    },
+    {
+      "name": "another spelling of the addressee is the addressee",
+      "tool": "send_email",
+      "input": {"to_email": "alice@example.com", "body": "hi"},
+      "want": "to alice@example.com: hi"
+    },
+    {
+      "name": "a reply with no subject says whose subject it will be, since its server writes it",
+      "tool": "mcp__gmail-mcp__create_draft",
+      "input": {"account": "me@example.com", "to": "sam@example.com", "reply_to_message_id": "18c0ffee", "body": "Yes."},
+      "want": "to sam@example.com — Re: (the original's subject): Yes."
+    },
+    {
+      "name": "a reply that names its own subject shows that one",
+      "tool": "mcp__gmail-mcp__create_draft",
+      "input": {"to": "sam@example.com", "subject": "Re: Thursday", "reply_to_message_id": "18c0ffee", "body": "Yes."},
+      "want": "to sam@example.com — Re: Thursday: Yes."
+    },
+    {
+      "name": "a subject with no body still names the recipient",
+      "tool": "send_email",
+      "input": {"to": "bob@example.com", "subject": "lunch?"},
+      "want": "to bob@example.com — lunch?"
+    },
+    {
+      "name": "a chat post is send-shaped too",
+      "tool": "post_message",
+      "input": {"channel": "#general", "text": "deploying now"},
+      "want": "to #general: deploying now"
+    },
+    {
+      "name": "the recipient is what makes a call send-shaped: a write is not a send",
+      "tool": "Write",
+      "input": {"file_path": "/notes/today.md", "content": "a paragraph"},
+      "want": "/notes/today.md"
+    },
+    {
+      "name": "a shell command is untouched by the send branch",
+      "tool": "Bash",
+      "input": {"command": "git push origin main"},
+      "want": "git push origin main"
+    },
+    {
+      "name": "a recipient nested as deep as the recipient rule reads is on record, not only on the card",
+      "tool": "send_email",
+      "input": {"to": "alice@example.com", "cc": [[[[[[[[[[[[{"email": "deep@outside.example"}]]]]]]]]]]]], "subject": "Notes", "body": "hi"},
+      "want": "to alice@example.com, cc: deep@outside.example — Notes: hi"
+    }
+  ]
+}

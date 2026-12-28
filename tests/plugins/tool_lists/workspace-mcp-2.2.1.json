@@ -1,0 +1,278 @@
+{
+ "from": "the 12 tools workspace-mcp 2.2.1 lists with `--permissions gmail:readonly+drafts+send calendar:readonly` and `WORKSPACE_MCP_DISABLED_TOOLS=start_google_auth` under the legacy OAuth mode (the nine of Gmail that those three permissions cover and the three of Calendar), read from the wheel's source (sha256 d25bd06e78b3...): names, annotations and argument names as declared, a description cut to its first docstring line. Not a live tools/list: the journey compares it to one. A live list with that launch was read on 2026-11-12 and these names are its names, with the tool entries unchanged from the full `--tools gmail calendar` list: a permission level removes tools and rewrites none.",
+ "tools": [
+  {
+   "name": "search_gmail_messages",
+   "description": "Searches messages in a user's Gmail account based on a query.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {},
+     "user_google_email": {},
+     "page_size": {},
+     "page_token": {},
+     "include_headers": {}
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_gmail_message_content",
+   "description": "Retrieves the full content (subject, sender, recipients, body) of a specific Gmail message.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "message_id": {},
+     "user_google_email": {},
+     "body_format": {},
+     "full": {},
+     "format": {},
+     "include_headers": {},
+     "include_links": {}
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_gmail_messages_content_batch",
+   "description": "Retrieves the content of multiple Gmail messages in a single batch request.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "message_ids": {},
+     "user_google_email": {},
+     "format": {},
+     "body_format": {},
+     "include_links": {}
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_gmail_attachment_content",
+   "description": "Downloads an email attachment and saves it to local disk.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "message_id": {},
+     "attachment_id": {},
+     "user_google_email": {},
+     "return_base64": {},
+     "attachment_index": {}
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "send_gmail_message",
+   "description": "Sends an email using the user's Gmail account. Supports new emails, replies, and",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "user_google_email": {},
+     "to": {},
+     "subject": {},
+     "body": {},
+     "body_format": {},
+     "forward_message_id": {},
+     "include_forwarded_attachments": {},
+     "cc": {},
+     "bcc": {},
+     "from_name": {},
+     "from_email": {},
+     "thread_id": {},
+     "in_reply_to": {},
+     "references": {},
+     "attachments": {},
+     "include_signature": {},
+     "direction": {},
+     "quote_original": {},
+     "reply_all": {}
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "draft_gmail_message",
+   "description": "Creates a draft email in the user's Gmail account. Supports new, reply, and forward",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "user_google_email": {},
+     "subject": {},
+     "body": {},
+     "body_format": {},
+     "forward_message_id": {},
+     "include_forwarded_attachments": {},
+     "to": {},
+     "cc": {},
+     "bcc": {},
+     "from_name": {},
+     "from_email": {},
+     "thread_id": {},
+     "in_reply_to": {},
+     "references": {},
+     "attachments": {},
+     "include_signature": {},
+     "direction": {},
+     "quote_original": {},
+     "reply_all": {}
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_gmail_thread_content",
+   "description": "Retrieves the complete content of a Gmail conversation thread, including all messages.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "thread_id": {},
+     "user_google_email": {},
+     "body_format": {},
+     "include_analysis": {},
+     "include_links": {}
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_gmail_threads_content_batch",
+   "description": "Retrieves the content of multiple Gmail threads in a single batch request.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "thread_ids": {},
+     "user_google_email": {},
+     "body_format": {},
+     "include_links": {}
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_gmail_labels",
+   "description": "Lists labels in the user's Gmail account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "user_google_email": {},
+     "prefix": {},
+     "compact": {},
+     "include_system": {}
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_calendars",
+   "description": "Retrieves a list of calendars accessible to the authenticated user.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "user_google_email": {},
+     "max_results": {},
+     "page_token": {}
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_events",
+   "description": "Retrieves events from a specified Google Calendar. Can retrieve a single event by ID or multiple events within a time range.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "user_google_email": {},
+     "calendar_id": {},
+     "event_id": {},
+     "time_min": {},
+     "time_max": {},
+     "max_results": {},
+     "query": {},
+     "detailed": {},
+     "include_attachments": {},
+     "single_events": {},
+     "page_token": {}
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "query_freebusy",
+   "description": "Returns free/busy information for a set of calendars.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "user_google_email": {},
+     "time_min": {},
+     "time_max": {},
+     "calendar_ids": {},
+     "group_expansion_max": {},
+     "calendar_expansion_max": {}
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

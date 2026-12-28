@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or setup help
+    url: https://github.com/selfhosted-agents/openassist/discussions
+    about: Ask in Discussions, not in an issue.
+  - name: Report a security vulnerability
+    url: https://github.com/selfhosted-agents/openassist/security/advisories/new
+    about: A private report. Never open a public issue for a vulnerability.

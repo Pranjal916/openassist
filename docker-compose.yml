@@ -1,0 +1,1138 @@
+# THE FOUR PROCESSES.
+#
+# The previous version of this file argued AGAINST being this file, and it was right at the
+# time: the front door was a host process because SQLite is single-writer, the host already
+# owned that write, and a container writing the same file over a macOS bind mount would be a
+# second writer competing for a lock that virtiofs does not implement reliably.
+#
+# WHAT CHANGED IS THE MOUNTS, NOT THE ARGUMENT. Every volume below is a NAMED volume, which
+# lives inside the Linux VM's own filesystem — so POSIX advisory locking is real, there is no
+# virtiofs in the path, and the uid mismatch that a bind mount reproduces (image 65532 against
+# host 501 on a 0700 directory) cannot arise. The single-writer rule is kept a different way:
+# exactly one service migrates (`console`), and the others wait on its health.
+#
+# THE SHAPE. Two halves, as the architecture argues. The TRUSTED half holds the door, the
+# guard and the credentials. The ROOM (`agent`) does the doing, and its network is `internal`,
+# with no default route off the machine — measured each run by the journey wall
+# `assert_the_room_has_no_route_out`, which also proves a name off this machine does not
+# resolve. It reaches the door, the guard and the credentials process over unix sockets, and
+# has no network route to their ports: `room` holds the agent alone. Two services share a
+# network only where `deploy/uids.table` has a `tcp` row between them
+# (`tests/deploy/test_network_reach.py`).
+# Inference, a model on this machine included, is a call to `vault` (`/v1/anthropic`, `/v1/openai/<slug>`): one
+# exit.
+#
+# ONE PUBLISHED PORT, and it is literal. `ports: ["127.0.0.1:8080:8080"]` is written out
+# rather than interpolated, because the old file took the publish host from
+# OPENASSIST_BIND_ADDR — the very variable the containers now need set to 0.0.0.0 — so a `.env`
+# holding the convenience would have published the door on every interface of the Mac.
+#
+#   docker compose up --wait          bring it up and wait for every healthcheck
+#   bash deploy/mint-secrets.sh       ONCE, first: the four env files, and this file's own
+#                                     `.env` (below, `${OPENASSIST_HOME}`) — the repo folder
+#                                     is source only, so both live under `~/.openassist`.
+#
+# NEVER `docker compose down -v` AGAINST THIS PROJECT. The `secrets` volume holds the only
+# copy of `.vault-key`, minted once with O_EXCL, and there is no export command for it.
+# Losing it loses every credential. `deploy/journey.py` runs under its own project name for
+# exactly this reason, and a test greps this tree to keep it that way.
+#
+# Mac GPU reality: Docker Desktop on macOS cannot pass through the Apple GPU, so Ollama runs
+# NATIVE on the host and `vault` reaches it as the `ollama-local` catalog row at
+# `host.docker.internal:11434/v1`.
+
+name: openassist
+
+# EVERY SERVICE'S STDOUT LOG IS ROTATED, because Docker's default `json-file` driver keeps one file with no size limit and
+# a container that runs for a month fills the host's disk with it. Thirty megabytes a service is far more than a debugging
+# session reads. A new service takes `logging: *logging`; `tests/deploy/test_compose.py` fails one that does not, in every stack the repo ships.
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
+# ---------------------------------------------------------------- the two halves ----
+networks:
+  trusted:
+    # The door, the guard and the credentials. `internal: true`: no default route, so a service here
+    # reaches the internet only through a smokescreen it also shares a network with (`egress-vault`).
+    driver: bridge
+    internal: true
+  door:
+    # THE CONSOLE'S PUBLISHED PORT. Docker publishes no port from an internal network, so the one
+    # service that publishes (`console`) also sits on a network with a gateway, and that gives it a
+    # route out. It needs one today: the scheduler's ntfy and CVE-feed calls leave from it.
+    driver: bridge
+  exit:
+    # THE ONLY WAY OFF THIS MACHINE for a credentialed process or the edge: the smokescreen
+    # instances sit here and on the internal network of the one caller they serve, and nothing else
+    # does. `tests/deploy/test_smokescreen.py` holds that list.
+    driver: bridge
+  egress-vault:
+    # The credentials process and its smokescreen, alone: the only thing the vault shares a network
+    # with besides the trusted half.
+    driver: bridge
+    internal: true
+  egress:
+    # THE EDGE'S WORLD ALONE. The edge is the process that fetches from the open web and the one
+    # that parses what a stranger sends back, so it shares a network with its own smokescreen and
+    # nothing else: it reaches the sentinel by its unix socket on the `hops` volume, and cannot
+    # dial the console's or the vault's TCP listeners.
+    driver: bridge
+    internal: true
+  egress-channels:
+    # THE CHANNELS SERVICE AND ITS SMOKESCREEN, alone: it parses what a chat platform sends, so it dials nothing else by network.
+    driver: bridge
+    internal: true
+  room:
+    # THE CELL'S WORLD, AND IT IS A CLOSED ONE. `internal: true` removes the default route,
+    # and the journey's `assert_the_room_has_no_route_out` measures that a name off this
+    # machine does not resolve either — the daemon's embedded resolver was the open question
+    # BACKLOG carried, and that wall is what closed it.
+    driver: bridge
+    internal: true
+
+# ---------------------------------------------------------------- the eight volumes ----
+#
+# Named, never bind mounts (R6). See the header.
+#
+# EIGHT AND NOT THE SIX TWO STEPS AGO. 3.6c split the note write trail out of the
+# guard's ledger, because the cell needs one read-write and must never hold the
+# other — and one directory could not be both. Two more landed together for the same
+# reason in two new shapes: `runner` holds no state of its own, but it and the agent have
+# to find the same socket file, and a unix socket needs a directory both containers can
+# see; `anchor` is the gateway ledger's external anchor, on `console` ALONE, because a copy of
+# the ledger's verified head the agent cannot reach to rewrite needs a directory the agent
+# does not mount at all, not merely a read-only one. A volume rather than a subdirectory,
+# because the whole point is that they are mounted into different containers.
+volumes:
+  state:    # the database, the caches, the queues
+  memory:   # the memory folder: MEMORY.md, memory/YYYY-MM-DD.md, memory/people/. The console writes it; the agent mounts it READ-ONLY (a change is asked of the console)
+  secrets:  # the vault, its key and its salt. THE ONLY COPY. Never `down -v`.
+  audit:    # the GUARD'S ledger: holds, spent approvals, the chain. (It also held
+            # the door's tool bearer, moved here in
+            # 3.4 so a room with `state` read-write could not mint it; that credential and
+            # the seven doors it opened went in 6.4.)
+  memwrite: # a note's own write trail: memwrite-*.jsonl, memwrite/, locks/. The console ALONE: the agent has no mount of it
+  policy:   # the runtime-writable rails: the overlay, endpoints, mcp servers, roots
+  anchor:   # the gateway ledger's external anchor (anchor.json), on `console` ALONE: a copy of
+            # the ledger's verified head the agent cannot reach to rewrite needs a directory
+            # the agent does not mount at all, not merely read-only.
+  runner:   # `/run/openassist`, the runner's own socket directory (the runner writes it, the
+            # agent only connects). Holds one socket file and nothing else — no state a backup
+            # or a reset has ever needed to know about. Mounted in `cell` and `runner` only.
+  hops:     # `/run/hops`: a directory per callee (`deploy/uids.table`'s hop rows), each owned by
+            # that callee alone with its one socket inside, so no other uid can pre-create the
+            # name. Sockets only, nothing a backup needs. Mounted in console, sentinel, vault
+            # and agent; the runner (no network) has its own above.
+
+  # NOT ONE OF THE EIGHT ABOVE. `fileindex` is the index of the owner's folders (`fileindex.db`: the text of the files a space reads, and the owner's list of what is never
+  # indexed), on `console` ALONE like `anchor`: it was beside `openassist.db` on `state`, which the agent mounts read-write, so a process the model drives could read every
+  # indexed file without a room and could empty the owner's exclusions. Derived and rebuildable (invariant 7): deleting it costs a re-scan and the owner's patterns.
+  fileindex:
+
+  # NOT ONE OF THE EIGHT ABOVE. `roomslog` is the rooms broker's audit log (`/data/rooms`, one sqlite file): mounted in
+  # `rooms` alone, so the room that asked for a container cannot rewrite the record of it. 90 days of rows by the
+  # broker's own retention.
+  roomslog:
+
+  # NOT ONE OF THE EIGHT ABOVE. `skills` is the installed skill bundles (`/skills/registry/<name>`) and a package's skills between its install and the owner's tap (`/skills/staging`). They were on
+  # `state`, which the agent mounts read-write, so a name there was one it could turn into a link or swap between the console reading a bundle and acting on it. Now the console writes it (accept,
+  # remove, the sweep) and the agent mounts it read-only (`load_skill`, the skill block); nothing else mounts it. A reset drops it with `state`, whose registry rows name its bundles. A bundle an older
+  # install left on `state` is moved here once at the console's start (`PluginSkills.adopt`).
+  skills:
+
+  # NOT ONE OF THE EIGHT ABOVE. `documents` is what the console writes for the owner to read: proposal documents (`/documents/proposals`, among them a skill draft held until the owner's tap) and the reports a long run leaves
+  # (`/documents/reports`). They were on `state`, which the agent mounts read-write, so a name there was one it could turn into a link under a console that then wrote through it. Only the console mounts this, the way it
+  # alone mounts `anchor` and `fileindex`: the agent has no path to it at all, and what it has to say to it, a report for a run's answer, goes through the console (`POST /courier/report`). A reset drops it with `state`, whose
+  # proposal rows name these documents. An older install's pending skill drafts are copied here once at the console's start (`learned.adopt`) and read nowhere else; its proposal documents stay on `state` and are
+  # read there to be shown; its reports stay there and nothing reads them.
+  documents:
+
+  # NOT ONE OF THE EIGHT ABOVE. `proxylist` is the vault's copy of the owner's model hosts for its proxy (`hostd/proxylist.py`): the vault
+  # writes it and its smokescreen alone reads it (read-only), so neither the console nor the agent can put a host on that proxy. Derived: the
+  # vault writes it again from `/secrets/proxy-hosts.json` and the approved cards on its next call.
+  proxylist:
+
+# ------------------------------------------------------------------ the services ----
+#
+# THE MOUNT MATRIX. Identical absolute paths in EVERY container, because
+# `safe_write._lock_path_for` and `audit_cursor.file` are keyed on absolute-path digests
+# and the guard's roots are string comparisons — two containers naming one directory
+# differently would take different locks over the same file.
+#
+#   path      | console | agent | vault | sentinel |  what it holds
+#   /data     | rw      | rw    | ro    | ro       |  state: the database, the caches. The agent writes it for the database's sake
+#   /memory   | rw      | ro    | -     | ro       |  memory: the one folder of notes. The console writes; the agent reads
+#   /secrets  | -       | -     | rw    | -        |  the vault. ONE container.
+#   /audit    | ro      | -     | -     | rw       |  the guard's ledger. NOT the agent.
+#   /memwrite | rw      | -     | -     | -        |  a note's own write trail. console ALONE.
+#   /policy   | rw      | ro    | ro    | ro       |  the rails a reload would re-read (rooms: ro too)
+#   /anchor   | rw      | -     | -     | -        |  the ledger's external anchor. console ALONE.
+#   /fileindex| rw      | -     | -     | -        |  the file index (`fileindex.db`). console ALONE.
+#   /skills   | rw      | ro    | -     | -        |  the skill bundles. The console writes; the agent reads.
+#   /documents| rw      | -     | -     | -        |  proposal documents and reports. console ALONE.
+#
+# THE BEARER TABLE is `deploy/mint-secrets.sh`, one file per service, and the absences are
+# the point: the cell holds NO `OPENASSIST_API_TOKEN`, because `_base.py` returns it first
+# on every request and both routers carry `Depends(require_token)` at router level — so a
+# cell holding it decides approvals, enrols providers and reads every note, with the gate
+# green and nothing in any log looking unusual.
+#
+# THE RUNNER IS OUTSIDE THIS TABLE ENTIRELY: no `/data`, no `/memory`, no
+# `/secrets`, no `/audit`, no `/memwrite`, no `/policy`, and no `env_file` — bash used to
+# fork straight out of the agent's own process, holding everything above the agent is
+# handed; it runs here instead, in a container with nothing in it worth taking. The one
+# thing it shares with the agent is `/run/openassist`, the socket directory.
+
+configs:
+  uid_table:
+    file: deploy/uids.table
+  smokescreen_conf:
+    file: config/smokescreen/smokescreen.yaml
+  smokescreen_hostd_acl:
+    file: config/smokescreen/hostd.acl.yaml
+  smokescreen_edge_acl:
+    file: config/smokescreen/edge.acl.yaml
+  smokescreen_channels_acl:
+    file: config/smokescreen/channels.acl.yaml
+  volume_init:
+    file: deploy/volume-init.py
+
+services:
+
+  # -------------------------------------------------------------------- console ----
+  console:
+    build:
+      context: .
+      dockerfile: deploy/openassist.Dockerfile
+      # STAMPED, because there is no .git in the image and `core/version.py` would
+      # otherwise report `unknown` to anything asking which build is running.
+      args: {VERSION: "${OPENASSIST_VERSION:-phase2-dev}"}
+    image: openassist:local
+    # `trusted` and `door`. The door is published from here (`door` is what lets Docker publish it),
+    # and every call it makes to the cell, the guard or the vault is a unix hop
+    # (`deploy/uids.table`). It is NOT on `room`: the only callers that reach its port are the
+    # owner's browser through the published port and the cell, and the cell reaches it over its
+    # socket — a network the cell shared with it would be a way to dial its port and skip the
+    # peer-uid check. `tests/deploy/test_network_reach.py`.
+    networks: [trusted, door]
+    # `${OPENASSIST_HOME}` COMES FROM THIS FILE'S OWN `.env` (git-ignored, written by
+    # `deploy/mint-secrets.sh`) — compose does not expand `~` inside a value, so the repo
+    # `.env` holding the absolute path is the honest seam rather than a convention nobody
+    # can point at. `bash deploy/mint-secrets.sh` refuses to overwrite an existing bearer
+    # file; `--force` is how you ask for new values.
+    env_file: ["${OPENASSIST_HOME}/env/console.env"]
+    environment:
+      # A WILDCARD BIND NEEDS BOTH: the marker says where this process is, and the waiver
+      # says somebody meant to publish it. `in_container()` alone is not enough — a marker
+      # is a fact about a namespace, not a decision. (Landed in 3.1; the plan's own
+      # enumeration omitted all four of these and the stack could not have come up.)
+      OPENASSIST_IN_CONTAINER: "1"
+      OPENASSIST_ALLOW_REMOTE_UI: "1"
+      OPENASSIST_BIND_ADDR: 0.0.0.0
+      OPENASSIST_PORT: "8080"
+      # Every service here is pid 1, so a sweep asking "is that pid alive?" finds itself.
+      # A CONTAINER WHOSE LOGS LAG IS A CONTAINER YOU CANNOT DEBUG. Python block-buffers
+      # stdout when it is not a terminal, so every print sat in the buffer and
+      # `docker compose logs` showed a running service saying nothing. Found by a wall
+      # that looked for the room's own per-run line and could not see it.
+      PYTHONUNBUFFERED: "1"
+      OPENASSIST_ROLE: console
+      # THE DOCKER BRIDGE'S ADDRESS, for the one sentence that tells a Linux owner where Ollama must listen (`core/inference/ollama_reach.py`).
+      # `install.sh` writes it to `.env` on Docker Engine only; empty elsewhere, and the sentence then names the bridge without an address.
+      OPENASSIST_OLLAMA_BIND_IP: "${OPENASSIST_OLLAMA_BIND_IP:-}"
+      # `_TrustedHostGate` answers 400 to any Host it does not know, so a cell POSTing
+      # with `Host: web:8080` would get `foreign_host` and nothing would say why.
+      OPENASSIST_TRUSTED_HOSTS: console,localhost,127.0.0.1
+      # THE NAME THE ROOM REACHES THIS DOOR BY, and the three sign-in routes refuse it.
+      # It has to be in the list above — the cell posts run frames to `web:8080` and a
+      # `foreign_host` there would take the courier down — so the narrowing is per route
+      # rather than per name. The cell is handed `OPENASSIST_WEB_URL: http://console:8080`
+      # below; these two have to name the same service and a test holds them against each
+      # other. What this buys, and what it does not, is argued at
+      # `core/api/v1/account.refuse_the_room`: it takes signing in off the room's
+      # map, and it is not a boundary against a room that writes its own Host header.
+      OPENASSIST_ROOM_FACING_HOSTS: console
+      # AND THE ROOM ITSELF. The door is not on the `room` network and the cell reaches it over
+      # its socket, where the hop gate names the caller `agent`; a sign-in from that name is
+      # refused. (The address half — resolving these names and refusing their source address —
+      # applies only to a door that shares a network with the room, and
+      # `tests/deploy/test_network_reach.py` holds that this one does not.) The Host-name
+      # line above only refuses a NAME, and a wall proved what that is worth: the room posted
+      # a login with `Host: localhost` and the owner's password and was handed a full-privilege
+      # session cookie.
+      OPENASSIST_ROOM_HOSTS: agent
+      # THE DEPLOYMENT'S OWN STATEMENT that the room has no network route to this door, which is
+      # what lets a sign-in proceed while `agent` does not resolve. `tests/deploy/test_network_reach.py`
+      # fails if any service setting this shares a network with the agent.
+      OPENASSIST_ROOM_ROUTE: none
+      OPENASSIST_DATA_DIR: /data
+      OPENASSIST_MEMORY_DIR: /memory
+      OPENASSIST_AUDIT_DIR: /audit
+      OPENASSIST_MEMWRITE_DIR: /memwrite
+      OPENASSIST_POLICY_DIR: /policy
+      # THE ONLY CONTAINER THAT NAMES THIS, same rule as `credentials` and `/secrets`: the
+      # cell has no mount here at all, which a `ro` mount on `/audit` itself does not buy —
+      # a reader can still list a read-only directory and reason about what it does not see.
+      OPENASSIST_ANCHOR_DIR: /anchor
+      # THE FILE INDEX'S DIRECTORY, on a volume only this container mounts (see `fileindex:` above): the console's API reads it and its scheduler child writes it.
+      OPENASSIST_FILEINDEX_DIR: /fileindex
+      # THE SKILL BUNDLES' VOLUME, which only this container writes (see `skills:` above): `/skills/registry/<name>` and, between a package's install and the owner's tap, `/skills/staging`.
+      OPENASSIST_SKILLS_DIR: /skills
+      # THE DOCUMENTS' VOLUME, on this container alone (see `documents:` above): `/documents/proposals` and `/documents/reports`.
+      OPENASSIST_DOCUMENTS_DIR: /documents
+      OPENASSIST_GATEWAY_URL: http://sentinel:8788
+      OPENASSIST_HOST_ADAPTER_URL: http://vault:8787
+      OPENASSIST_CELL_URL: http://agent:8081
+      # THE ROOMS BROKER, over its hop socket (`hop console rooms`): images and install rooms.
+      OPENASSIST_ROOMS_URL: http://rooms
+      # THE CHAT CHANNELS, over the channels service's socket (`hop console channels`): no bearer goes there.
+      OPENASSIST_CHANNELS_URL: http://channels
+      # THE HOPS ARE SOCKETS (`deploy/uids.table`): with this set, a call to the agent, the
+      # sentinel or the vault goes down `/run/hops/<name>/<name>.sock` and never to the
+      # port, and this door's own socket there admits only the uids the table lists.
+      OPENASSIST_HOP_DIR: /run/hops
+      # THE GUARD IS ITS OWN CONTAINER, so a supervisor that forked one here would fork a
+      # second. THE CLOCK IS NOT: it is a child of THIS process now (`core.cli.childprocs`'s
+      # "scheduler" child) — scheduled work reaches hostd and the gateway under a
+      # capability exactly as a turn does, and the room holds no standing bearer left to
+      # run it under.
+      OPENASSIST_NO_GATEWAY: "1"
+      OPENASSIST_SCHEDULER: "1"
+      # WHAT THIS PROCESS COUNTS AS ITS OWN MACHINE. The variable REPLACES the set, so
+      # `host.docker.internal` is absent: an endpoint at that name must not be judged free
+      # and uncarded by host alone (`core/security/admission.on_machine_here`).
+      OPENASSIST_ON_MACHINE_HOSTS: localhost,127.0.0.1,::1,[::1]
+      # WHERE THE PORT BELOW IS PUBLISHED, which this process cannot see (every client is the bridge gateway): `approvals.reauth: auto` asks
+      # for the password over plain HTTP unless it is loopback (`core/api/v1/account.private_link`). Change it with the port's host.
+      OPENASSIST_PUBLISHED_BIND: "127.0.0.1"
+    # EXPLICIT, never the image's default: there is none, because three services run this
+    # image and a default here would be one of them wearing another's clothes.
+    command: ["python", "-m", "core.cli", "serve", "--host", "0.0.0.0"]
+    # THE ONE PUBLISHED PORT IN THIS FILE, and it is a literal. See the header.
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - state:/data
+      - memory:/memory
+      # READ-ONLY: the door only reads the guard's ledger via `core/views/reads`; the gateway
+      # is its sole writer. A process that can rewrite the ledger can erase the record
+      # of what it decided.
+      - audit:/audit:ro
+      - memwrite:/memwrite
+      - policy:/policy
+      - anchor:/anchor
+      - fileindex:/fileindex
+      - skills:/skills
+      - documents:/documents
+      - hops:/run/hops
+    configs:
+      - {source: uid_table, target: /etc/openassist/uids.table}
+    healthcheck:
+      # `python`, not curl: the slim image has no curl, and adding one to reach a health
+      # route is a package in the image for the sake of a shell command. The route answers 200
+      # with `ready: false` while the sentinel or the vault is silent, so the body's `ready` is
+      # what this reads, and not `status`, which also follows the agent, the runner and the rooms
+      # broker: the agent starts after this check passes (tests/deploy/test_compose.py runs this command).
+      test: ["CMD", "python", "-c",
+             "import json,sys,urllib.request; sys.exit(0 if json.load(urllib.request.urlopen('http://127.0.0.1:8080/api/v1/health', timeout=4)).get('ready') is True else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
+    depends_on:
+      volume-init-room: {condition: service_completed_successfully}
+      volume-init-rails: {condition: service_completed_successfully}
+      sentinel: {condition: service_healthy}
+      vault: {condition: service_healthy}
+    stop_grace_period: 15s
+    # ---- BOUNDS, each one set from a measurement and not from a habit ----------------
+    # The memory ceilings below are roughly ten times the peak of a full journey run and the
+    # pid ceilings ten times more than that: these exist to stop a RUNAWAY — an unbounded
+    # allocation or a fork bomb inside the room taking every other container with it — not to
+    # bound normal work. A ceiling tight enough to OOM-kill a legitimate turn would be worse
+    # than none, because it would fail the product to protect the machine.
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 256
+    # Its own uid, from deploy/uids.table; the gid is the shared `openassist` group.
+    user: "65541:65532"
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+
+  # ------------------------------------------------------------------- sentinel ----
+  sentinel:
+    build:
+      context: .
+      dockerfile: deploy/gateway.Dockerfile
+    image: openassist-gateway:local
+    networks: [trusted]
+    env_file: ["${OPENASSIST_HOME}/env/sentinel.env"]
+    environment:
+      OPENASSIST_IN_CONTAINER: "1"
+      # NO PORT. The sentinel listens on `/run/hops/sentinel/sentinel.sock` alone and admits only the uids
+      # the hop table lists for it, so it is on `trusted` only: the agent has no route to it.
+      OPENASSIST_HOP_DIR: /run/hops
+      # THE PROCESS THAT PERFORMS EVERY FETCH AND SEARCH: the host names the hop-table service whose
+      # socket this dials, under a one-shot ticket (`deploy/uids.table`, `hop sentinel edge`).
+      OPENASSIST_EDGE_URL: http://edge
+      # PINNED, not defaulted. `paths.DataDir()` falls back to a RELATIVE ./data, which
+      # inside the image resolves against /app and does not exist — so the guard would
+      # compute its effective policy over a base with no overlay while core merges
+      # base+overlay, and the two would disagree about what is enforced forever, silently.
+      # (The image sets these too; restated here so this file is readable on its own.)
+      OPENASSIST_DATA_DIR: /data
+      OPENASSIST_MEMORY_DIR: /memory
+      OPENASSIST_POLICY_PATH: /app/config/policy.json
+      OPENASSIST_POLICY_OVERLAY: /policy/policy-overlay.json
+      OPENASSIST_AUDIT_DIR: /audit
+      # THE FETCH ARM IS ON. The sentinel decides `web_fetch` and `web_search` and the edge performs
+      # them — that is the one effect `PERFORMED_BY_THE_GATEWAY` names — and without this it
+      # starts with no execution ledger, `/healthz` reports `executes` false, and every fetch is refused
+      # `broker-unavailable` with nothing saying the wrong gateway was adopted. A shell
+      # call is still answered `not_performed_here`; running one is phase 4's, in the room.
+      OPENASSIST_GATEWAY_EXECUTE: "1"
+    volumes:
+      # READ-ONLY on everything but its own ledger. The guard decides; it does not write
+      # the things it decides about.
+      - state:/data:ro
+      - memory:/memory:ro
+      - policy:/policy:ro
+      - audit:/audit
+      - hops:/run/hops
+    configs:
+      - {source: uid_table, target: /etc/openassist/uids.table}
+    healthcheck:
+      # The binary probes itself — there is no curl in `scratch`, which is the point of
+      # `scratch`. Liveness only: `/healthz` discloses `executes` to a bearer and to
+      # nothing else, so this proves the process is up and never what it can do.
+      test: ["CMD", "/app/gateway", "-healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    depends_on:
+      volume-init-room: {condition: service_completed_successfully}
+      volume-init-rails: {condition: service_completed_successfully}
+      # A fetch reaches the edge or fails; starting after it is healthy keeps the first one honest.
+      edge: {condition: service_healthy}
+    stop_grace_period: 15s
+    # ---- BOUNDS: see `web` for the measurement these come from -----------------------
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 128
+    # Its own uid, from deploy/uids.table; the gid is the shared `openassist` group.
+    user: "65542:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+
+  # ----------------------------------------------------------------------- edge ----
+  edge:
+    build:
+      context: .
+      dockerfile: deploy/gateway.Dockerfile
+    image: openassist-gateway:local
+    # THE PROCESS THAT FETCHES FROM THE OPEN WEB, through its own smokescreen. Same image as the sentinel,
+    # the other binary.
+    # The sentinel decides every fetch and search and hands this process a one-shot ticket; it
+    # spends the ticket at the sentinel before it dials and asks again for every redirect.
+    entrypoint: ["/app/edge"]
+    networks: [egress]
+    environment:
+      # ITS ROUTE OUT IS SMOKESCREEN, nothing else (`egress` is internal). The Go reads only
+      # OPENASSIST_EGRESS_PROXY (`internal/egress/proxy.go`); the standard three are for any library
+      # that reads them. NO_PROXY is every hop callee (a unix socket, never a proxy) and loopback.
+      OPENASSIST_EGRESS_PROXY: http://smokescreen-edge:4750
+      HTTPS_PROXY: http://smokescreen-edge:4750
+      HTTP_PROXY: http://smokescreen-edge:4750
+      NO_PROXY: localhost,127.0.0.1,::1,agent,bridge,channels,console,edge,rooms,runner,sentinel,vault
+      OPENASSIST_HOP_DIR: /run/hops
+      OPENASSIST_POLICY_PATH: /app/config/policy.json
+      OPENASSIST_UID_TABLE: /etc/openassist/uids.table
+      # WHO IT CALLS BACK: the host names the hop-table service whose socket it dials.
+      OPENASSIST_SENTINEL_URL: http://sentinel
+    volumes:
+      - hops:/run/hops
+    configs:
+      - {source: uid_table, target: /etc/openassist/uids.table}
+    healthcheck:
+      test: ["CMD", "/app/edge", "-healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    depends_on:
+      volume-init-room: {condition: service_completed_successfully}
+      smokescreen-edge: {condition: service_healthy}
+    stop_grace_period: 15s
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 128
+    # Its own uid, from deploy/uids.table; the gid is the shared `openassist` group.
+    user: "65547:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+
+  # ---------------------------------------------------------------------- vault ----
+  vault:
+    image: openassist:local
+    build:
+      context: .
+      dockerfile: deploy/openassist.Dockerfile
+      args: {VERSION: "${OPENASSIST_VERSION:-phase2-dev}"}
+    # `trusted` for the door and the guard, `egress-vault` for its smokescreen: that is the route out
+    # for the provider and connector calls, and the only one. The room is not attached: the agent
+    # reaches the vault over its socket, which names the caller by uid, and has no route to its port.
+    networks: [trusted, egress-vault]
+    env_file: ["${OPENASSIST_HOME}/env/vault.env"]
+    environment:
+      OPENASSIST_IN_CONTAINER: "1"
+      # A CONTAINER WHOSE LOGS LAG IS A CONTAINER YOU CANNOT DEBUG. Python block-buffers
+      # stdout when it is not a terminal, so every print sat in the buffer and
+      # `docker compose logs` showed a running service saying nothing. Found by a wall
+      # that looked for the room's own per-run line and could not see it.
+      PYTHONUNBUFFERED: "1"
+      OPENASSIST_ROLE: vault
+      # ITS ROUTE OUT IS SMOKESCREEN, nothing else. `hostd/routes/forward.py` reads OPENASSIST_EGRESS_PROXY
+      # for the provider calls; the connectors' urllib reads the standard pair. NO_PROXY is every hop
+      # callee (a unix socket, never a proxy) and loopback (the healthcheck).
+      OPENASSIST_EGRESS_PROXY: http://smokescreen:4750
+      HTTPS_PROXY: http://smokescreen:4750
+      HTTP_PROXY: http://smokescreen:4750
+      NO_PROXY: localhost,127.0.0.1,::1,agent,bridge,channels,console,edge,rooms,runner,sentinel,vault
+      # WHAT THIS PROCESS COUNTS AS ITS OWN MACHINE, and it is the short list. The variable
+      # REPLACES the set, so naming these four drops `host.docker.internal` — which this
+      # container CAN resolve, and which the default set counts as this machine because a
+      # container reaching the host's Ollama is still reaching this machine. That reading is
+      # right for a model daemon and wrong for a credential: an endpoint enrolled at that
+      # name was admitted with no price, no budget and no key, and the first real cloud call
+      # this install ever made went out UNPRICED through exactly that door. An endpoint that
+      # costs nothing now says so on a card instead — `providers enrol --free`.
+      OPENASSIST_ON_MACHINE_HOSTS: localhost,127.0.0.1,::1,[::1]
+      OPENASSIST_HOST_ADAPTER_PORT: "8787"
+      OPENASSIST_DATA_DIR: /data
+      # THE ONLY CONTAINER THAT NAMES THESE. The vault, its key and its salt are on a
+      # volume mounted here and nowhere else; that is the whole claim the split makes.
+      OPENASSIST_VAULT_DIR: /secrets/vault
+      OPENASSIST_VAULT_KEY_FILE: /secrets/.vault-key
+      OPENASSIST_VAULT_SALT_FILE: /secrets/.vault-salt
+      # The custody trail follows the process that writes it, rather than sending this
+      # container into the guard's ledger to append a line about a key.
+      OPENASSIST_VAULT_AUDIT_DIR: /secrets
+      OPENASSIST_POLICY_DIR: /policy
+      # THE OWNER'S MODEL HOSTS, copied for the proxy (`hostd/proxylist.py`): written here, read by `smokescreen` alone.
+      OPENASSIST_PROXY_LIST_DIR: /proxylist
+      OPENASSIST_GATEWAY_URL: http://sentinel:8788
+      # EVERY CALLER USES THIS SOCKET, whose peer uid is checked against the hop table. The TCP
+      # listener binds loopback for the healthcheck below and is not reachable from any network.
+      OPENASSIST_HOP_DIR: /run/hops
+      OPENASSIST_NO_GATEWAY: "1"
+      OPENASSIST_NO_SCHEDULER: "1"
+    command: ["python", "-m", "core.cli", "hostd"]
+    volumes:
+      - state:/data:ro
+      - secrets:/secrets
+      - policy:/policy:ro
+      - proxylist:/proxylist
+      - hops:/run/hops
+    configs:
+      - {source: uid_table, target: /etc/openassist/uids.table}
+    healthcheck:
+      # `/healthz` — the one unauthenticated route this process has besides the OAuth
+      # callback: a healthcheck carries no bearer.
+      test: ["CMD", "python", "-c",
+             "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8787/healthz', timeout=4).status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    depends_on:
+      volume-init-room: {condition: service_completed_successfully}
+      volume-init-rails: {condition: service_completed_successfully}
+      sentinel: {condition: service_healthy}
+      smokescreen: {condition: service_healthy}
+    stop_grace_period: 15s
+    # ---- BOUNDS: see `web` for the measurement these come from -----------------------
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 128
+    # Its own uid, from deploy/uids.table; the gid is the shared `openassist` group.
+    user: "65543:65532"
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+
+  # ------------------------------------------------------------------ smokescreen ----
+  #
+  # STRIPE'S EGRESS PROXY, TWICE, ONE CALLER EACH. It allows by hostname and refuses private
+  # addresses. Stock smokescreen names a caller by TLS client certificate and takes one ACL per
+  # process, so the caller is the instance: each shares an internal network with its caller alone
+  # and carries that caller's host list as its `default` rule (`config/smokescreen/`). Both sit on
+  # `exit`, the only network here with a route off the machine apart from the console's `door`.
+  smokescreen:
+    build:
+      context: .
+      dockerfile: deploy/smokescreen.Dockerfile
+    image: openassist-smokescreen:local
+    networks: [egress-vault, exit]
+    # THE VAULT'S INSTANCE: provider and Google hosts (`hostd.acl.yaml`), and the private addresses it
+    # may reach: the model servers the owner runs on the host, each by EXACT address and port, never a
+    # range or a wildcard. 11434 is Ollama; 3001 is an OpenAI-compatible router; 8766 is a local
+    # bridge the operator runs (this product holds no login). Any other model host
+    # is the OWNER'S: saved on the Models page and approved on its card, the vault copies it to `proxylist`, and the
+    # launcher in front of smokescreen (`gateway/cmd/proxylist`) checks each row again, adds the name and, for a
+    # private address, that exact `address:port`, and starts smokescreen again when the list changes.
+    #
+    # THE HOST'S ADDRESS IS ONE VARIABLE, used twice below, and the two must agree: `extra_hosts` is what
+    # `host.docker.internal` resolves to inside this proxy (the vault sends the name through it), and `--allow-address`
+    # is the one private address the proxy then lets through. Docker Engine on Linux does not answer that name at
+    # all, so the default is `host-gateway` (the engine's own address for the host) and the allowed address defaults
+    # to Docker Desktop's 192.168.65.254. `install.sh` asks the engine what `host-gateway` really is (172.17.0.1 on
+    # Engine, 0.250.250.254 on OrbStack) and writes it to `.env` as OPENASSIST_MACHINE_HOST_IP, so both lines carry
+    # it. OPENASSIST_OLLAMA_PORT moves Ollama's line when it listens elsewhere.
+    extra_hosts:
+      - "host.docker.internal:${OPENASSIST_MACHINE_HOST_IP:-host-gateway}"
+    # The launcher writes the merged ACL to `/tmp` and passes `--egress-acl-file` itself; the rest is smokescreen's.
+    entrypoint: ["/usr/local/bin/proxylist", "-owner", "/proxylist/owner-hosts.json", "-acl", "/etc/smokescreen/acl.yaml", "--"]
+    command: ["--config-file", "/etc/smokescreen/smokescreen.yaml",
+              "--allow-address", "${OPENASSIST_MACHINE_HOST_IP:-192.168.65.254}:${OPENASSIST_OLLAMA_PORT:-11434}",
+              "--allow-address", "${OPENASSIST_MACHINE_HOST_IP:-192.168.65.254}:3001",
+              "--allow-address", "${OPENASSIST_MACHINE_HOST_IP:-192.168.65.254}:8766"]
+    configs:
+      - {source: smokescreen_conf, target: /etc/smokescreen/smokescreen.yaml}
+      - {source: smokescreen_hostd_acl, target: /etc/smokescreen/acl.yaml}
+    volumes:
+      - proxylist:/proxylist:ro
+    depends_on:
+      volume-init-rails: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    stop_grace_period: 5s
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    user: "65548:65532"
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+
+  smokescreen-edge:
+    build:
+      context: .
+      dockerfile: deploy/smokescreen.Dockerfile
+    image: openassist-smokescreen:local
+    networks: [egress, exit]
+    # THE EDGE'S INSTANCE: any public host (the edge's own policy picks which), no private address.
+    command: ["--config-file", "/etc/smokescreen/smokescreen.yaml",
+              "--egress-acl-file", "/etc/smokescreen/acl.yaml"]
+    configs:
+      - {source: smokescreen_conf, target: /etc/smokescreen/smokescreen.yaml}
+      - {source: smokescreen_edge_acl, target: /etc/smokescreen/acl.yaml}
+    healthcheck:
+      test: ["CMD", "/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    stop_grace_period: 5s
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    user: "65549:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+
+  # -------------------------------------------------------------------- channels ----
+  #
+  # THE CHAT PLATFORMS' CLIENTS (Discord), so what a platform sends is parsed here and not in the key holder. It holds no
+  # secret but the channel tokens hostd lends it (`hop channels vault`, routes opened to this uid alone), mounts nothing
+  # but the hop sockets, and reaches out only through its own smokescreen, whose list is the channel rows' hosts.
+  channels:
+    image: openassist:local
+    build:
+      context: .
+      dockerfile: deploy/openassist.Dockerfile
+      args: {VERSION: "${OPENASSIST_VERSION:-phase2-dev}"}
+    networks: [egress-channels]
+    # Its own uid, from deploy/uids.table; the gid is the shared `openassist` group.
+    user: "65553:65532"
+    # NO `env_file`, ON PURPOSE: it holds no bearer. Its callers are named by uid.
+    environment:
+      OPENASSIST_IN_CONTAINER: "1"
+      PYTHONUNBUFFERED: "1"
+      OPENASSIST_ROLE: channels
+      OPENASSIST_HOP_DIR: /run/hops
+      OPENASSIST_VAULT_URL: http://vault
+      OPENASSIST_EGRESS_PROXY: http://smokescreen-channels:4750
+      HTTPS_PROXY: http://smokescreen-channels:4750
+      HTTP_PROXY: http://smokescreen-channels:4750
+      NO_PROXY: localhost,127.0.0.1,::1,agent,bridge,channels,console,edge,rooms,runner,sentinel,vault
+    command: ["python", "-m", "core.cli", "channels"]
+    volumes:
+      - hops:/run/hops
+    configs:
+      - {source: uid_table, target: /etc/openassist/uids.table}
+    healthcheck:
+      # THROUGH ITS OWN SOCKET, as its own uid (`hop channels channels`): there is no port.
+      test: ["CMD", "python", "-c",
+             "import urllib.request,sys; from core.util import hops; hops.install(); sys.exit(0 if urllib.request.urlopen('http://channels/healthz', timeout=4).status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    depends_on:
+      volume-init-room: {condition: service_completed_successfully}
+      vault: {condition: service_healthy}
+      smokescreen-channels: {condition: service_healthy}
+    stop_grace_period: 15s
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+
+  smokescreen-channels:
+    build:
+      context: .
+      dockerfile: deploy/smokescreen.Dockerfile
+    image: openassist-smokescreen:local
+    networks: [egress-channels, exit]
+    # THE CHANNELS SERVICE'S INSTANCE: the chat platforms' hosts (`channels.acl.yaml`), no private address.
+    command: ["--config-file", "/etc/smokescreen/smokescreen.yaml",
+              "--egress-acl-file", "/etc/smokescreen/acl.yaml"]
+    configs:
+      - {source: smokescreen_conf, target: /etc/smokescreen/smokescreen.yaml}
+      - {source: smokescreen_channels_acl, target: /etc/smokescreen/acl.yaml}
+    healthcheck:
+      test: ["CMD", "/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    stop_grace_period: 5s
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    user: "65554:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+
+  # ----------------------------------------------------------------------- agent ----
+  agent:
+    image: openassist:local
+    build:
+      context: .
+      dockerfile: deploy/openassist.Dockerfile
+      args: {VERSION: "${OPENASSIST_VERSION:-phase2-dev}"}
+    # THE ROOM, AND ONLY THE ROOM. One network, and it is `internal`. There is no
+    # `trusted` here and that absence is the containment: the cell reaches the door, the guard
+    # and the credentials over their sockets (`deploy/uids.table`) and has no route to their
+    # ports.
+    networks: [room]
+    env_file: ["${OPENASSIST_HOME}/env/agent.env"]
+    environment:
+      OPENASSIST_IN_CONTAINER: "1"
+      OPENASSIST_ALLOW_REMOTE_UI: "1"
+      OPENASSIST_BIND_ADDR: 0.0.0.0
+      OPENASSIST_CELL_PORT: "8081"
+      # A CONTAINER WHOSE LOGS LAG IS A CONTAINER YOU CANNOT DEBUG. Python block-buffers
+      # stdout when it is not a terminal, so every print sat in the buffer and
+      # `docker compose logs` showed a running service saying nothing. Found by a wall
+      # that looked for the room's own per-run line and could not see it.
+      PYTHONUNBUFFERED: "1"
+      OPENASSIST_ROLE: agent
+      OPENASSIST_DATA_DIR: /data
+      # READ-ONLY here: the digest and the memory tools read the notes. A note is written, audited and indexed by the console; the room asks it (`POST /courier/memory`).
+      OPENASSIST_MEMORY_DIR: /memory
+      # NOT /audit, and NOT MOUNTED /memwrite either. The guard's ledger is where `holds`, `spent-approvals` and `held/`
+      # live, and a room that can write those refunds a spent tap or forges the card a
+      # decision was drawn from; the write trail a note leaves is the console's, because the console writes the note.
+      # The name stays so that a write that reached for it here fails on a path that is not there, and does not fall back
+      # to `memwrite_dir()`'s default, the audit directory under `/data`, which this container writes.
+      OPENASSIST_MEMWRITE_DIR: /memwrite
+      OPENASSIST_POLICY_DIR: /policy
+      # READ-ONLY here: `load_skill` and the skill block read the bundles the console installed; nothing the agent runs writes them (see `skills:` above).
+      OPENASSIST_SKILLS_DIR: /skills
+      OPENASSIST_GATEWAY_URL: http://sentinel:8788
+      OPENASSIST_HOST_ADAPTER_URL: http://vault:8787
+      OPENASSIST_WEB_URL: http://console:8080
+      # THE ROOMS BROKER, over its hop socket. The agent starts a plugin's room on the plugin's first call and stops it when the
+      # turn ends (`core/tools/mcp_session.py`); `bash` never goes there.
+      OPENASSIST_ROOMS_URL: http://rooms
+      # WHERE BASH ACTUALLY RUNS NOW: an allowed command is sent down this
+      # socket rather than forked in this process. With nothing listening at this path,
+      # `core.agent.toolbox._bash` answers `runner_unavailable` instead of falling back
+      # to a local shell — a container with no runner must never run one anyway.
+      OPENASSIST_RUNNER_SOCKET: /run/openassist/runner.sock
+      # THE HOPS ARE SOCKETS: calls to the sentinel, the vault and the console go down
+      # `/run/hops/<name>/<name>.sock`, and this agent's own socket there admits the console alone.
+      OPENASSIST_HOP_DIR: /run/hops
+      # The variable REPLACES the set, which is why `host.docker.internal` is absent — the
+      # room cannot resolve it, and every model call goes through `credentials` anyway.
+      OPENASSIST_ON_MACHINE_HOSTS: localhost,127.0.0.1,::1,[::1]
+      OPENASSIST_NO_GATEWAY: "1"
+      # NO CLOCK HERE ANY MORE. It moved to `web`: scheduled work reaches hostd and the
+      # gateway under a capability exactly as a turn does, and this container holds no
+      # standing bearer left to run one under.
+    command: ["python", "-m", "core.cli", "cell", "--host", "0.0.0.0"]
+    volumes:
+      - state:/data
+      - memory:/memory:ro
+      - policy:/policy:ro
+      - skills:/skills:ro
+      # THE SOCKET DIRECTORY, SHARED WITH THE RUNNER. Not `/workspace` any more — that
+      # tmpfs moved to the container that now runs the command.
+      - runner:/run/openassist
+      - hops:/run/hops
+    configs:
+      - {source: uid_table, target: /etc/openassist/uids.table}
+    healthcheck:
+      # THROUGH ITS OWN SOCKET, as the agent's own uid (`hop agent agent`): there is no port.
+      test: ["CMD", "python", "-c",
+             "import urllib.request,sys; from core.util import hops; hops.install(); sys.exit(0 if urllib.request.urlopen('http://agent:8081/healthz', timeout=4).status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    depends_on:
+      volume-init-room: {condition: service_completed_successfully}
+      volume-init-rails: {condition: service_completed_successfully}
+      # WAITS ON CONSOLE, because console owns the migration (R7). An agent that started first would
+      # open an unmigrated database and write to it.
+      console: {condition: service_healthy}
+      sentinel: {condition: service_healthy}
+      vault: {condition: service_healthy}
+      # AND ON THE RUNNER: a turn whose first tool call is `bash` must find the socket
+      # already listening, not racing it.
+      runner: {condition: service_healthy}
+    # THE DRAIN'S TIME: on SIGTERM the agent refuses new turns as `restarting`, waits up to 60 s for what runs, stops the rest at a
+    # step boundary and closes (`core/cell/app.py`, `runbus.drain`); this is that sum with room to spare (`tests/agent/test_drain.py`).
+    stop_grace_period: 75s
+    # ---- BOUNDS: see `web` for the measurement these come from. THIS IS THE UNTRUSTED
+    # HALF, so it is the one the limits exist for: a loop that allocates or forks without
+    # bound runs HERE. They are still not a sandbox — 7.3 is the bound available before
+    # phase 4 gives the agent seccomp or Landlock with the shell it exists to box.
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 256
+    # Its own uid, from deploy/uids.table; the gid is the shared `openassist` group.
+    user: "65544:65532"
+    read_only: true
+    # `/workspace` MOVED TO THE RUNNER. `bash` is no longer a local fork out of this
+    # process, so this container has nothing under that name any more.
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+
+  # ---------------------------------------------------------------------- runner ----
+  #
+  # THE HANDS: WHERE BASH ACTUALLY RUNS. The agent asks the gateway before a
+  # command runs, same as any other tool; what changes here is WHERE an allowed command
+  # executes. It used to fork straight out of the agent's own process, holding the agent's
+  # own three bearers and a read-write `/data` and `/memory` a hijacked shell could reach
+  # without asking anyone again. This container holds none of that: no bearer, no mount but
+  # a socket directory and two tmpfs, and no network at all — not even the agent's own
+  # internal one.
+  runner:
+    image: openassist:local
+    build:
+      context: .
+      dockerfile: deploy/openassist.Dockerfile
+      args: {VERSION: "${OPENASSIST_VERSION:-phase2-dev}"}
+    # NO NETWORK, PERIOD — not `internal: true` on a network that still routes between
+    # containers. `network_mode: none` is the one setting with no interface but `lo`, so
+    # there is no name to resolve here and no address to open outward even by IP. A
+    # command that needs to reach a model, a connector or the gateway was never going to
+    # run here; that is the agent's own tool call, and it still asks the gateway first.
+    network_mode: none
+    # ITS OWN UID IN THE SHARED GID (`deploy/uids.table`): the socket directory below is owned
+    # by a uid the agent does not have, without inventing a group nothing else needs.
+    user: "65533:65532"
+    # NO `env_file`, ON PURPOSE. `deploy/mint-secrets.sh` writes four files and a comment
+    # beside the agent's own says why a fifth does not exist: there is no bearer this
+    # container could spend if it held one, so none is minted for it.
+    environment:
+      OPENASSIST_IN_CONTAINER: "1"
+      PYTHONUNBUFFERED: "1"
+      OPENASSIST_ROLE: runner
+      OPENASSIST_RUNNER_SOCKET: /run/openassist/runner.sock
+      # L2: A PUBLIC KEY, NOT A BEARER — the one thing this container is handed that
+      # is not a credential. The sentinel signs an exec ticket with the matching private
+      # half (gateway.env's OPENASSIST_EXEC_SIGNING_KEY, never here); this process verifies
+      # with the public half alone, which discloses nothing an attacker could spend. Read
+      # from the repo-root `.env` `deploy/mint-secrets.sh` writes, the same interpolation
+      # seam `${OPENASSIST_HOME}` already uses.
+      OPENASSIST_EXEC_PUBLIC_KEY: ${OPENASSIST_EXEC_PUBLIC_KEY}
+    command: ["python", "-m", "core.cli", "runner"]
+    depends_on:
+      volume-init-room: {condition: service_completed_successfully}
+      volume-init-rails: {condition: service_completed_successfully}
+    volumes:
+      - runner:/run/openassist
+    # THE TABLE, because the runner admits only the uids it lists for the runner (`hop agent
+    # runner`); a runner that cannot read it does not start.
+    configs:
+      - {source: uid_table, target: /etc/openassist/uids.table}
+    # BOTH MOVED HERE FROM THE AGENT, which loses the first and never had the second
+    # reason to want one: `/workspace` is where a command's own write lands now, and `/tmp`
+    # is this container's scratch, same as every other service's. `/workspace` holds a repo
+    # `fetch_source` brought and its unpacked tree: NousResearch/hermes-agent is a 96 MB tarball
+    # that unpacks to 266 MB, so the folder is sized for a repo like it and the ceiling below
+    # leaves room beside it (a tmpfs is charged to this container's memory as it fills).
+    tmpfs: ["/tmp", "/workspace:size=1g,uid=65533,gid=65532,mode=0770"]
+    healthcheck:
+      # THE SOCKET ITSELF, not a route: this process answers no HTTP, so the one thing a
+      # healthcheck can ask it is whether the listener is up.
+      test: ["CMD", "python", "-c",
+             "import socket,sys; s=socket.socket(socket.AF_UNIX); s.settimeout(3); s.connect('/run/openassist/runner.sock'); sys.exit(0)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    stop_grace_period: 15s
+    # ---- BOUNDS, copied from the agent's own: see `cell` for the measurement these come
+    # from. Still the untrusted half's ceiling, now split across two containers rather
+    # than narrowed — a loop that allocates or forks without bound can still only land
+    # here if it got a shell, which is the one door this split closes off from everything
+    # else the old single container held.
+    mem_limit: 2g
+    cpus: 2.0
+    pids_limit: 256
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+
+  # ----------------------------------------------------------------------- rooms ----
+  #
+  # THE ROOMS BROKER, AND THE ONLY SERVICE THAT HOLDS THE DOCKER SOCKET. A socket that starts containers is root on
+  # the host, so one process has it and nothing else in this file mounts it (`tests/deploy/test_rooms_service.py`).
+  # What that process will start is its own policy (`core/rooms/domain/policy.py`): the image its plugin store names, the
+  # folders the owner chose for that plugin (`core/rooms/domain/mounts.py`), no host network, no privilege, no capability.
+  # The agent asks over a unix socket the hop table names (`hop agent rooms`); the broker has no port and, like the
+  # runner, no network at all: it speaks to the engine over the socket and to the agent over the `hops` volume.
+  #
+  # THE SOCKET'S GROUP. The engine's socket is group-owned by `root` on Docker Desktop and by `docker` in the
+  # machine, and a container user in neither cannot open it. `OPENASSIST_DOCKER_GID` names that group for the
+  # deployment; the default is Docker Desktop's. A group that does not match leaves the broker up and the engine
+  # unreachable, which `/healthz` says (`engine: false`) and the journey asserts.
+  rooms:
+    image: openassist:local
+    build:
+      context: .
+      dockerfile: deploy/openassist.Dockerfile
+      args: {VERSION: "${OPENASSIST_VERSION:-phase2-dev}"}
+    network_mode: none
+    # Its own uid, from deploy/uids.table; the gid is the shared `openassist` group.
+    user: "65550:65532"
+    group_add: ["${OPENASSIST_DOCKER_GID:-0}"]
+    # NO `env_file`, ON PURPOSE: the broker holds no bearer. Its callers are named by uid.
+    environment:
+      OPENASSIST_IN_CONTAINER: "1"
+      PYTHONUNBUFFERED: "1"
+      OPENASSIST_ROLE: rooms
+      OPENASSIST_HOP_DIR: /run/hops
+      OPENASSIST_DATA_DIR: /data
+      OPENASSIST_DOCKER_SOCKET: /var/run/docker.sock
+      # THE VAULT, over its socket (`hop rooms vault`): the one route that hands a room the secrets its spec names.
+      OPENASSIST_VAULT_URL: http://vault
+      # THE BRIDGE, over its socket (`hop rooms bridge`): the process that speaks MCP to a room's server.
+      OPENASSIST_MCP_URL: http://bridge
+      # THE PLUGIN STORE (`/policy/plugins/<name>/`), MOUNTED READ-ONLY AND READ AT EVERY START: the broker refuses a start whose plugin
+      # is not in it at the digest the start names, and holds the room's tools to the pin of the spec it finds there.
+      OPENASSIST_POLICY_DIR: /policy
+      # THE SENTINEL'S PUBLIC KEY (not a credential), which a call's ticket is verified with; the same value as the runner's.
+      OPENASSIST_EXEC_PUBLIC_KEY: ${OPENASSIST_EXEC_PUBLIC_KEY}
+    command: ["python", "-m", "core.cli", "rooms"]
+    volumes:
+      - hops:/run/hops
+      - policy:/policy:ro
+      - roomslog:/data/rooms
+      - /var/run/docker.sock:/var/run/docker.sock
+    configs:
+      - {source: uid_table, target: /etc/openassist/uids.table}
+    healthcheck:
+      # THROUGH ITS OWN SOCKET, as the broker's own uid (`hop rooms rooms`): there is no port. The listener, not the
+      # engine; the engine is `/healthz`'s `engine` field.
+      test: ["CMD", "python", "-c",
+             "import urllib.request,sys; from core.util import hops; hops.install(); sys.exit(0 if urllib.request.urlopen('http://rooms/healthz', timeout=4).status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    depends_on:
+      volume-init-room: {condition: service_completed_successfully}
+      # THE BROKER OPENS A SESSION ON THE BRIDGE AT EVERY START and calls through it, so it waits for the bridge's health.
+      bridge: {condition: service_healthy}
+      volume-init-rails: {condition: service_completed_successfully}
+    stop_grace_period: 15s
+    # ---- BOUNDS: see `web` for the measurement these come from -----------------------
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+
+  # ---------------------------------------------------------------------- bridge ----
+  #
+  # THE PROCESS THAT SPEAKS MCP TO A ROOM'S SERVER, so that the bytes a community server sends are parsed here and not in the
+  # broker that holds the Docker socket. The broker opens the room's stdio (`attach_socket`) and hands the bridge that stream as
+  # a descriptor over the bridge's hop socket (`socket.send_fds`): a hijacked stream can make no API call, so the bridge gains
+  # no authority over the engine, and it needs no socket of its own, no network and no port. The parent forks one child per
+  # room; each enforces its deadline and its byte cap before it parses (`core/rooms/bridge`). Its callers are the broker (and itself,
+  # for the healthcheck), by uid (`hop rooms bridge`).
+  bridge:
+    image: openassist:local
+    build:
+      context: .
+      dockerfile: deploy/openassist.Dockerfile
+      args: {VERSION: "${OPENASSIST_VERSION:-phase2-dev}"}
+    network_mode: none
+    # Its own uid, from deploy/uids.table; the gid is the shared `openassist` group.
+    user: "65552:65532"
+    # NO `env_file`, ON PURPOSE: the bridge holds no bearer and no secret. A room's secrets go to the room, not through here.
+    environment:
+      OPENASSIST_IN_CONTAINER: "1"
+      PYTHONUNBUFFERED: "1"
+      OPENASSIST_ROLE: bridge
+      OPENASSIST_HOP_DIR: /run/hops
+    command: ["python", "-m", "core.cli", "bridge"]
+    volumes:
+      - hops:/run/hops
+    configs:
+      - {source: uid_table, target: /etc/openassist/uids.table}
+    healthcheck:
+      # THROUGH ITS OWN SOCKET, as its own uid (`hop bridge bridge`): a ping, which forks a child that answers and exits.
+      test: ["CMD", "python", "-c", "from core.rooms.bridge.adapters.client import Bridge; Bridge().ping()"]
+      interval: 10s
+      retries: 6
+      start_period: 15s
+    depends_on:
+      volume-init-room: {condition: service_completed_successfully}
+    # ---- BOUNDS: the parent, and `MAX_ROOMS` children that may each map `CHILD_MEMORY_BYTES` more than they were forked with, fit
+    # `mem_limit` by the sum in `core/rooms/bridge/domain/protocol.py` (held by `tests/deploy/test_bridge_service.py`); a room past its
+    # own ceiling ends alone and the cgroup's OOM killer never has to choose ----
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 128
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+
+  # ------------------------------------------------------------------ volume-init ----
+  # Applies deploy/uids.table to the named volumes before any service starts: owner, group,
+  # mode, recursively (`deploy/volume-init.py`, which walks by file descriptor and never
+  # follows a symlink). It is also the migration for a stack whose volumes were written when
+  # every service was 65532. Idempotent, so every `up` runs it and the second run changes
+  # nothing. Root, because only root can hand a file to another uid, and nothing else: no
+  # network, a read-only root filesystem, the table and script as read-only configs, and
+  # the image that already has Python (`openassist:local`).
+  #
+  # SPLIT BY TRUST. The agent and the runner write state and runner, and what is in state, memory and
+  # memwrite was written by the agent before memory and memwrite became the console's; so the
+  # initializer that walks those mounts nothing else, and a planted link cannot resolve into the
+  # ledger, the keys or the rails, which the second one holds. The table lists which volumes each applies.
+  #
+  # CAPABILITIES: CHOWN hands files over; FOWNER and FSETID let fchmod set modes and setgid
+  # on files this process does not own; DAC_READ_SEARCH opens directories and files a
+  # previous owner left 0700/0600 (the old 65532 tree). Nothing else.
+  volume-init-room:
+    image: openassist:local
+    build:
+      context: .
+      dockerfile: deploy/openassist.Dockerfile
+      args: {VERSION: "${OPENASSIST_VERSION:-phase2-dev}"}
+    user: "0:0"
+    network_mode: none
+    entrypoint: ["python", "/etc/openassist/volume-init.py", "/etc/openassist/uids.table"]
+    command: ["state=/v/state", "memory=/v/memory", "memwrite=/v/memwrite", "runner=/v/runner", "hops=/v/hops", "roomslog=/v/roomslog"]
+    configs:
+      - {source: uid_table, target: /etc/openassist/uids.table}
+      - {source: volume_init, target: /etc/openassist/volume-init.py}
+    volumes:
+      - state:/v/state
+      - memory:/v/memory
+      - memwrite:/v/memwrite
+      - runner:/v/runner
+      - hops:/v/hops
+      - roomslog:/v/roomslog
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, FOWNER, FSETID, DAC_READ_SEARCH]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 32
+    restart: "no"
+    logging: *logging
+
+  volume-init-rails:
+    image: openassist:local
+    build:
+      context: .
+      dockerfile: deploy/openassist.Dockerfile
+      args: {VERSION: "${OPENASSIST_VERSION:-phase2-dev}"}
+    user: "0:0"
+    network_mode: none
+    entrypoint: ["python", "/etc/openassist/volume-init.py", "/etc/openassist/uids.table"]
+    command: ["audit=/v/audit", "policy=/v/policy", "anchor=/v/anchor", "fileindex=/v/fileindex", "skills=/v/skills", "documents=/v/documents", "secrets=/v/secrets", "proxylist=/v/proxylist"]
+    configs:
+      - {source: uid_table, target: /etc/openassist/uids.table}
+      - {source: volume_init, target: /etc/openassist/volume-init.py}
+    volumes:
+      - audit:/v/audit
+      - policy:/v/policy
+      - anchor:/v/anchor
+      - fileindex:/v/fileindex
+      - skills:/v/skills
+      - documents:/v/documents
+      - secrets:/v/secrets
+      - proxylist:/v/proxylist
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, FOWNER, FSETID, DAC_READ_SEARCH]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 32
+    restart: "no"
+    logging: *logging

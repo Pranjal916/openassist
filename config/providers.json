@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "providers": [
+    {
+      "slug": "ollama-local",
+      "name": "Ollama on this machine",
+      "group": "local",
+      "kind": "api",
+      "wire": "openai-compat",
+      "base_url": "http://host.docker.internal:11434/v1",
+      "on_machine": true,
+      "needs_key": false,
+      "env_key": null,
+      "think_control": {
+        "off": [
+          {"model": ".*", "send": {"reasoning_effort": "none"}}
+        ],
+        "levels": [
+          {"model": ".*", "send": {"low": {"reasoning_effort": "low"}, "medium": {"reasoning_effort": "medium"}, "high": {"reasoning_effort": "high"}}}
+        ]
+      },
+      "images": "llava|vision|vl\\b|gemma3(?!n|:1b|:270m)|llama4|minicpm-v|moondream|mistral-small3\\.[12]",
+      "why": "The first target on purpose: a KEYED WIRE against an endpoint that cannot leave the box, so the whole admission and chat path can be driven end to end at zero cloud spend before a single metered call exists. Ollama serves an OpenAI-compatible surface at /v1 alongside its native API."
+    },
+    {
+      "slug": "anthropic",
+      "name": "Anthropic — your own API key",
+      "group": "cloud",
+      "kind": "api",
+      "wire": "anthropic-messages",
+      "base_url": "https://api.anthropic.com",
+      "on_machine": false,
+      "needs_key": true,
+      "env_key": "ANTHROPIC_API_KEY",
+      "think_control": {
+        "off": [
+          {"model": "claude-(?:fable|mythos)-|claude-opus-5", "send": {"output_config": {"effort": "low"}}},
+          {"model": "claude-sonnet-5-5", "send": {"thinking": {"type": "between_tools"}}},
+          {"model": ".*", "send": {"thinking": {"type": "disabled"}}}
+        ],
+        "levels": [
+          {"model": "claude-(?:fable|mythos)-|claude-opus-(?:5|4-[5-8])|claude-sonnet-(?:5|4-6)|claude-haiku-5", "send": {"low": {"output_config": {"effort": "low"}}, "medium": {"output_config": {"effort": "medium"}}, "high": {"output_config": {"effort": "high"}}}},
+          {"model": ".*", "send": null}
+        ]
+      },
+      "images": "claude-",
+      "why": "A user running Claude does so with THEIR own API key, as a first-class catalog provider: an owned HTTP client on the Messages wire. The key is the only way in: this product routes and stores no Claude.ai Free, Pro or Max credential. A bridge the owner runs over one is a `custom` endpoint (docs/decisions.md, decision 12)."
+    },
+    {
+      "slug": "openai",
+      "name": "OpenAI — your own API key",
+      "group": "cloud",
+      "kind": "api",
+      "wire": "openai-compat",
+      "base_url": "https://api.openai.com/v1",
+      "on_machine": false,
+      "needs_key": true,
+      "env_key": "OPENAI_API_KEY",
+      "prompt_cache_key": true,
+      "think_control": {
+        "off": [
+          {"model": "^(gpt-4|gpt-3\\.5|chatgpt-)", "send": null},
+          {"model": ".*", "send": {"reasoning_effort": "none"}}
+        ],
+        "levels": [
+          {"model": "^(gpt-4|gpt-3\\.5|chatgpt-)", "send": null},
+          {"model": ".*", "send": {"low": {"reasoning_effort": "low"}, "medium": {"reasoning_effort": "medium"}, "high": {"reasoning_effort": "high"}}}
+        ]
+      },
+      "images": "gpt-4o|gpt-4\\.[15]|gpt-5|\\bo[13](?!-mini|-preview)(?:-|$)|\\bo4(?:-|$)",
+      "why": "The other half of the two wires. Everything that speaks this wire — most hosted providers, most self-hosted servers — reaches the same client code, which is why there are two wires and not N adapters."
+    },
+    {
+      "slug": "custom",
+      "name": "Custom OpenAI-compatible endpoint",
+      "group": "custom",
+      "kind": "api",
+      "wire": "openai-compat",
+      "base_url": null,
+      "on_machine": false,
+      "needs_key": true,
+      "env_key": null,
+      "think_control": {
+        "off": [
+          {"model": ".*", "send": {"reasoning_effort": "none"}}
+        ],
+        "levels": [
+          {"model": ".*", "send": {"low": {"reasoning_effort": "low"}, "medium": {"reasoning_effort": "medium"}, "high": {"reasoning_effort": "high"}}}
+        ]
+      },
+      "why": "The long tail as one row: LM Studio, a self-hosted box, a company gateway, an aggregator if a user insists. `base_url` is null because it comes from the user's enrolment rather than this file, and `on_machine` is false because this catalog cannot know where their URL points — the admission gate resolves that from the URL itself, not from this claim."
+    },
+    {
+      "slug": "freellmapi",
+      "name": "FreeLLMAPI (free models, one endpoint)",
+      "group": "custom",
+      "kind": "api",
+      "wire": "openai-compat",
+      "base_url": null,
+      "suggest_base_url": "http://host.docker.internal:3001/v1",
+      "suggest_chain_head": "auto",
+      "on_machine": false,
+      "forwards": true,
+      "needs_key": true,
+      "env_key": null,
+      "think_control": {
+        "off": [
+          {"model": ".*", "send": {"reasoning_effort": "none"}}
+        ],
+        "levels": [
+          {"model": ".*", "send": {"low": {"reasoning_effort": "low"}, "medium": {"reasoning_effort": "medium"}, "high": {"reasoning_effort": "high"}}}
+        ]
+      },
+      "why": "A `custom` preset for FreeLLMAPI, a router the owner runs that fronts many providers' free tiers behind one OpenAI-compatible /v1, declared free. `base_url` is null and `on_machine` is false on purpose: the owner supplies the URL at enrolment and approves the host on a card, because a shipped host.docker.internal row would count as this machine wherever OPENASSIST_ON_MACHINE_HOSTS is unset (`tests/security/test_admission.py`)."
+    },
+    {
+      "slug": "bridge",
+      "name": "Subscription bridge (an endpoint you run)",
+      "group": "custom",
+      "kind": "api",
+      "wire": "openai-compat",
+      "base_url": null,
+      "on_machine": false,
+      "forwards": true,
+      "needs_key": true,
+      "env_key": null,
+      "think_control": {
+        "off": [
+          {"model": ".*", "send": {"reasoning_effort": "none"}}
+        ],
+        "levels": [
+          {"model": ".*", "send": {"low": {"reasoning_effort": "low"}, "medium": {"reasoning_effort": "medium"}, "high": {"reasoning_effort": "high"}}}
+        ]
+      },
+      "images": "claude-",
+      "why": "A `custom` preset for an OpenAI-compatible bridge the owner runs over their own Claude or ChatGPT subscription (docs/decisions.md, decision 12). The subscription credential stays in the bridge, which this product neither ships nor sees; here it is an endpoint with a URL, a key and a free declaration like FreeLLMAPI. Its prompts go to the provider, so `base_url` is null and `on_machine` is false: the owner supplies the URL at enrolment and approves the host on a card, and the vault's egress list must name the bridge's address and port (a port outside it is refused with a 407). Terms note: the provider's terms limit routing a consumer subscription through third-party apps, so this is the owner's risk and is never a default. Only the Claude models a bridge relays are sent images: one that drops an image is not trusted with it."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+From: Petra Novak <petra@acme-example.test>
+To: owner@example.com
+Subject: Invitation: Q4 planning @ Thu Oct 29, 2026 10am - 10:30am (PDT)
+Date: Fri, 24 Oct 2026 11:00:00 -0700
+
+You have been invited to the following event.
+
+Q4 planning
+When: Thursday, October 29, 2026, 10:00am - 10:30am Pacific Time
+Where: Conference room 4B, 1200 Market Street, San Francisco, CA 94107
+Joining: https://meet.acme-example.test/j/123456789
+Meeting ID: 123 456 789
+Dial in: +1 415-555-0100
+
+Reply yes, no or maybe to confirm your attendance.

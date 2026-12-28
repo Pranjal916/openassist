@@ -1,0 +1,79 @@
+{
+  "name": "obsidian",
+  "tier": "low",
+  "version": "0.18.3",
+  "blurb": "Read your Obsidian vault: notes, tags, links and recent changes, from the one folder you pick. Reads only.",
+  "block": {
+    "version": 1,
+    "servers": {
+      "obsidian": {
+        "image": {
+          "kind": "npm",
+          "ref": "@bitbonsai/mcpvault@0.18.3"
+        },
+        "capabilities": {
+          "memory": "none",
+          "files": [
+            {
+              "path": "/vault",
+              "mode": "ro"
+            }
+          ]
+        },
+        "tools": {
+          "read_note": {
+            "direction": "read"
+          },
+          "list_directory": {
+            "direction": "read"
+          },
+          "search_notes": {
+            "direction": "read"
+          },
+          "read_multiple_notes": {
+            "direction": "read"
+          },
+          "get_notes_info": {
+            "direction": "read"
+          },
+          "get_frontmatter": {
+            "direction": "read"
+          },
+          "get_vault_stats": {
+            "direction": "read"
+          },
+          "list_all_tags": {
+            "direction": "read"
+          },
+          "wiki_link": {
+            "direction": "read"
+          },
+          "get_note_outline": {
+            "direction": "read"
+          },
+          "read_note_lines": {
+            "direction": "read"
+          }
+        }
+      }
+    }
+  },
+  "launch": {
+    "mcpServers": {
+      "obsidian": {
+        "type": "stdio",
+        "command": "node",
+        "args": [
+          "/mcp/node_modules/@bitbonsai/mcpvault/dist/server.js",
+          "--read-only",
+          "/vault"
+        ],
+        "env": {}
+      }
+    }
+  },
+  "upstream": {
+    "repository": "bitbonsai/mcpvault",
+    "last_release": "2026-10-31"
+  }
+}

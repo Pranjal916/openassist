@@ -1,0 +1,51 @@
+{
+  "chat_run": {
+    "conversation": {
+      "id": "s-chat",
+      "title": "Triage"
+    },
+    "job": null,
+    "model": null,
+    "output": "All six jobs are fine.",
+    "parked": {
+      "line": "",
+      "open": 0,
+      "total": 0
+    },
+    "raw_prompt": "Check the nightly backups",
+    "refused": {
+      "bounds": 0,
+      "count": 0,
+      "items": [],
+      "other": 0,
+      "private": 0,
+      "since_ms": 4611686018427387904
+    },
+    "status": "ok",
+    "task": "the question",
+    "trace_id": "t-chat"
+  },
+  "task_run": {
+    "conversation": null,
+    "job": "briefing",
+    "model": null,
+    "output": "Pruned 3 of 41 snapshots. Nothing else was touched.",
+    "parked": {
+      "line": "",
+      "open": 0,
+      "total": 0
+    },
+    "raw_prompt": "Prune the old snapshots",
+    "refused": {
+      "bounds": 0,
+      "count": 0,
+      "items": [],
+      "other": 0,
+      "private": 0,
+      "since_ms": 4611686018427387904
+    },
+    "status": "ok",
+    "task": "the question",
+    "trace_id": "t-task"
+  }
+}

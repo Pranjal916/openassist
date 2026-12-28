@@ -1,0 +1,102 @@
+# Lines the strict reader reads to the end: every program is on the table and every word and option is read. One line per case; # starts a comment.
+# Whether a line also pauses for another reason (rm is irreversible, a redirect lands in a brain) is the pattern and write rails' question, not this file's.
+echo hello
+ls -la
+ls -?
+ls -*
+grep -\* x
+cat file | head -n 20 | wc -l
+echo $((n+1))
+i=0; while [ $i -lt 3 ]; do i=$((i+1)); done
+n=$(wc -l <f); echo $((n+1))
+n=$(cat f | wc -l); echo $((n*2))
+n=$(date +%s); echo $((n-5))
+for i in 1 2 3; do echo $((i*2)); done
+(( x = 3 )); echo $x
+cd "$dir"
+cat $f
+grep -rn "$pat" src
+ls *.ts
+mkdir -p "$HOME/x"
+cp "$a" "$b"
+git status
+git log --oneline -5
+git checkout "$b"
+git log "$a..$b"
+git diff "$base" -- src
+git commit -m "$msg"
+git -C "$d" status
+git -c user.name="$n" commit -m x
+git add . && git commit -m "x"
+b=main; git pull origin "$b"
+cd ~/work/tree && b=main && git pull origin "$b"
+git pull origin "refs/heads/$b"
+git pull origin -- "$b"
+git clone "https://github.com/$o/$r.git" "./$r"
+git clone -- "$url" "$dir"
+git clone --depth 1 https://example.test/x.git d
+git fetch origin && git rebase origin/main
+git push origin "refs/heads/$b"
+git grep -n -e "$pat" -- src
+find "./$d" -type f
+find . -name '*.py' | xargs wc -l
+find . -type f -name "$pat" -exec wc -l {} +
+find src -type f | sort | head
+sed -n 1,20p -- "$f"
+sed -n 1,20p file.txt
+sed -e 's/a/b/' -e 's/c/d/' file
+sed -i '' 's/a/b/' file
+sed 's/a[0-9]/x/' file
+for n in 3 5 7; do sed -n "${n}p" file; done
+awk '{print $1}' f
+awk -F: '{ if ($1 > 3 || $2 == "x") print $3 }' f
+awk '/start/,/end/' f
+rg -e "$pat" src
+rg -n "foo" src
+rg --glob '*.go' -n foo
+sort -u f | uniq -c
+tar -czf a.tgz dir
+tar xzf a.tgz -C /tmp
+bash -lc 'ls -la'
+bash -c 'ls -la'
+timeout 30 ls
+nice -n 5 ls
+env FOO=bar ls
+time ls
+nohup ls
+xargs -n1 ls
+find . -print0 | xargs -0 grep -l foo
+chroot / ls
+eval 'ls -la'
+eval ls -la
+watch -n 5 ls
+trap - EXIT
+sh -c 'echo hi; echo there'
+bash -c 'cd /tmp && ls'
+bash --version
+python3 --version
+x=$(ls); echo "$x"
+echo "$(ls)" | wc -l
+if [ -f x ]; then echo y; fi
+[ "$a" = "b" ] && echo ok
+[[ $a == b* ]] && echo ok
+[[ $n -gt 3 ]]
+test -f x && cat x
+f() { echo hi; }; f
+declare -a arr=(1 2 3); echo "${arr[@]}"
+export FOO=bar; ls
+read -r line < f; echo "$line"
+printf '%s\n' a b
+echo a > out.txt
+ls | while read -r f; do echo "$f"; done
+case "$x" in a) ls;; *) echo no;; esac
+{ ls; echo x; } | head
+(cd /tmp && ls)
+jq -r '.a' f.json
+date +%s
+sleep 2
+command -v git
+wget -qO- https://example.test/x
+wget -q -O out.html https://example.test/x
+wget -r -np -P /tmp/x https://example.test/a/
+curl -sS https://example.test/x

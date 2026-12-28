@@ -1,0 +1,153 @@
+{
+  "why": "Read by tests/test_input_fingerprint_lockstep.py and gateway/internal/digest/lockstep_test.go. An amended approval's fingerprint is minted in Python and spent in Go; these cases pin the canonical-JSON parity that makes that safe, and the `ns`/`cwd` fields that bind an approval to the place it was shown. Add a case when either encoder grows a rule.",
+  "cases": [
+    {
+      "name": "bash command",
+      "tool": "Bash",
+      "input": {
+        "command": "echo hi"
+      },
+      "want": "4579c3de70b63176faebb8f1f6dee071c326988c847274aa2c1a091e5610ad88",
+      "ns": "work",
+      "cwd": "/data/scratch/run-1"
+    },
+    {
+      "name": "nested sorted keys",
+      "tool": "Write",
+      "input": {
+        "z": {
+          "b": 1,
+          "a": [
+            2,
+            3
+          ]
+        },
+        "a": "x"
+      },
+      "want": "b1cc69853220f331d1adb4e079b7588c486da20d982ee55162066804c3e66260",
+      "ns": "work",
+      "cwd": "/data/scratch/run-1"
+    },
+    {
+      "name": "html escapes",
+      "tool": "Bash",
+      "input": {
+        "command": "a < b && c > d"
+      },
+      "want": "9c602c841cb26fa83f6b164f742aa777ff839127a70bf9ec1cda32e6fba9c918",
+      "ns": "work",
+      "cwd": "/data/scratch/run-1"
+    },
+    {
+      "name": "control chars",
+      "tool": "Write",
+      "input": {
+        "content": "line1\nline2\ttab\r"
+      },
+      "want": "d9167ff0ff8111251f77b9bbaa4b35e706c623341cb4bbd297219e41e311a624",
+      "ns": "work",
+      "cwd": "/data/scratch/run-1"
+    },
+    {
+      "name": "non-ascii raw",
+      "tool": "Write",
+      "input": {
+        "content": "héllo wörld — π"
+      },
+      "want": "56b8b7f5e9fc8073b3676563e99097c0bf686b1665ebba2cc1415704c137b603",
+      "ns": "work",
+      "cwd": "/data/scratch/run-1"
+    },
+    {
+      "name": "integral float is int",
+      "tool": "Fetch",
+      "input": {
+        "timeout": 2.0,
+        "retries": 3
+      },
+      "want": "038974adb5c52139de2c721ba099dd13883fa12258085770d7566a3e013bdaf3",
+      "ns": "work",
+      "cwd": "/data/scratch/run-1"
+    },
+    {
+      "name": "plain decimal float",
+      "tool": "Fetch",
+      "input": {
+        "backoff": 2.5,
+        "jitter": 0.1
+      },
+      "want": "0d301ea53827e0d06d7b788c6be1b921cf8085d63a328d40661a351fbf66200a",
+      "ns": "work",
+      "cwd": "/data/scratch/run-1"
+    },
+    {
+      "name": "positive zero float is int zero",
+      "tool": "Fetch",
+      "input": {
+        "delay": 0.0,
+        "retries": 0
+      },
+      "want": "597c1a3d94fe884176949c349527e7b5c7c859c7eb3e1511eb7adbca3fe4237b",
+      "ns": "work",
+      "cwd": "/data/scratch/run-1"
+    },
+    {
+      "name": "bools and null",
+      "tool": "Edit",
+      "input": {
+        "replace_all": true,
+        "hint": null,
+        "off": false
+      },
+      "want": "7d63d61af31310bc17ef9dfcbfa52b75a7bd3f907cc97c01fb6d6b152b62d525",
+      "ns": "work",
+      "cwd": "/data/scratch/run-1"
+    },
+    {
+      "name": "quote and backslash",
+      "tool": "Bash",
+      "input": {
+        "command": "say \"hi\\\\there\""
+      },
+      "want": "18b40817c4103cb611be9be903172b939407c0a96d6e0924880bd87fec9f3656",
+      "ns": "work",
+      "cwd": "/data/scratch/run-1"
+    },
+    {
+      "name": "the same arguments in another directory",
+      "tool": "Bash",
+      "input": {
+        "command": "echo hi"
+      },
+      "ns": "work",
+      "cwd": "/data/brains/work",
+      "want": "6502244a6e9fac68e3f276711d0a4d7611c5df195a8ead622d5c71f4ecf7a3bf"
+    },
+    {
+      "name": "the same arguments in another brain",
+      "tool": "Bash",
+      "input": {
+        "command": "echo hi"
+      },
+      "ns": "personal",
+      "cwd": "/data/scratch/run-1",
+      "want": "ec1e0b0a7bb1b749859d02484169279dde192ff418bb53d33fe4fcd362730371"
+    },
+    {
+      "name": "nested entries, counts, a bool and escaped characters",
+      "tool": "memory_write",
+      "input": {"sha256": "abababababababababababababababababababababababababababababababab", "bytes": 4096, "dropped": {"symlink": 1, "setuid": 0}, "staged": "0123456789abcdef/abababababababababababababababababababababababababababababababab.tar", "entries": [{"name": "notes", "size": 0, "mode": 493, "dir": true}, {"name": "notes/plan <1> & more.md", "size": 120, "mode": 420}], "target": "artifacts/t-promote/20261011T151125Z-abababababab", "session": "t-promote"},
+      "ns": "work",
+      "cwd": "/data/scratch/run-1",
+      "want": "80f58b2bc88a76c4a54a8dc36c388ecff3e563c5cb1d7c75ae87c610d3c1328c"
+    },
+    {
+      "name": "a tool that takes no arguments has a fingerprint of its own",
+      "tool": "mcp__memory__read_graph",
+      "input": {},
+      "ns": "work",
+      "cwd": "/data/scratch/run-1",
+      "want": "e648befd00c26df1fd3f603ccf4467a47e2031498a0ee9a3128e6682db607a73"
+    }
+  ]
+}

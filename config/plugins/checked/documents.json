@@ -1,0 +1,51 @@
+{
+  "name": "documents",
+  "tier": "low",
+  "blurb": "PDF, Word, PowerPoint and Excel files in folders you pick, read as text. MarkItDown.",
+  "digest": "sha256:f525ad3dfd3a2637b2ccb3c516d66f3a5d958a7316c31601106f1e9308a51b5b",
+  "block": {
+    "version": 1,
+    "servers": {
+      "documents": {
+        "image": {
+          "kind": "pypi",
+          "ref": "markitdown-mcp==0.0.1a8"
+        },
+        "capabilities": {
+          "memory": "none",
+          "files": [
+            {
+              "path": "/mnt",
+              "mode": "ro",
+              "many": true
+            }
+          ]
+        },
+        "tools": {
+          "convert_to_markdown": {
+            "direction": "read"
+          }
+        }
+      }
+    }
+  },
+  "launch": {
+    "mcpServers": {
+      "documents": {
+        "type": "stdio",
+        "command": "python",
+        "args": [
+          "-m",
+          "markitdown_mcp"
+        ],
+        "env": {
+          "MARKITDOWN_ENABLE_PLUGINS": "false"
+        }
+      }
+    }
+  },
+  "upstream": {
+    "repository": "microsoft/markitdown",
+    "last_release": "2026-10-21"
+  }
+}

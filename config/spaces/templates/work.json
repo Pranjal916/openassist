@@ -1,0 +1,158 @@
+{
+  "id": "work",
+  "name": "Work",
+  "icon": "briefcase",
+  "blurb": "A work account, its calendar and code review.",
+  "picks": [
+    {
+      "name": "Google Workspace",
+      "kind": "checked",
+      "source": "checked:google-workspace"
+    },
+    {
+      "name": "GitHub",
+      "kind": "checked",
+      "source": "checked:github"
+    },
+    {
+      "name": "Linear",
+      "kind": "registry"
+    }
+  ],
+  "widgets": "Agenda, needs a reply, reviews",
+  "reads": {
+    "label": "Work account",
+    "value": "Sign in with Google"
+  },
+  "space": {
+    "name": "work",
+    "title": "Work",
+    "icon": "briefcase",
+    "hue": "c1",
+    "memory": {
+      "area": "work"
+    },
+    "plugins": [
+      "checked:google-workspace",
+      "checked:github"
+    ],
+    "asks": [
+      "What is on my calendar this week?",
+      "Which mail needs a reply?",
+      "Which pull requests need my review?"
+    ],
+    "watch": [
+      {
+        "id": "agenda",
+        "plugin": "google-workspace",
+        "tool": "get_events",
+        "args": {
+          "calendar_id": "primary",
+          "max_results": 6
+        },
+        "every": "15m"
+      },
+      {
+        "id": "unread",
+        "plugin": "google-workspace",
+        "tool": "search_gmail_messages",
+        "args": {
+          "query": "is:unread in:inbox newer_than:3d",
+          "page_size": 6
+        },
+        "every": "15m"
+      },
+      {
+        "id": "prs",
+        "plugin": "github",
+        "tool": "search_pull_requests",
+        "args": {
+          "query": "is:open is:pr review-requested:@me",
+          "perPage": 6
+        },
+        "every": "15m"
+      },
+      {
+        "id": "assigned",
+        "plugin": "github",
+        "tool": "search_issues",
+        "args": {
+          "query": "is:open is:issue assignee:@me",
+          "perPage": 6
+        },
+        "every": "15m"
+      }
+    ],
+    "blocks": [
+      {
+        "id": "agenda",
+        "kind": "list",
+        "from": "agenda",
+        "columns": [
+          "text"
+        ],
+        "today": false,
+        "title": "Agenda"
+      },
+      {
+        "id": "unread",
+        "kind": "list",
+        "from": "unread",
+        "columns": [
+          "text"
+        ],
+        "today": false,
+        "title": "Unread mail"
+      },
+      {
+        "id": "prs",
+        "kind": "list",
+        "from": "prs",
+        "columns": [
+          "title",
+          "number",
+          "state"
+        ],
+        "today": false,
+        "title": "Pull requests to review"
+      },
+      {
+        "id": "assigned",
+        "kind": "list",
+        "from": "assigned",
+        "columns": [
+          "title",
+          "number",
+          "state"
+        ],
+        "today": false,
+        "title": "Assigned to you"
+      },
+      {
+        "id": "tasks",
+        "feed": "tasks",
+        "kind": "status",
+        "columns": [
+          "name",
+          "state",
+          "when",
+          "last_said"
+        ],
+        "title": "Tasks",
+        "today": false
+      },
+      {
+        "id": "chats",
+        "feed": "chats",
+        "kind": "list",
+        "columns": [
+          "title",
+          "when"
+        ],
+        "title": "Recent chats",
+        "today": false
+      }
+    ]
+  },
+  "order": 3
+}

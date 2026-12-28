@@ -1,0 +1,2982 @@
+{
+  "$comment": "space.json documents for tests/contract/test_space_schema.py. Each accept document passes the parser (core/spaces/domain/manifest.py `parse`) and space.schema.json; each refuse document fails the parser at `field`, and the schema too unless `parser_only`.",
+  "accept": [
+    {
+      "name": "the four keys every space has",
+      "document": {
+        "name": "reading",
+        "title": "Reading",
+        "icon": "book",
+        "memory": {
+          "area": "reading"
+        }
+      }
+    },
+    {
+      "name": "an empty hue, read as no hue",
+      "document": {
+        "name": "notes",
+        "title": "Notes",
+        "icon": "book",
+        "memory": {
+          "area": "notes"
+        },
+        "hue": ""
+      }
+    },
+    {
+      "name": "watch rules, rule blocks and feeds of rows",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "query": "is:open is:pr review-requested:@me",
+              "perPage": 6
+            },
+            "every": "15m"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      }
+    },
+    {
+      "name": "folders, file feeds, a linked app and a waiting block",
+      "document": {
+        "name": "documents",
+        "title": "Documents",
+        "icon": "laptop",
+        "hue": "c6",
+        "memory": {
+          "area": "documents"
+        },
+        "template": "documents",
+        "plugins": [
+          "checked:filesystem"
+        ],
+        "files": "filesystem",
+        "asks": [
+          "Where is the lease agreement?"
+        ],
+        "watch": [
+          {
+            "id": "budget",
+            "plugin": "budget-app",
+            "tool": "tile_summary",
+            "args": {},
+            "every": "24h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "files-ask",
+            "feed": "files-ask",
+            "title": "Ask across your documents",
+            "today": false
+          },
+          {
+            "id": "files-recent",
+            "feed": "files-recent",
+            "title": "Recently changed"
+          },
+          {
+            "id": "memory",
+            "feed": "memory",
+            "kind": "list",
+            "columns": [
+              "text",
+              "day"
+            ],
+            "title": "What it remembers"
+          },
+          {
+            "id": "budget-link",
+            "app": {
+              "name": "Budget",
+              "open": "https://budget.example.com:8443/home",
+              "says": "Opens in a new tab: the budget app cannot be shown inside another page."
+            },
+            "title": "Budget"
+          },
+          {
+            "id": "budget",
+            "kind": "stats",
+            "from": "budget",
+            "columns": [
+              "spent",
+              "budgeted"
+            ]
+          },
+          {
+            "id": "alerts",
+            "kind": "list",
+            "waits": {
+              "on": "Alerts plugin",
+              "says": "Add an alerts plugin to see alerts here."
+            },
+            "title": "Alerts",
+            "today": false
+          }
+        ]
+      }
+    }
+  ],
+  "refuse": [
+    {
+      "name": "no memory",
+      "field": "space",
+      "document": {
+        "name": "reading",
+        "title": "Reading",
+        "icon": "book"
+      }
+    },
+    {
+      "name": "a key a space does not have",
+      "field": "space",
+      "document": {
+        "name": "reading",
+        "title": "Reading",
+        "icon": "book",
+        "memory": {
+          "area": "reading"
+        },
+        "description": "Books"
+      }
+    },
+    {
+      "name": "a name in capitals",
+      "field": "name",
+      "document": {
+        "name": "Reading",
+        "title": "Reading",
+        "icon": "book",
+        "memory": {
+          "area": "reading"
+        }
+      }
+    },
+    {
+      "name": "a title of 41 characters",
+      "field": "title",
+      "document": {
+        "name": "reading",
+        "title": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "icon": "book",
+        "memory": {
+          "area": "reading"
+        }
+      }
+    },
+    {
+      "name": "an empty title",
+      "field": "title",
+      "document": {
+        "name": "reading",
+        "title": "",
+        "icon": "book",
+        "memory": {
+          "area": "reading"
+        }
+      }
+    },
+    {
+      "name": "an icon that is a path",
+      "field": "icon",
+      "document": {
+        "name": "reading",
+        "title": "Reading",
+        "icon": "/img/book.png",
+        "memory": {
+          "area": "reading"
+        }
+      }
+    },
+    {
+      "name": "a memory area that starts with a digit",
+      "field": "memory.area",
+      "document": {
+        "name": "reading",
+        "title": "Reading",
+        "icon": "book",
+        "memory": {
+          "area": "1reading"
+        }
+      }
+    },
+    {
+      "name": "memory with a key it does not have",
+      "field": "memory",
+      "document": {
+        "name": "reading",
+        "title": "Reading",
+        "icon": "book",
+        "memory": {
+          "area": "reading",
+          "shared": true
+        }
+      }
+    },
+    {
+      "name": "a hue that is a colour",
+      "field": "hue",
+      "document": {
+        "name": "reading",
+        "title": "Reading",
+        "icon": "book",
+        "memory": {
+          "area": "reading"
+        },
+        "hue": "#ff0000"
+      }
+    },
+    {
+      "name": "a plugin by an npm name",
+      "field": "plugins",
+      "document": {
+        "name": "reading",
+        "title": "Reading",
+        "icon": "book",
+        "memory": {
+          "area": "reading"
+        },
+        "plugins": [
+          "npm:weather-mcp"
+        ]
+      }
+    },
+    {
+      "name": "a plugin suggested twice",
+      "field": "plugins",
+      "document": {
+        "name": "reading",
+        "title": "Reading",
+        "icon": "book",
+        "memory": {
+          "area": "reading"
+        },
+        "plugins": [
+          "checked:github",
+          "checked:github"
+        ]
+      }
+    },
+    {
+      "name": "plugins as one string",
+      "field": "plugins",
+      "document": {
+        "name": "reading",
+        "title": "Reading",
+        "icon": "book",
+        "memory": {
+          "area": "reading"
+        },
+        "plugins": "checked:github"
+      }
+    },
+    {
+      "name": "13 suggested plugins",
+      "field": "plugins",
+      "document": {
+        "name": "reading",
+        "title": "Reading",
+        "icon": "book",
+        "memory": {
+          "area": "reading"
+        },
+        "plugins": [
+          "checked:p0",
+          "checked:p1",
+          "checked:p2",
+          "checked:p3",
+          "checked:p4",
+          "checked:p5",
+          "checked:p6",
+          "checked:p7",
+          "checked:p8",
+          "checked:p9",
+          "checked:p10",
+          "checked:p11",
+          "checked:p12"
+        ]
+      }
+    },
+    {
+      "name": "a watch rule with no args",
+      "field": "watch",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "every": "15m"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a watch rule every 30 seconds",
+      "field": "watch.every",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "query": "is:open is:pr review-requested:@me",
+              "perPage": 6
+            },
+            "every": "30s"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a watch rule tool with a space",
+      "field": "watch.tool",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search pull requests",
+            "args": {
+              "query": "is:open is:pr review-requested:@me",
+              "perPage": 6
+            },
+            "every": "15m"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      }
+    },
+    {
+      "name": "args that are a list",
+      "field": "watch.args",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": [
+              "is:open"
+            ],
+            "every": "15m"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a block kind not in the kit",
+      "field": "blocks.kind",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "query": "is:open is:pr review-requested:@me",
+              "perPage": 6
+            },
+            "every": "15m"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "chart",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a rule block with no columns",
+      "field": "blocks",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "query": "is:open is:pr review-requested:@me",
+              "perPage": 6
+            },
+            "every": "15m"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no column",
+      "field": "blocks.columns",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "query": "is:open is:pr review-requested:@me",
+              "perPage": 6
+            },
+            "every": "15m"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a column twice",
+      "field": "blocks.columns",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "query": "is:open is:pr review-requested:@me",
+              "perPage": 6
+            },
+            "every": "15m"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "title"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      }
+    },
+    {
+      "name": "today as a string",
+      "field": "blocks.today",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "query": "is:open is:pr review-requested:@me",
+              "perPage": 6
+            },
+            "every": "15m"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": "yes",
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a feed that is not one",
+      "field": "blocks.feed",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "query": "is:open is:pr review-requested:@me",
+              "perPage": 6
+            },
+            "every": "15m"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "weather",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a feed of rows with no kind",
+      "field": "blocks",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "query": "is:open is:pr review-requested:@me",
+              "perPage": 6
+            },
+            "every": "15m"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a feed of files with a kind",
+      "field": "blocks",
+      "document": {
+        "name": "documents",
+        "title": "Documents",
+        "icon": "laptop",
+        "hue": "c6",
+        "memory": {
+          "area": "documents"
+        },
+        "template": "documents",
+        "plugins": [
+          "checked:filesystem"
+        ],
+        "files": "filesystem",
+        "asks": [
+          "Where is the lease agreement?"
+        ],
+        "watch": [
+          {
+            "id": "budget",
+            "plugin": "budget-app",
+            "tool": "tile_summary",
+            "args": {},
+            "every": "24h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "files-ask",
+            "feed": "files-ask",
+            "title": "Ask across your documents",
+            "today": false,
+            "kind": "list"
+          },
+          {
+            "id": "files-recent",
+            "feed": "files-recent",
+            "title": "Recently changed"
+          },
+          {
+            "id": "memory",
+            "feed": "memory",
+            "kind": "list",
+            "columns": [
+              "text",
+              "day"
+            ],
+            "title": "What it remembers"
+          },
+          {
+            "id": "budget-link",
+            "app": {
+              "name": "Budget",
+              "open": "https://budget.example.com:8443/home",
+              "says": "Opens in a new tab: the budget app cannot be shown inside another page."
+            },
+            "title": "Budget"
+          },
+          {
+            "id": "budget",
+            "kind": "stats",
+            "from": "budget",
+            "columns": [
+              "spent",
+              "budgeted"
+            ]
+          },
+          {
+            "id": "alerts",
+            "kind": "list",
+            "waits": {
+              "on": "Alerts plugin",
+              "says": "Add an alerts plugin to see alerts here."
+            },
+            "title": "Alerts",
+            "today": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a feed of files in a space that reads no folders",
+      "field": "blocks.feed",
+      "document": {
+        "name": "documents",
+        "title": "Documents",
+        "icon": "laptop",
+        "hue": "c6",
+        "memory": {
+          "area": "documents"
+        },
+        "template": "documents",
+        "plugins": [
+          "checked:filesystem"
+        ],
+        "asks": [
+          "Where is the lease agreement?"
+        ],
+        "watch": [
+          {
+            "id": "budget",
+            "plugin": "budget-app",
+            "tool": "tile_summary",
+            "args": {},
+            "every": "24h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "files-ask",
+            "feed": "files-ask",
+            "title": "Ask across your documents",
+            "today": false
+          },
+          {
+            "id": "files-recent",
+            "feed": "files-recent",
+            "title": "Recently changed"
+          },
+          {
+            "id": "memory",
+            "feed": "memory",
+            "kind": "list",
+            "columns": [
+              "text",
+              "day"
+            ],
+            "title": "What it remembers"
+          },
+          {
+            "id": "budget-link",
+            "app": {
+              "name": "Budget",
+              "open": "https://budget.example.com:8443/home",
+              "says": "Opens in a new tab: the budget app cannot be shown inside another page."
+            },
+            "title": "Budget"
+          },
+          {
+            "id": "budget",
+            "kind": "stats",
+            "from": "budget",
+            "columns": [
+              "spent",
+              "budgeted"
+            ]
+          },
+          {
+            "id": "alerts",
+            "kind": "list",
+            "waits": {
+              "on": "Alerts plugin",
+              "says": "Add an alerts plugin to see alerts here."
+            },
+            "title": "Alerts",
+            "today": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a linked app with a query",
+      "field": "blocks.app.open",
+      "document": {
+        "name": "documents",
+        "title": "Documents",
+        "icon": "laptop",
+        "hue": "c6",
+        "memory": {
+          "area": "documents"
+        },
+        "template": "documents",
+        "plugins": [
+          "checked:filesystem"
+        ],
+        "files": "filesystem",
+        "asks": [
+          "Where is the lease agreement?"
+        ],
+        "watch": [
+          {
+            "id": "budget",
+            "plugin": "budget-app",
+            "tool": "tile_summary",
+            "args": {},
+            "every": "24h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "files-ask",
+            "feed": "files-ask",
+            "title": "Ask across your documents",
+            "today": false
+          },
+          {
+            "id": "files-recent",
+            "feed": "files-recent",
+            "title": "Recently changed"
+          },
+          {
+            "id": "memory",
+            "feed": "memory",
+            "kind": "list",
+            "columns": [
+              "text",
+              "day"
+            ],
+            "title": "What it remembers"
+          },
+          {
+            "id": "budget-link",
+            "app": {
+              "name": "Budget",
+              "open": "https://budget.example.com/?u=1",
+              "says": "Opens in a new tab: the budget app cannot be shown inside another page."
+            },
+            "title": "Budget"
+          },
+          {
+            "id": "budget",
+            "kind": "stats",
+            "from": "budget",
+            "columns": [
+              "spent",
+              "budgeted"
+            ]
+          },
+          {
+            "id": "alerts",
+            "kind": "list",
+            "waits": {
+              "on": "Alerts plugin",
+              "says": "Add an alerts plugin to see alerts here."
+            },
+            "title": "Alerts",
+            "today": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a linked app that runs script",
+      "field": "blocks.app.open",
+      "document": {
+        "name": "documents",
+        "title": "Documents",
+        "icon": "laptop",
+        "hue": "c6",
+        "memory": {
+          "area": "documents"
+        },
+        "template": "documents",
+        "plugins": [
+          "checked:filesystem"
+        ],
+        "files": "filesystem",
+        "asks": [
+          "Where is the lease agreement?"
+        ],
+        "watch": [
+          {
+            "id": "budget",
+            "plugin": "budget-app",
+            "tool": "tile_summary",
+            "args": {},
+            "every": "24h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "files-ask",
+            "feed": "files-ask",
+            "title": "Ask across your documents",
+            "today": false
+          },
+          {
+            "id": "files-recent",
+            "feed": "files-recent",
+            "title": "Recently changed"
+          },
+          {
+            "id": "memory",
+            "feed": "memory",
+            "kind": "list",
+            "columns": [
+              "text",
+              "day"
+            ],
+            "title": "What it remembers"
+          },
+          {
+            "id": "budget-link",
+            "app": {
+              "name": "Budget",
+              "open": "javascript:alert(1)",
+              "says": "Opens in a new tab: the budget app cannot be shown inside another page."
+            },
+            "title": "Budget"
+          },
+          {
+            "id": "budget",
+            "kind": "stats",
+            "from": "budget",
+            "columns": [
+              "spent",
+              "budgeted"
+            ]
+          },
+          {
+            "id": "alerts",
+            "kind": "list",
+            "waits": {
+              "on": "Alerts plugin",
+              "says": "Add an alerts plugin to see alerts here."
+            },
+            "title": "Alerts",
+            "today": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a linked app with a login in its address",
+      "field": "blocks.app.open",
+      "document": {
+        "name": "documents",
+        "title": "Documents",
+        "icon": "laptop",
+        "hue": "c6",
+        "memory": {
+          "area": "documents"
+        },
+        "template": "documents",
+        "plugins": [
+          "checked:filesystem"
+        ],
+        "files": "filesystem",
+        "asks": [
+          "Where is the lease agreement?"
+        ],
+        "watch": [
+          {
+            "id": "budget",
+            "plugin": "budget-app",
+            "tool": "tile_summary",
+            "args": {},
+            "every": "24h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "files-ask",
+            "feed": "files-ask",
+            "title": "Ask across your documents",
+            "today": false
+          },
+          {
+            "id": "files-recent",
+            "feed": "files-recent",
+            "title": "Recently changed"
+          },
+          {
+            "id": "memory",
+            "feed": "memory",
+            "kind": "list",
+            "columns": [
+              "text",
+              "day"
+            ],
+            "title": "What it remembers"
+          },
+          {
+            "id": "budget-link",
+            "app": {
+              "name": "Budget",
+              "open": "https://me:pw@budget.example.com",
+              "says": "Opens in a new tab: the budget app cannot be shown inside another page."
+            },
+            "title": "Budget"
+          },
+          {
+            "id": "budget",
+            "kind": "stats",
+            "from": "budget",
+            "columns": [
+              "spent",
+              "budgeted"
+            ]
+          },
+          {
+            "id": "alerts",
+            "kind": "list",
+            "waits": {
+              "on": "Alerts plugin",
+              "says": "Add an alerts plugin to see alerts here."
+            },
+            "title": "Alerts",
+            "today": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a waiting block that says nothing",
+      "field": "blocks.waits",
+      "document": {
+        "name": "documents",
+        "title": "Documents",
+        "icon": "laptop",
+        "hue": "c6",
+        "memory": {
+          "area": "documents"
+        },
+        "template": "documents",
+        "plugins": [
+          "checked:filesystem"
+        ],
+        "files": "filesystem",
+        "asks": [
+          "Where is the lease agreement?"
+        ],
+        "watch": [
+          {
+            "id": "budget",
+            "plugin": "budget-app",
+            "tool": "tile_summary",
+            "args": {},
+            "every": "24h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "files-ask",
+            "feed": "files-ask",
+            "title": "Ask across your documents",
+            "today": false
+          },
+          {
+            "id": "files-recent",
+            "feed": "files-recent",
+            "title": "Recently changed"
+          },
+          {
+            "id": "memory",
+            "feed": "memory",
+            "kind": "list",
+            "columns": [
+              "text",
+              "day"
+            ],
+            "title": "What it remembers"
+          },
+          {
+            "id": "budget-link",
+            "app": {
+              "name": "Budget",
+              "open": "https://budget.example.com:8443/home",
+              "says": "Opens in a new tab: the budget app cannot be shown inside another page."
+            },
+            "title": "Budget"
+          },
+          {
+            "id": "budget",
+            "kind": "stats",
+            "from": "budget",
+            "columns": [
+              "spent",
+              "budgeted"
+            ]
+          },
+          {
+            "id": "alerts",
+            "kind": "list",
+            "waits": {
+              "on": "Alerts plugin"
+            },
+            "title": "Alerts",
+            "today": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a waiting block with columns",
+      "field": "blocks",
+      "document": {
+        "name": "documents",
+        "title": "Documents",
+        "icon": "laptop",
+        "hue": "c6",
+        "memory": {
+          "area": "documents"
+        },
+        "template": "documents",
+        "plugins": [
+          "checked:filesystem"
+        ],
+        "files": "filesystem",
+        "asks": [
+          "Where is the lease agreement?"
+        ],
+        "watch": [
+          {
+            "id": "budget",
+            "plugin": "budget-app",
+            "tool": "tile_summary",
+            "args": {},
+            "every": "24h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "files-ask",
+            "feed": "files-ask",
+            "title": "Ask across your documents",
+            "today": false
+          },
+          {
+            "id": "files-recent",
+            "feed": "files-recent",
+            "title": "Recently changed"
+          },
+          {
+            "id": "memory",
+            "feed": "memory",
+            "kind": "list",
+            "columns": [
+              "text",
+              "day"
+            ],
+            "title": "What it remembers"
+          },
+          {
+            "id": "budget-link",
+            "app": {
+              "name": "Budget",
+              "open": "https://budget.example.com:8443/home",
+              "says": "Opens in a new tab: the budget app cannot be shown inside another page."
+            },
+            "title": "Budget"
+          },
+          {
+            "id": "budget",
+            "kind": "stats",
+            "from": "budget",
+            "columns": [
+              "spent",
+              "budgeted"
+            ]
+          },
+          {
+            "id": "alerts",
+            "kind": "list",
+            "waits": {
+              "on": "Alerts plugin",
+              "says": "Add an alerts plugin to see alerts here."
+            },
+            "title": "Alerts",
+            "today": false,
+            "columns": [
+              "text"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a watch rule every 999 hours",
+      "field": "watch.every",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "query": "is:open is:pr review-requested:@me",
+              "perPage": 6
+            },
+            "every": "999h"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a title with a tab at its start",
+      "field": "title",
+      "document": {
+        "name": "reading",
+        "title": "\tReading",
+        "icon": "book",
+        "memory": {
+          "area": "reading"
+        }
+      }
+    },
+    {
+      "name": "an ask with a zero-width space",
+      "field": "asks",
+      "document": {
+        "name": "reading",
+        "title": "Reading",
+        "icon": "book",
+        "memory": {
+          "area": "reading"
+        },
+        "asks": [
+          "Which bills\u200b are due?"
+        ]
+      }
+    },
+    {
+      "name": "a waiting block that says only a space",
+      "field": "blocks.waits.says",
+      "document": {
+        "name": "documents",
+        "title": "Documents",
+        "icon": "laptop",
+        "hue": "c6",
+        "memory": {
+          "area": "documents"
+        },
+        "template": "documents",
+        "plugins": [
+          "checked:filesystem"
+        ],
+        "files": "filesystem",
+        "asks": [
+          "Where is the lease agreement?"
+        ],
+        "watch": [
+          {
+            "id": "budget",
+            "plugin": "budget-app",
+            "tool": "tile_summary",
+            "args": {},
+            "every": "24h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "files-ask",
+            "feed": "files-ask",
+            "title": "Ask across your documents",
+            "today": false
+          },
+          {
+            "id": "files-recent",
+            "feed": "files-recent",
+            "title": "Recently changed"
+          },
+          {
+            "id": "memory",
+            "feed": "memory",
+            "kind": "list",
+            "columns": [
+              "text",
+              "day"
+            ],
+            "title": "What it remembers"
+          },
+          {
+            "id": "budget-link",
+            "app": {
+              "name": "Budget",
+              "open": "https://budget.example.com:8443/home",
+              "says": "Opens in a new tab: the budget app cannot be shown inside another page."
+            },
+            "title": "Budget"
+          },
+          {
+            "id": "budget",
+            "kind": "stats",
+            "from": "budget",
+            "columns": [
+              "spent",
+              "budgeted"
+            ]
+          },
+          {
+            "id": "alerts",
+            "kind": "list",
+            "waits": {
+              "on": "Alerts plugin",
+              "says": " "
+            },
+            "title": "Alerts",
+            "today": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a title with a character no font draws",
+      "field": "title",
+      "document": {
+        "name": "reading",
+        "title": "Read\udb40\udc01ing",
+        "icon": "book",
+        "memory": {
+          "area": "reading"
+        }
+      },
+      "parser_only": true
+    },
+    {
+      "name": "an ask of 141 characters",
+      "field": "asks",
+      "document": {
+        "name": "reading",
+        "title": "Reading",
+        "icon": "book",
+        "memory": {
+          "area": "reading"
+        },
+        "asks": [
+          "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        ]
+      }
+    },
+    {
+      "name": "a watch rule every minute",
+      "field": "watch.every",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "query": "is:open is:pr review-requested:@me",
+              "perPage": 6
+            },
+            "every": "1m"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a watch rule every two days",
+      "field": "watch.every",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "query": "is:open is:pr review-requested:@me",
+              "perPage": 6
+            },
+            "every": "48h"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a block from a rule the space does not have",
+      "field": "blocks.from",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "query": "is:open is:pr review-requested:@me",
+              "perPage": 6
+            },
+            "every": "15m"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "mentions",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      },
+      "parser_only": true
+    },
+    {
+      "name": "two watch rules with one id",
+      "field": "watch",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "query": "is:open is:pr review-requested:@me",
+              "perPage": 6
+            },
+            "every": "15m"
+          },
+          {
+            "id": "reviews",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      },
+      "parser_only": true
+    },
+    {
+      "name": "two blocks with one id",
+      "field": "blocks",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "query": "is:open is:pr review-requested:@me",
+              "perPage": 6
+            },
+            "every": "15m"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "reviews",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      },
+      "parser_only": true
+    },
+    {
+      "name": "a title with a space at its end",
+      "field": "title",
+      "document": {
+        "name": "reading",
+        "title": "Reading ",
+        "icon": "book",
+        "memory": {
+          "area": "reading"
+        }
+      }
+    },
+    {
+      "name": "a title over two lines",
+      "field": "title",
+      "document": {
+        "name": "reading",
+        "title": "Read\ning",
+        "icon": "book",
+        "memory": {
+          "area": "reading"
+        }
+      }
+    },
+    {
+      "name": "an ask with a right-to-left override",
+      "field": "asks",
+      "document": {
+        "name": "reading",
+        "title": "Reading",
+        "icon": "book",
+        "memory": {
+          "area": "reading"
+        },
+        "asks": [
+          "What is due\u202e today?"
+        ]
+      }
+    },
+    {
+      "name": "args nested six deep",
+      "field": "watch.args",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "a": {
+                "b": {
+                  "c": {
+                    "d": {
+                      "e": {
+                        "f": 1
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "every": "15m"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      },
+      "parser_only": true
+    },
+    {
+      "name": "args with a zero-width character",
+      "field": "watch.args",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "query": "is:open\u200b"
+            },
+            "every": "15m"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      },
+      "parser_only": true
+    },
+    {
+      "name": "args over 2048 bytes",
+      "field": "watch.args",
+      "document": {
+        "name": "projects",
+        "title": "Projects",
+        "icon": "briefcase",
+        "hue": "c1",
+        "memory": {
+          "area": "projects"
+        },
+        "plugins": [
+          "checked:github",
+          "registry:io.github.example/tracker-mcp"
+        ],
+        "asks": [
+          "Which pull requests need my review?",
+          "What changed on the tracker today?"
+        ],
+        "watch": [
+          {
+            "id": "reviews",
+            "plugin": "github",
+            "tool": "search_pull_requests",
+            "args": {
+              "query": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            },
+            "every": "15m"
+          },
+          {
+            "id": "open-issues",
+            "plugin": "tracker",
+            "tool": "list_issues",
+            "args": {
+              "state": "open",
+              "labels": [
+                "bug"
+              ],
+              "limit": 10
+            },
+            "every": "1h"
+          }
+        ],
+        "blocks": [
+          {
+            "id": "reviews",
+            "kind": "list",
+            "from": "reviews",
+            "columns": [
+              "title",
+              "number",
+              "state"
+            ],
+            "today": true,
+            "title": "Pull requests to review"
+          },
+          {
+            "id": "open-issues",
+            "kind": "table",
+            "from": "open-issues",
+            "columns": [
+              "title",
+              "assignee",
+              "updated"
+            ]
+          },
+          {
+            "id": "tasks",
+            "feed": "tasks",
+            "kind": "status",
+            "columns": [
+              "name",
+              "state",
+              "when",
+              "last_said"
+            ],
+            "title": "Tasks",
+            "today": false
+          },
+          {
+            "id": "chats",
+            "feed": "chats",
+            "kind": "list",
+            "columns": [
+              "title",
+              "when"
+            ],
+            "title": "Recent chats"
+          }
+        ]
+      },
+      "parser_only": true
+    }
+  ]
+}

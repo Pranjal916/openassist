@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "room-oauth-grant.schema.json",
+  "title": "The grant hostd hands a room for an oauth secret",
+  "description": "What hostd's room-secret route answers for a name that is a consent's slug: one JSON document, carried as a string in the reply's `secrets`, which the rooms broker lays out as the secret's file (`core/workload/layout.py`). It is a one-hour access token hostd minted at this start, and nothing longer-lived: never the refresh token, never the OAuth client, which is why the document is closed. Written by `hostd/routes/roomsecrets.py`, read by the broker's renderer, held to this file by `tests/contract/test_room_grant_schema.py`.",
+  "type": "object",
+  "required": ["access_token", "scopes", "account", "expiry"],
+  "additionalProperties": false,
+  "properties": {
+    "access_token": {"type": "string", "minLength": 1, "description": "The token the room signs in with."},
+    "scopes": {"type": "array", "items": {"type": "string"}, "description": "What the grant allows, in the provider's words."},
+    "account": {"type": "string", "description": "The account the consent was given by, as the provider names it; empty when it named none. A layout that puts it in a path refuses what is not one mailbox name."},
+    "expiry": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z?$", "description": "When the token stops working: UTC to the second, with no zone as google-auth writes it or with a closing Z."}
+  }
+}

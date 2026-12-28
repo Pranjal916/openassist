@@ -1,0 +1,444 @@
+{
+  "frames": [
+    [
+      "routed",
+      {
+        "adapter": "provider:custom",
+        "allowed": true,
+        "cap_max_tokens": 200000,
+        "cap_max_tool_calls": 50,
+        "cap_max_wall_s": 600.0,
+        "goal": "think first, then recall: the bike's name",
+        "local_only": false,
+        "memory": [
+          {
+            "bytes": 86,
+            "claim": "CODEWORD-B1KENAME is the name of my bike",
+            "line_no": 2,
+            "lineage": "tainted-derived",
+            "path": "memory/2026-09-25.md",
+            "reason": "hit",
+            "score": -0.0,
+            "terms": [
+              "bike",
+              "name"
+            ]
+          }
+        ],
+        "model": "stub-large",
+        "ns": "work",
+        "reason": "",
+        "reasoning": "shown",
+        "route_words": "",
+        "rules_fired": [],
+        "started_ts": 1760000000000,
+        "steps_before": 0
+      }
+    ],
+    [
+      "delta",
+      {
+        "block": "wire-con-1",
+        "channel": "thinking",
+        "label": "answer",
+        "text": "The owner is asking about a bike; the notes will know its name."
+      }
+    ],
+    [
+      "span",
+      {
+        "allowed": 1,
+        "cache_read": 0,
+        "cost": 0.0,
+        "kind": "model_call",
+        "latency_ms": 640,
+        "model": "stub-large",
+        "parent_id": null,
+        "provider": "custom",
+        "span_id": "span-leg-1",
+        "status": "ok",
+        "tier": "cheap",
+        "timings": {
+          "attempts": [
+            {
+              "status": 429,
+              "waited_s": 1.5
+            }
+          ]
+        },
+        "tokens_in": 412,
+        "tokens_out": 31,
+        "tool": null,
+        "trace_id": "wire-contract-turn-0001",
+        "ts": 1760000000700
+      }
+    ],
+    [
+      "span",
+      {
+        "allowed": null,
+        "cache_read": 0,
+        "cost": 0.0,
+        "kind": "thinking",
+        "latency_ms": null,
+        "model": "stub-large",
+        "parent_id": "span-leg-1",
+        "provider": "custom",
+        "span_id": "think-leg-1",
+        "status": "ok",
+        "text": "The owner is asking about a bike; the notes will know its name.",
+        "tier": "cheap",
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "tool": null,
+        "trace_id": "wire-contract-turn-0001",
+        "ts": 1760000000701
+      }
+    ],
+    [
+      "span",
+      {
+        "allowed": 0,
+        "cache_read": 0,
+        "cost": 0.0,
+        "input": {
+          "query": "bike name"
+        },
+        "input_summary": "bike name",
+        "kind": "tool_call",
+        "latency_ms": 0,
+        "model": null,
+        "parent_id": "span-leg-1",
+        "provider": null,
+        "span_id": "call-recall-1",
+        "status": "needs_approval",
+        "step": 1,
+        "tier": null,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "tool": "memory_search",
+        "trace_id": "wire-contract-turn-0001",
+        "ts": 1760000000760
+      }
+    ],
+    [
+      "resumed",
+      {
+        "approval_id": 1,
+        "decided_at": 1760000001200,
+        "decided_by": "you",
+        "decided_via": "single",
+        "decision": "approved",
+        "decision_verified": true,
+        "scope": null,
+        "trace_id": "wire-contract-turn-0001",
+        "ts": 1760000001200
+      }
+    ],
+    [
+      "span",
+      {
+        "allowed": 1,
+        "cache_read": 0,
+        "cost": 0.0,
+        "input": {
+          "query": "bike name"
+        },
+        "input_summary": "bike name",
+        "kind": "tool_call",
+        "latency_ms": 35,
+        "model": "stub-large",
+        "parent_id": "span-leg-1",
+        "provider": "custom",
+        "says": "1 file(s) match:\n- memory/2026-09-25.md: CODEWORD-B1KENAME is the name of my bike",
+        "span_id": "call-recall-1",
+        "status": "ok",
+        "step": 2,
+        "tier": "cheap",
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "tool": "memory_search",
+        "trace_id": "wire-contract-turn-0001",
+        "ts": 1760000001300
+      }
+    ],
+    [
+      "span",
+      {
+        "allowed": 1,
+        "cache_read": 0,
+        "cost": 0.0,
+        "input": {
+          "query": "bike name registry"
+        },
+        "input_summary": "bike name registry",
+        "kind": "tool_call",
+        "latency_ms": 210,
+        "model": "stub-large",
+        "parent_id": "span-leg-1",
+        "provider": "custom",
+        "ran_ms": 205,
+        "reason": "search_refused",
+        "says": "Search: the search engine refused (HTTP 403); nothing was found, so say so rather than guess.",
+        "span_id": "call-web-1",
+        "status": "error",
+        "step": 3,
+        "tier": "cheap",
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "tool": "web_search",
+        "trace_id": "wire-contract-turn-0001",
+        "ts": 1760000001340
+      }
+    ],
+    [
+      "delta",
+      {
+        "block": "wire-con-2",
+        "channel": "thinking",
+        "label": "answer",
+        "text": "The note names the bike, so I can answer from it."
+      }
+    ],
+    [
+      "delta",
+      {
+        "block": "wire-con-2",
+        "channel": "answer",
+        "label": "answer",
+        "text": "Your bike is called CODEWORD-B1KENAME."
+      }
+    ],
+    [
+      "span",
+      {
+        "allowed": 1,
+        "cache_read": 0,
+        "cost": 0.0,
+        "kind": "model_call",
+        "latency_ms": 610,
+        "model": "stub-large",
+        "parent_id": null,
+        "provider": "custom",
+        "span_id": "span-leg-2",
+        "status": "ok",
+        "tier": "cheap",
+        "tokens_in": 498,
+        "tokens_out": 24,
+        "tool": null,
+        "trace_id": "wire-contract-turn-0001",
+        "ts": 1760000001400
+      }
+    ],
+    [
+      "span",
+      {
+        "allowed": null,
+        "cache_read": 0,
+        "cost": 0.0,
+        "kind": "thinking",
+        "latency_ms": null,
+        "model": "stub-large",
+        "parent_id": "span-leg-2",
+        "provider": "custom",
+        "span_id": "think-leg-2",
+        "status": "ok",
+        "text": "The note names the bike, so I can answer from it.",
+        "tier": "cheap",
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "tool": null,
+        "trace_id": "wire-contract-turn-0001",
+        "ts": 1760000001401
+      }
+    ],
+    [
+      "done",
+      {
+        "did": [
+          "sent 1 claim from 1 note to stub-large",
+          "searched your memory",
+          "searched the web, 1 failed"
+        ],
+        "events": 7,
+        "model": "stub-large",
+        "output": "Your bike is called CODEWORD-B1KENAME.",
+        "report": "",
+        "status": "ok",
+        "trace_id": "wire-contract-turn-0001"
+      }
+    ]
+  ],
+  "trace": {
+    "contract": "trace/2",
+    "ended_ts": 1760000001450,
+    "model": "stub-large",
+    "posture": {
+      "memory_and_web": null
+    },
+    "started_ts": 1760000000000,
+    "status": "ok",
+    "steps": [
+      {
+        "kind": "prompt",
+        "retention": "retention off: text not stored",
+        "seq": 0,
+        "text": "think first, then recall: the bike's name",
+        "ts": 1760000000000
+      },
+      {
+        "bytes": 86,
+        "count": 1,
+        "items": [
+          {
+            "bytes": 86,
+            "claim": "CODEWORD-B1KENAME is the name of my bike",
+            "line_no": 2,
+            "lineage": "tainted-derived",
+            "path": "memory/2026-09-25.md",
+            "reason": "hit",
+            "score": -0.0,
+            "terms": [
+              "bike",
+              "name"
+            ]
+          }
+        ],
+        "kind": "memory",
+        "seq": 1,
+        "ts": 1760000000000
+      },
+      {
+        "allowed": 1,
+        "cache_read": 0,
+        "cost": 0.0,
+        "kind": "model_call",
+        "latency_ms": 640,
+        "model": "stub-large",
+        "parent_id": null,
+        "provider": "custom",
+        "retention": "retention off: text not stored",
+        "seq": 2,
+        "span_id": "span-leg-1",
+        "status": "ok",
+        "tier": "cheap",
+        "timings": {
+          "attempts": [
+            {
+              "status": 429,
+              "waited_s": 1.5
+            }
+          ]
+        },
+        "tokens_in": 412,
+        "tokens_out": 31,
+        "ts": 1760000000700
+      },
+      {
+        "index": 0,
+        "kind": "thinking",
+        "parent_id": "span-leg-1",
+        "seq": 3,
+        "text": "The owner is asking about a bike; the notes will know its name.",
+        "ts": 1760000000701
+      },
+      {
+        "allowed": 0,
+        "approval_id": 1,
+        "decided_at": 1760000001200,
+        "decided_by": "you",
+        "decided_via": "single",
+        "decision": "approved",
+        "decision_verified": true,
+        "input": {
+          "query": "bike name"
+        },
+        "input_summary": "bike name",
+        "kind": "tool_call",
+        "latency_ms": 0,
+        "parent_id": "span-leg-1",
+        "rule": "irreversible-needs-approval",
+        "says": "",
+        "scope": null,
+        "seq": 4,
+        "span_id": "call-recall-1",
+        "status": "needs_approval",
+        "step": 1,
+        "tool": "memory_search",
+        "ts": 1760000000760,
+        "why": "reading memory needs your OK"
+      },
+      {
+        "allowed": 1,
+        "input": {
+          "query": "bike name"
+        },
+        "input_summary": "bike name",
+        "kind": "tool_call",
+        "latency_ms": 35,
+        "parent_id": "span-leg-1",
+        "says": "1 file(s) match:\n- memory/2026-09-25.md: CODEWORD-B1KENAME is the name of my bike",
+        "seq": 5,
+        "span_id": "call-recall-1",
+        "status": "ok",
+        "step": 2,
+        "tool": "memory_search",
+        "ts": 1760000001300
+      },
+      {
+        "allowed": 1,
+        "input": {
+          "query": "bike name registry"
+        },
+        "input_summary": "bike name registry",
+        "kind": "tool_call",
+        "latency_ms": 210,
+        "parent_id": "span-leg-1",
+        "ran_ms": 205,
+        "reason": "search_refused",
+        "says": "Search: the search engine refused (HTTP 403); nothing was found, so say so rather than guess.",
+        "seq": 6,
+        "span_id": "call-web-1",
+        "status": "error",
+        "step": 3,
+        "tool": "web_search",
+        "ts": 1760000001340
+      },
+      {
+        "allowed": 1,
+        "cache_read": 0,
+        "cost": 0.0,
+        "kind": "model_call",
+        "latency_ms": 610,
+        "model": "stub-large",
+        "parent_id": null,
+        "provider": "custom",
+        "retention": "retention off: text not stored",
+        "seq": 7,
+        "span_id": "span-leg-2",
+        "status": "ok",
+        "tier": "cheap",
+        "tokens_in": 498,
+        "tokens_out": 24,
+        "ts": 1760000001400
+      },
+      {
+        "index": 0,
+        "kind": "thinking",
+        "parent_id": "span-leg-2",
+        "seq": 8,
+        "text": "The note names the bike, so I can answer from it.",
+        "ts": 1760000001401
+      },
+      {
+        "kind": "answer",
+        "seq": 9,
+        "status": "ok",
+        "text": "Your bike is called CODEWORD-B1KENAME.",
+        "ts": 1760000001450
+      }
+    ],
+    "trace_id": "wire-contract-turn-0001"
+  },
+  "why": "One canonical two-leg turn, as the live bus carried it (`frames`, runbus's ring after publishing each event's `frame_for_event`) and as `GET /api/v1/runs/{id}/trace` reads it back (`trace`). A reducer over `frames` must produce `trace`. Written by deploy/wire-contract.py; do not edit by hand."
+}

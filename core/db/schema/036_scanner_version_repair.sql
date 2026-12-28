@@ -1,0 +1,22 @@
+-- The repair for an edited migration. An applied migration is IMMUTABLE and 035 was edited after it had run.
+--
+-- What happened, because the shape matters more than the column: 035 shipped as two
+-- statements (the `skills` table and `events.skill`) and ran on the development database.
+-- A third statement -- `artifact_reviews.scanner_version` -- was then added to the SAME
+-- file. Databases created AFTERWARDS (every fresh install, and every test, which builds a fresh one)
+-- executed all three. The development database had already recorded version 35 and so
+-- executed none of them again.
+--
+-- The result was two different schemas both truthfully reporting `schema_version = 35`, and
+-- a completely green test suite, because no test ever migrates an OLD database forward --
+-- they all start empty, which is exactly the population that cannot exhibit this bug.
+--
+-- This migration re-applies the statement idempotently: the runner now tolerates
+-- "duplicate column name" for `ALTER TABLE … ADD COLUMN` specifically, because that error
+-- means the desired end state already holds. On a fresh database 035 adds the column and
+-- this is a no-op; on the diverged development database this is the repair.
+--
+-- 035 is deliberately NOT edited again. Editing it is what caused this, and a migration
+-- that has run anywhere is history rather than source.
+
+ALTER TABLE artifact_reviews ADD COLUMN scanner_version INTEGER;

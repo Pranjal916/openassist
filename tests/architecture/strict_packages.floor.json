@@ -1,0 +1,21 @@
+{
+  "_rule": [
+    "The packages in strict_packages.json may be added to and never removed: every entry here must still be there, and every entry in either list must name a path that exists on disk.",
+    "Raise this floor in the PR that adds a package; lowering it is the finding, unless the same PR deletes the package.",
+    "core/memory is the one feature that already holds legacy code, so only its domain/** and ports.py are listed; its app/** and adapters stay out because the existing memory code moves into them unchanged and must not fail the strict checks the day it moves.",
+    "Every other feature is listed whole (ruff) and checked by mypy as domain/** + ports.py strict and app/** strict minus the any-rules."
+  ],
+  "python": [
+    "core/plugins/**",
+    "core/memory/domain/**",
+    "core/memory/ports.py",
+    "core/rooms/**",
+    "core/rooms/bridge/**",
+    "core/spaces/**",
+    "core/topics/**",
+    "core/jobs/goals/**",
+    "core/compaction/**",
+    "core/channels/**"
+  ],
+  "go": []
+}

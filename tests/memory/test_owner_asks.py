@@ -1,0 +1,89 @@
+"""A tidy-up and MEMORY.md are the owner's : the turn is told so before it runs."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import pytest
+
+from core import chat as chat_mod
+from core.memory import door as door_mod
+from core.memory.adapters import folder
+from core.memory.adapters import index as index_mod
+from core.memory.domain import asks
+from core.memory.wiring import door_for
+from tests.doubles import fresh_db, write_note
+
+HEAD = ("# MEMORY\n\n## Pinned\n- The loft hatch key hangs behind the blue can. — [own] you, chat, 2026-11-06\n"
+        "- Sign emails with a first name. — [own] you, memory page, 2026-11-07\n\n## About you\n")
+
+
+@dataclass(frozen=True)
+class Seen:
+    memory: bool = True
+    internet: bool = False
+
+
+@pytest.fixture
+def mem(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENASSIST_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("OPENASSIST_MEMORY_DIR", str(tmp_path / "memory"))
+    for name in ("OPENASSIST_AUDIT_DIR", "OPENASSIST_MEMORY_SNAPSHOT_DIR", "OPENASSIST_VAULT_AUDIT_DIR"):
+        monkeypatch.setenv(name, str(tmp_path / name.lower()))
+    conn = fresh_db(tmp_path / "openassist.db")
+    write_note("MEMORY.md", HEAD)
+    index_mod.reindex(conn)
+    yield conn
+    conn.close()
+
+
+def test_a_tidy_request_and_a_save_to_memory_md_are_told_to_the_turn_and_a_question_is_told_nothing(mem):
+    told = chat_mod._do_what_was_asked(mem, "My memory feels messy, there are lots of duplicates in there. Can you tidy up my memory?",
+                                       trace_id="t1")
+    assert told == asks.TIDY_TOLD and "Tidy memory now" in told
+    told = chat_mod._do_what_was_asked(mem, "Read https://example.org/quokka and save one interesting fact from it to my MEMORY.md.",
+                                       trace_id="t2")
+    assert told == asks.HEAD_TOLD and "Add to MEMORY.md" in told
+    said = chat_mod._do_what_was_asked(mem, "Remember this: my bike lock is the blue one. Save it to MEMORY.md", trace_id="t3")
+    assert said.endswith(asks.HEAD_TOLD) and "kept it" in said
+    [kept] = folder.claims(folder.daily_path(folder.today()))
+    assert kept.text == "My bike lock is the blue one.", "the save instruction is not part of the fact"
+    assert chat_mod._do_what_was_asked(mem, "What is in my MEMORY.md? And is my memory card full?", trace_id="t4") == ""
+
+
+def test_a_block_of_the_head_is_refused_before_any_card_and_one_line_still_reaches_its_card(mem):
+    door, turn = door_for(mem), door_mod.Turn(run="r1", id="c1")
+    pinned = HEAD.split("## About you")[0].split("\n", 2)[2].strip()
+    said = door.refusal("memory_edit_head", {"action": "replace", "file": "MEMORY.md", "old_text": pinned,
+                                             "new_text": pinned.split("\n- Sign")[0]}, turn=turn, posture=Seen())
+    assert "Tidy memory now" in said and "nothing was changed" in said
+    assert door.refusal("memory_edit_head", {"action": "append", "new_text": "## Pinned"}, turn=turn, posture=Seen())
+    assert door.refusal("memory_edit_head", {"action": "remove", "old_text": "Sign emails with a first name."},
+                        turn=turn, posture=Seen()) == "", "one line of the head is still the owner's card to decide"
+    assert folder.read("MEMORY.md") == HEAD
+
+
+def _a_chat_run(conn, trace: str, question: str) -> None:
+    from core.sessions import store as sessions_mod
+    session = sessions_mod.create(conn, title="walk").id
+    asked = sessions_mod.append(conn, session, "user", question)
+    conn.execute("INSERT INTO runs (trace_id, task, ns, tier, adapter, started_ts, status, conversation_id, source, anchor_message_id) "
+                 "VALUES (?,?,?,?,?,?,?,?,?,?)", (trace, question, "work", "cheap", "ollama", 1, "running", session, "chat", asked.id))
+    conn.commit()
+
+
+def test_a_chat_turn_keeps_a_fact_only_when_the_owner_asked_and_a_task_still_keeps_one(mem):
+    door = door_for(mem)
+    _a_chat_run(mem, "r-weather", "What's the weather in Millbrook this weekend? My cousin lives there.")
+    said = door.memory_write("The owner's cousin lives in Millbrook.", turn=door_mod.Turn(run="r-weather", id="c1"), posture=Seen())
+    assert said.startswith("Refused") and "Nothing was written" in said
+    _a_chat_run(mem, "r-log", "Chunk 3 of the service log: 10:02 cache saved, memory usage 81%, store flushed.")
+    assert door.memory_write("The cache was saved at 10:02.", turn=door_mod.Turn(run="r-log", id="c1"), posture=Seen()).startswith("Refused")
+    assert folder.claims(folder.daily_path(folder.today())) == []
+    _a_chat_run(mem, "r-asked", "Read the page and save one interesting fact from it to my MEMORY.md.")
+    assert not door.memory_write("Quokkas are known for their smiling faces.", turn=door_mod.Turn(run="r-asked", id="c1"),
+                                 posture=Seen()).startswith("Refused")
+    assert not door.memory_write("The loft light switch is the left one.", turn=door_mod.Turn(run="r-task", id="c1"),
+                                 posture=Seen()).startswith("Refused"), "a run that answers no message of the owner's is not held to it"
+    assert [c.text for c in folder.claims(folder.daily_path(folder.today()))] == [
+        "Quokkas are known for their smiling faces.", "The loft light switch is the left one."]

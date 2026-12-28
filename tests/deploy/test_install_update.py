@@ -1,0 +1,177 @@
+"""`./install.sh update`, driven with fake `docker`, `git` and `sleep` first on PATH: the order of its steps, the wait for running turns and
+its 10-minute cap, `--now`, a rollback when the new version is not healthy, and the volume lists held to the compose file. The database
+steps themselves are `tests/backup/test_update_copy.py`'s."""
+
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import yaml
+
+REPO = Path(__file__).resolve().parents[2]
+OLD, NEW = "a" * 40, "b" * 40
+DIGEST = "c" * 64
+
+DOCKER = r"""#!/bin/sh
+echo "docker $*" >> "$FAKE_LOG"
+case "$*" in
+  "info --format {{.ServerVersion}}") echo 29.6.2 ;;
+  "compose version --short") echo v2.32.1 ;;
+  "image inspect"*|"tag "*) ;;
+  "compose config --volumes") printf '%s\n' $FAKE_VOLUMES ;;
+  "compose build"*) exit "${FAKE_BUILD_RC:-0}" ;;
+  "compose exec -T console python -m core.cli update busy")
+    n=$(cat "$FAKE_STATE/busy" 2>/dev/null || echo 0)
+    if [ "$n" = forever ]; then echo 2; elif [ "$n" -gt 0 ]; then echo $((n - 1)) > "$FAKE_STATE/busy"; echo 1; else echo 0; fi ;;
+  "compose run --rm --no-deps -T console python -m core.cli update copy") echo "$FAKE_DIGEST" ;;
+  "compose run --rm --no-deps -T console python -m core.cli update restore"*) echo 1 ;;
+  "compose up"*)
+    rcs=$(cat "$FAKE_STATE/up" 2>/dev/null || echo 0); first=${rcs%% *}; rest=${rcs#"$first"}; echo "${rest# }" > "$FAKE_STATE/up"
+    exit "${first:-0}" ;;
+  "compose stop"*|"compose ps"*) ;;
+  *) echo "fake docker: unexpected $*" >&2; exit 99 ;;
+esac
+"""
+
+GIT = r"""#!/bin/sh
+echo "git $*" >> "$FAKE_LOG"
+case "$1" in
+  rev-parse) cat "$FAKE_STATE/head" ;;
+  pull) echo "$FAKE_NEW" > "$FAKE_STATE/head" ;;
+  reset) echo "$4" > "$FAKE_STATE/head" ;;
+  *) exit 99 ;;
+esac
+"""
+
+
+def _update(tmp_path: Path, *args: str, busy: str = "0", up: str = "0", build_rc: int = 0, new: str = NEW,
+            volumes: str | None = None) -> tuple[subprocess.CompletedProcess, list[str]]:
+    fakes, state, repo = tmp_path / "bin", tmp_path / "state", tmp_path / "repo"
+    for folder in (fakes, state, repo / "deploy"):
+        folder.mkdir(parents=True, exist_ok=True)
+    for name, body in {"docker": DOCKER, "git": GIT, "sleep": '#!/bin/sh\necho "sleep $*" >> "$FAKE_LOG"\n'}.items():
+        (fakes / name).write_text(body, encoding="utf-8")
+        (fakes / name).chmod(0o755)
+    (repo / "docker-compose.yml").write_text("services: {}\n", encoding="utf-8")
+    for script in ("mint-secrets.sh", "keep-logs.sh"):
+        (repo / "deploy" / script).write_text("exit 0\n", encoding="utf-8")
+    (state / "head").write_text(OLD + "\n", encoding="utf-8")
+    (state / "busy").write_text(busy, encoding="utf-8")
+    (state / "up").write_text(up, encoding="utf-8")
+    copy = tmp_path / "install.sh"
+    shutil.copy(REPO / "install.sh", copy)
+    log = tmp_path / "log"
+    log.write_text("", encoding="utf-8")
+    known = _lists()
+    env = {"PATH": f"{fakes}:/usr/bin:/bin:/usr/sbin:/sbin", "HOME": str(tmp_path), "FAKE_LOG": str(log), "FAKE_STATE": str(state),
+           "FAKE_NEW": new, "FAKE_DIGEST": DIGEST, "FAKE_BUILD_RC": str(build_rc),
+           "FAKE_VOLUMES": volumes if volumes is not None else " ".join(sorted(set().union(*known.values())))}
+    done = subprocess.run(["bash", str(copy), "update", *args], cwd=repo, capture_output=True, text=True, check=False, env=env)
+    return done, log.read_text(encoding="utf-8").splitlines()
+
+
+def _at(log: list[str], start: str) -> int:
+    return next(i for i, line in enumerate(log) if line.startswith(start))
+
+
+def _lists() -> dict[str, set[str]]:
+    text = (REPO / "install.sh").read_text(encoding="utf-8")
+    return {name: set(re.search(rf'^{name}="([^"]*)"', text, re.M).group(1).split())
+            for name in ("UPDATE_WRITES", "UPDATE_LEAVES", "UPDATE_DERIVED")}
+
+
+def test_the_steps_run_in_the_specs_order(tmp_path):
+    done, log = _update(tmp_path)
+    assert done.returncode == 0, done.stdout + done.stderr
+    order = [_at(log, step) for step in (
+        "docker tag openassist:local openassist:previous", "git pull --ff-only", "docker compose build console sentinel smokescreen",
+        "docker compose exec -T console python -m core.cli update busy", "docker compose stop agent", "docker compose stop",
+        "docker compose run --rm --no-deps -T console python -m core.cli update copy", "docker compose up -d")]
+    assert order == sorted(order), log
+    assert log[_at(log, "docker compose stop agent") + 1] == "docker compose stop", "the agent drains first, then the rest stops"
+    assert not any(line.startswith("git reset") for line in log)
+    assert f"updated {OLD[:12]} -> {NEW[:12]}" in done.stdout
+
+
+def test_every_image_the_build_makes_is_kept_as_previous(tmp_path):
+    _, log = _update(tmp_path)
+    for image in ("openassist", "openassist-gateway", "openassist-smokescreen"):
+        assert f"docker tag {image}:local {image}:previous" in log
+
+
+def test_it_waits_for_running_turns_and_goes_on_when_they_end(tmp_path):
+    done, log = _update(tmp_path, busy="3")
+    assert done.returncode == 0, done.stderr
+    assert log.count("sleep 10") == 3
+    assert "updating anyway" not in done.stderr
+
+
+def test_rows_that_say_busy_for_ever_delay_the_update_ten_minutes_and_no_longer(tmp_path):
+    """The rows are the agent's: a compromised one can delay an update, never stop it."""
+    done, log = _update(tmp_path, busy="forever")
+    assert done.returncode == 0, done.stderr
+    assert sum(int(line.split()[1]) for line in log if line.startswith("sleep ")) == 600
+    assert "updating anyway" in done.stderr
+    assert _at(log, "docker compose stop agent") > _at(log, "sleep ")
+
+
+def test_now_does_not_wait(tmp_path):
+    done, log = _update(tmp_path, "--now", busy="forever")
+    assert done.returncode == 0, done.stderr
+    assert not any(line.startswith("sleep") or "update busy" in line for line in log)
+    assert "docker compose stop agent" in log
+
+
+def test_an_unhealthy_new_version_is_rolled_back_commit_images_and_database(tmp_path):
+    done, log = _update(tmp_path, up="1 0")
+    assert done.returncode == 1
+    first_up = _at(log, "docker compose up -d")
+    after = log[first_up + 1:]
+    steps = [f"git reset -q --keep {OLD}", "docker tag openassist:previous openassist:local",
+             f"docker compose run --rm --no-deps -T console python -m core.cli update restore --sha256 {DIGEST}", "docker compose up -d"]
+    where = [next(i for i, line in enumerate(after) if line.startswith(step)) for step in steps]
+    assert where == sorted(where), after
+    assert after[0] == "docker compose stop", "the failed version is stopped before anything is put back"
+    assert "the update failed at: starting the new version" in done.stderr and "Rolled back" in done.stderr
+    assert "1 approval(s) spent since were kept spent" in done.stdout
+    assert (tmp_path / "state" / "head").read_text().strip() == OLD
+
+
+def test_a_failed_build_changes_nothing_that_runs(tmp_path):
+    done, log = _update(tmp_path, build_rc=1)
+    assert done.returncode == 1 and "the build failed" in done.stderr
+    assert f"git reset -q --keep {OLD}" in log and "docker tag openassist:previous openassist:local" in log
+    assert not any(line.startswith(("docker compose stop", "docker compose up", "docker compose run")) for line in log)
+
+
+def test_a_new_version_with_a_volume_no_list_names_is_refused_before_anything_stops(tmp_path):
+    done, log = _update(tmp_path, volumes="state policy brandnew")
+    assert done.returncode == 1 and "brandnew" in done.stderr
+    assert f"git reset -q --keep {OLD}" in log
+    assert not any(line.startswith(("docker compose build", "docker compose stop")) for line in log)
+
+
+def test_already_current_does_nothing(tmp_path):
+    done, log = _update(tmp_path, new=OLD)
+    assert done.returncode == 0 and "already at the newest commit" in done.stdout
+    assert not any(line.startswith(("docker compose build", "docker compose stop")) for line in log)
+
+
+def test_an_unknown_update_argument_is_refused(tmp_path):
+    done, _ = _update(tmp_path, "--yes")
+    assert done.returncode == 1 and "unknown argument to update: --yes" in done.stderr
+
+
+def test_the_volume_lists_name_every_volume_of_the_compose_file_once():
+    lists = _lists()
+    compose = set(yaml.safe_load((REPO / "docker-compose.yml").read_text(encoding="utf-8"))["volumes"])
+    named = [v for names in lists.values() for v in names]
+    assert len(named) == len(set(named)), "a volume is in two lists"
+    assert set(named) == compose, f"compose has {sorted(compose - set(named))} no list names; the lists name {sorted(set(named) - compose)} it lacks"
+
+
+def test_a_new_versions_start_may_write_only_state_policy_audit_and_the_brokers_journal():
+    assert _lists()["UPDATE_WRITES"] == {"state", "policy", "audit", "roomslog"}

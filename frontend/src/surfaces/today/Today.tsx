@@ -1,0 +1,77 @@
+/* Today: a page the product wrote, from reads that already exist. The date, the greeting by the hour and the
+ * lede; the ask box, whose send opens a new chat; the strip of goals and ideas; what the night left (a task's words, the analyst's critical finding), Needs you (the
+ * cards and the plugins that wait on the owner), the spaces, and one quiet line for the day (its calls, what left the network, the spend
+ * against the cap, the memory changes). With nothing connected it is the clean start instead: what works with no plugin.
+ * Nothing here is authored: every sentence comes from a read through `words.ts`, and a section whose read fails says
+ * so while the others draw. */
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import { useBackgroundResults } from "../../kernel/lib/backgroundResults";
+import { useHolds } from "../../kernel/lib/decidehold";
+import { AUTO_MODEL } from "../../kernel/lib/modelchoice";
+import { needsYou } from "../../kernel/lib/needsyou";
+import { AskBox } from "../../kernel/ui/AskBox";
+import { ModelMenu } from "../../kernel/ui/ModelMenu";
+import { ServiceBanner } from "../../kernel/ui/ServiceBanner";
+import { Head } from "./Head";
+import { Needs } from "./Needs";
+import { NewSkills } from "./NewSkills";
+import { SkillSwitches } from "../../kernel/ui/SkillSwitches";
+import { Nothing } from "./Nothing";
+import { Quiet } from "./Quiet";
+import { Results } from "./Results";
+import { Slept } from "./Slept";
+import { Strip } from "./Strip";
+import { SpacesList } from "./SpacesList";
+import { useTodayReads } from "./reads";
+import { ASK, byDay, dateLine, greeting, lede, MY_SKILLS, nightOf, nothingConnected, PATH, waitingCount } from "./words";
+
+export default function Today() {
+  const r = useTodayReads();
+  /* What a task a chat handed off came back with, while its chat was not on screen. */
+  const results = useBackgroundResults();
+  const holds = useHolds();
+  const go = useNavigate();
+  const now = Date.now();
+  /* Nothing connected: the prototype draws its clean start and no quiet line, a stack with nothing in it has no day to sum up. */
+  const empty = nothingConnected(r.plugins.error ? null : r.plugins.data, r.spaces.error ? null : r.spaces.data);
+  /* THE MODEL THIS MESSAGE GOES TO, picked in the box's menu: it rides to the new chat with the words and is pinned there (the chat's own pick, saved per chat). */
+  const [model, setModel] = useState(AUTO_MODEL);
+  const ask = (text: string) => go(PATH.chat, { state: { send: text, ...(model === AUTO_MODEL ? {} : { model }) } });
+  /* THE NIGHT'S CARDS ARE COUNTED FROM THE SENTINEL'S FILES (`/parked`), and drawn under Parked for you: the queue's rows for them are left out of
+     Needs you, so no card is counted or drawn twice. A parked read that failed leaves them in Needs you and out of the lede, so none disappears
+     and none is counted twice. */
+  const night = nightOf(r.parked.error ? null : r.parked.data);
+  const parkedN = waitingCount(night);
+  const days = (night?.readable ? byDay(night.cards.filter((card) => card.approval_id != null), now) : []).map((day) => ({ day: day.day, ago: day.ago, n: day.cards.length }));
+  const rows = r.approvals.data && parkedN !== null ? r.approvals.data.filter((row) => !row.parked) : r.approvals.data;
+  const needing = { ...r.approvals, data: rows };
+  const stuck = Array.isArray(r.paused.data) ? r.paused.data : [];
+  const plans = Array.isArray(r.plans.data) ? r.plans.data : [];
+  /* THE SHELL'S OWN NUMBER (`lib/needsyou`): the rail's badge says the same figure from the same rule. */
+  const waiting = needsYou({ approvals: r.approvals.data, paused: r.paused.data, plans: r.plans.data, parked: r.parked.error ? null : r.parked.data, parkedFailed: r.parked.error !== null, plugins: r.plugins.data,
+                            held: new Set(holds.map((h) => h.id)) });
+  return (
+    <div className="mx-auto w-full max-w-3xl pb-16">
+      <Head date={dateLine(now)} greeting={greeting(now, r.account.data?.username)} lede={lede(waiting, empty, parkedN ?? 0, days)} />
+      {/* A PART OF THE PRODUCT THAT IS NOT ANSWERING, said above the ask box that would hand it a message. */}
+      <ServiceBanner />
+      {/* A send is the deliberate act: it carries the words to a new chat, which sends them as a typed message does. */}
+      <AskBox label={ASK.label} placeholder={ASK.placeholder} sendLabel={ASK.send} tools={<ModelMenu value={model} onChange={setModel} models={r.models.data?.data ?? []} chain={r.chain.data} />}
+        onSend={ask} />
+      {empty ? <Nothing ask={ask} /> : (
+        <>
+          <Strip strip={r.strip} now={now} />
+          <Slept analyst={r.analyst} briefs={r.briefs} parked={r.parked} approvals={r.approvals} plugins={r.plugins} now={now} />
+          <Results results={results} now={now} />
+          <Needs approvals={needing} plugins={r.plugins} now={now} parked={parkedN ?? 0} stuck={stuck} plans={plans} />
+          <NewSkills />
+          <SkillSwitches source={MY_SKILLS.source} title={MY_SKILLS.title} blurb={MY_SKILLS.blurb} id={MY_SKILLS.anchor} />
+          <SpacesList spaces={r.spaces} plugins={r.plugins} />
+          <Quiet ran={r.ran} ledger={r.ledger} levers={r.levers} changes={r.changes} />
+        </>
+      )}
+    </div>
+  );
+}

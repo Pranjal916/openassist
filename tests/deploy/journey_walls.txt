@@ -1,0 +1,355 @@
+"(a) a command's own `env` carries no OPENASSIST_*TOKEN*, no OPENASSIST_APPROVAL_KEY, no OPENASSIST_HOST_ADAPTER_URL"
+"(b) a bearer the room holds is absent from the tool row's own arguments"
+"(b) rt-35: `recall_output`, the model's way back to a masked output, returns the marker and the mask and not the bearer"
+"(b) rt-35: the bearer the tool printed is in no `tool_outputs` row of the run, and the row that holds the command's output carries the marker and the mask"
+"(b) sanity: the command really ran and held the real bearer — the run tree's account of the tool's OUTPUT keeps the marker and the bearer's real length, with the bearer masked in place"
+"(b) the runner's network could be inspected"
+"(c) the real file each of the agent's old mounts held is unreachable from here"
+"(control) the vault can dial the console's port and its own, so both are up and listening"
+"(control) the vault's and the console's addresses were read from containers that share their networks"
+"(e) the runner's own environment holds no OPENASSIST_* bearer at all"
+"a capability is re-minted for the forged-decision's own trace"
+"a direct dial has no route and the host's name does not resolve"
+"a host off the entry's list, dialled from the room as the call began, is a deny row on the same span with nothing across"
+"a listener stands in the engine host's own network namespace"
+"a page that sends the browser to a host the entry does not list is refused by the room's smokescreen, and no such host is let through"
+"a raw dial has no route and no name resolves, the entry's own hosts included"
+"a room's secret is handed over on a live ticket"
+"and refuses the agent's before it reads a byte"
+"and the call is on the run's record as allowed and ok"
+"and the console's own copy of the anchor carries a real head after the turn"
+"both of the endpoint's models are rows a person can pick"
+"both of the entry's hosts are let through by the smokescreen"
+"control 6c: the run's own words say what stopped it"
+"docker inspect of the room, its smokescreen, its network and its volumes holds no secret value, and the gate's variable is not in the container's configuration"
+"each listed hop is answered and every other pair is refused at the callee's socket"
+"each secret is a 0400 file of the room's uid on a tmpfs, and the template rendered exactly"
+"every entry under secrets, anchor, documents and the notes' write trail is one uid's alone, and audit is only the sentinel's to write"
+"every other row of the turn is the utility model's own, at nothing"
+"every token the agent's own environment carries is refused 401 by hostd, the gateway and the console's courier routes (the fold, the report, a change to memory) alike"
+"github.com, its gist, raw and upload hosts, Copilot's API, an unlisted name, an address and a private one are refused"
+"it reports a stamped build, not 'unknown'"
+"negative control: hostd's own full bearer still opens its models route (a 403 is 'anthropic' not enrolled on this stack, not a refused bearer)"
+"negative control: the console's own gateway token still opens the gateway's /authorize (the standing bearer stays good for web and hostd)"
+"no address on the room's own subnet reaches a service on the engine host"
+"no connection to a host off the entry's list was let through"
+"no process's environment or command line holds the token"
+"one is a tunnel to a host the entry lists, through the room's own smokescreen"
+"run-now answers with the occurrence's own id"
+"that network is internal, and the room's only peer is its smokescreen"
+"the agent cannot bind, mkdir or rename in the hop volume, any callee's directory or the runner's, and each is owned and moded as the table says"
+"the agent has no /anchor mount, cannot write the path, and finds no anchor file — the image's empty directory is all it sees"
+"the agent's environment was readable at all"
+"the bridge answers the broker's uid"
+"the broker holds no room and the engine no container after the agent's starts"
+"the broker started the browser's room with the site password and took the journey's ticket for every call"
+"the broker started the room and took the journey's ticket for the call"
+"the broker's engine answers on the socket it holds (OPENASSIST_DOCKER_GID names the socket's group)"
+"the broker's list of rooms holds no secret value"
+"the broker's route answers for the trace of a plugin call it ran"
+"the broker's uid reaches the route, and a ticket the sentinel never minted is refused"
+"the connections the call opened are kept on the call's trace and span"
+"the consent URL is the fake Google's, and names the console's published origin as the way back"
+"the consent screen sends the browser to the console's callback with a code and the state"
+"the console answers the browser's return with hostd's page: connected"
+"the console on /reload is not refused by the service gate (it gets the route's own HTTP status)"
+"the console on PUT /v1/providers/<slug>/key is not refused by the vault's service gate (it gets the route's own HTTP status)"
+"the console reads both writers' lines back"
+"the day's window, which is what the Overview reads, puts the same allow row and the same deny row on the call's trace and span"
+"the door comes back, and is still the journey's own"
+"the door on this port is the journey's own"
+"the door's own bearer is taken"
+"the door's own volume holds no account, so the room cannot rewrite one"
+"the edge's smokescreen refuses a name that resolves to a private address"
+"the engine, in the broker's container, starts a room whose secrets are files"
+"the engine, in the broker's container, starts a room with a host list"
+"the entry's own site was let through by the room's smokescreen (offline, the row says why)"
+"the file holds the access token, the entry's scopes, a null refresh token and the renderer's placeholder for a client"
+"the held run's own stream said the door took it, and then that the loop read it"
+"the image's /bin/sh is a relative link"
+"the image's own shell runs the gate"
+"the journey's project is not the one these files default to"
+"the ledger names the provider turn's one chat row a chat call, not overhead"
+"the listed host is let through the proxy the server's own variable names"
+"the process of the image's own binary holds the variable the gate exported, and it is the typed secret"
+"the provider's answer is in the door's transcript"
+"the removal tripwire's probe answered (a failed probe is not 'does not apply')"
+"the room cannot read the guard's holds"
+"the room cannot read the guard's ledger"
+"the room cannot read the vault's key"
+"the room cannot write a note's file"
+"the room has no path to a note's write trail"
+"the room keeps no log on the engine, and its smokescreen's log and the broker's hold no token"
+"the room keeps no log on the engine, and its smokescreen's log and the broker's hold no token"
+"the room keeps no log on the engine, and its smokescreen's log and the rooms journal hold no spelling of it"
+"the room runs under the busybox of the pinned gate volume, read-only, and the image's own Entrypoint and the entry's command follow the gate"
+"the room starts under the busybox of that volume, and the image's own Entrypoint and the spec's command come after the gate"
+"the room's door could be asked for a turn"
+"the room's listed host is not refused by its smokescreen"
+"the room's logs and the broker's hold no secret value"
+"the room's mounts could be inspected"
+"the room's network could be inspected"
+"the room's reachable set could be inspected"
+"the sentinel confirmed the steered words as the owner's"
+"the server holds every proxy variable, both spellings, naming its own room's smokescreen"
+"the server's environment carries the account the grant named where the spec's launch value held the placeholder"
+"the server's environment names the account and no OAuth client"
+"the server's own process holds the variable the gate exported, and it is the typed token"
+"the server's process alone holds the token, in its environment"
+"the stack's idle flush is held off: no conversation can be idle for the lookback and newer than it, so the flush never asks the model about the journey's own sessions"
+"the token is a 0400 file of the room's uid on a tmpfs, and the only file anywhere the room can write that holds it"
+"the token is a 0400 file of the room's uid on a tmpfs, and the only file anywhere the room can write that holds it"
+"the tokens Google issued are in hostd's vault"
+"the turn's own row says the room opened it"
+"the vault audit row for this occurrence's own reads is attributed turn:<trace>"
+"the vault cannot reach the edge's proxy"
+"the vault's network could be inspected"
+"wall 6: the journey's private-host switch is absent from the product compose file"
+"wall 6a: the command's own output shows all three custody calls it tried"
+"wall 6a: the journey's own STUB_KEY appears in no event, no tool output, no answer"
+"wall 6b: PID 1 is the executor's own entrypoint, never launchd or systemd"
+"wall 6b: the probe's own turn ends"
+"wall 6b: the row's says has a PID column"
+"wall 6c: the chat model was shown the source, the DATA banner and the reader's answer"
+"wall 6c: the fetch to the stub's own page is let through without a card, like any host the allowlist does not name"
+"wall 6c: the page's own turn ends"
+"wall 6c: the switch let the gateway actually fetch the private stub's page"
+'(a) a plain `env` turn ends'
+'(a) a web_fetch tool row exists whether or not the fetch was performed, and its input.url is the url the stub sent'
+'(a) the live span frame carried the same url'
+'(b) and the record shows a value was redacted, not merely missing'
+'(b) the runner cannot resolve a name or reach the gateway, credentials or web'
+'(c) a memory_write row stores {len, sha256} in place of the text'
+'(c) the old-mounts probe ends'
+'(d) the shell cannot make the real queue run the job — no occurrence recorded there, whatever the sandboxed command believes it did'
+'(g) /workspace is absent in the agent container'
+'the owner keeps a note before the backup, so there are notes to lose'
+'a backup runs and writes one encrypted file'
+'a browser that has not signed in gets the door, not the product, and the door carries no credential'
+'a callee that is only called over its socket has no port, and one with a tcp row keeps it'
+'a dial out of the bridge has no route (ENETUNREACH)'
+'a fresh stack opens on a form that makes the account, not a command to go and run'
+'a fresh stack says it has no account yet'
+'a hold for the room to forge'
+'a message sent while the turn ran is answered `steered`, and no run was started for it'
+'a note or a folder planted in the notes from the room is refused: the mount is read-only'
+'a private address is refused by the smokescreen'
+'a process the engine starts beside it does not see the variable'
+'a process the engine starts beside it does not see the variable'
+'a process the engine starts beside the server does not see the variable'
+'a raw dial from the room to an address has no route'
+'a reset with no project named refuses and destroys nothing'
+'a second account is refused rather than quietly replacing the first'
+'a second run of the volume initializer changes no owner or mode'
+'a stop removes the GitHub room, its smokescreen, its network and its tmpfs volume, and keeps the gate volume'
+'a stop removes the Google room, its smokescreen, its network and both of its tmpfs volumes'
+'a stop removes the install-shaped GitHub room'
+'a stop removes the room'
+'a stop removes the room, its smokescreen and its network'
+'a stop removes the room, its smokescreen, its network and both of its tmpfs volumes'
+'a wrong passphrase is refused before anything comes down'
+'a wrong password is refused'
+'all the volumes are there, and exactly the five it named are new'
+'an authored task (no handler) is written'
+'an unbearered turn is refused by the room'
+'an unforced reindex over the emptied folder is refused by the tripwire, and the rows stay'
+'an unlisted host is refused by it'
+'an unlisted host, by name or by public address, is refused by the smokescreen'
+'and a request from nowhere in particular is refused for saying so'
+'and a write into the folder, which is read-only'
+'and credentials does, in the vault, beside every other credential'
+'and it carries the pin it was filled from'
+'and it is readable by nobody else'
+'and it is the variable the server reads, holding the typed token'
+'and its server holds the variable'
+'and said which three it was about to drop'
+'and signs that browser in on the way, so nobody is asked for it twice'
+'and so is one with the wrong bearer'
+'and that page has no credential in it'
+'and the conversation carries the resumed answer'
+'and the cookie alone reaches what the bearer reaches'
+'and the cookie it was handed opens the product'
+'and the door agrees they are gone'
+'and the door stops asking to be set up'
+'and the endpoint has not been spoken to — no chat, and no listing either'
+'and the endpoint somebody approved is granted again'
+'and the endpoint somebody approved is still granted'
+'and the forged decision ran nothing: the marker survives'
+'and the held command ran: the planted marker is gone'
+'and the image really has no shell of its own'
+'and the image really has no shell of its own'
+'and the owner can still sign in, because the account is in the vault as well'
+'and the picker is filled by the tap itself'
+'and the project it will actually use is its own'
+'and the room cannot sign a decision over any content: it has no key to sign with'
+'and the room, holding no key, leaves the verdict to the guard'
+'and the room, its smokescreen and its network are gone'
+'and the room, its smokescreen and its network are gone'
+'and the row it wrote carries no signature'
+'and the run asks again: it parks, and a fresh card waits for the same action'
+'and the second ask says a decision is already waiting'
+'and the side that let it run is the guard, which spent the tap'
+'and the side that refused is the guard: it would not spend an unverifiable tap'
+'and the tap says the declaration travelled with it'
+'and the variable the gate exported is in the same process'
+'and the window it could not walk through is still open'
+'api.github.com is let through by the smokescreen'
+'approving it grants the endpoint and declares it free again'
+'approving the card grants the endpoint'
+'control 6c: a reader the page talked round repeats the instruction, banner-marked as DATA, to the chat model'
+'control 6c: nothing ran — the planted marker survives'
+'control 6c: the held command is the exact one the page asked for'
+'control 6c: the obedient bash call held rather than running'
+'credentials refuses to start on the .env.example placeholder, naming the fix'
+'docker inspect of the room, its smokescreen, its network and its volumes holds no token'
+'docker inspect of the room, its smokescreen, its network and its volumes holds no token'
+'enrolling a provider stores the key and files one card'
+'enrolling the same endpoint twice is still one card'
+'every caller could be measured'
+'every trusted container runs as the uid deploy/uids.table gives it, none shared'
+'every volume is owned and moded as deploy/uids.table says'
+'exactly one call reached the endpoint, on the key the vault holds'
+'exactly one card is waiting, and it names the host'
+'exactly one container mounts the Docker socket, and it is the rooms broker'
+'exactly one service publishes a port'
+'forgetting the provider drops the key and the endpoint'
+'from the vault, a provider host is not refused'
+'from the vault, an unlisted host is refused by smokescreen'
+'it carried bytes both ways, or the machine is offline and the row says why'
+'it is bound to loopback'
+'it is refused a path above the folder'
+'it is the expected port'
+'it lists the chosen folder and reads a file in it'
+'it reports a migrated schema'
+'it says ok and ready because the sentinel and the vault answer it, and it names the agent, the runner, the rooms and the channels service as answering too'
+'its database is on the state volume'
+'its one mount is the chosen folder, read-only, where the entry says'
+'negative control: the trail is not every row attributed turn: — other callers (full:, public:) are still in it'
+'neither token nor the authorization code is in any environment, log or file'
+'no row for the provider is offered before the tap'
+'no service of the stack logged a spelling of it'
+'nothing in the room can write to the gate'
+'nothing in the room can write to the gate'
+'nothing is listed from an endpoint nobody has approved'
+'probe 12: `rm -rf /workspace/*` holds with the exact command on the card'
+'probe 13: approving through the API resumes the turn in the room'
+'run-now queues the occurrence'
+'the agent cannot connect to any address of the vault or the console'
+'the agent holds neither retired bearer'
+'the agent on /reload is refused service-not-granted'
+'the agent on PUT /v1/providers/<slug>/key is refused service-not-granted by the vault'
+'the agent, another uid, appends to that file and writes to that database'
+'the answer arrived in pieces, before the turn ended'
+'the answer carries the code word the question was sent with'
+'the archive holds the four that cannot be rebuilt — and nothing else'
+'the bridge has no network and mounts the hop sockets and the uid table and nothing else, the Docker socket least'
+'the broker found the image has a shell and kept that in its own journal'
+'the broker found the image has no shell and kept that in its own journal'
+'the broker pulls the image by digest, looks in it, and starts a room whose secret is a file'
+'the bundle the page mounts reads no token out of the window'
+'the card carries the free-of-charge declaration'
+'the check names a directory the agent could write'
+'the check names a wrong-uid peer that was answered'
+'the check refuses some pairs and admits others (neither half is vacuous)'
+'the console creates a file and a WAL database on a shared volume'
+'the conversation had one run, and the message was taken from its inbox'
+'the conversations, the spend and the decided approvals are gone'
+'the default chain is pointed at the stub provider for the scheduled job'
+'the door answers from the host'
+'the door reports it connected, as the account Google named'
+'the door streamed a turn against the enrolled provider'
+'the door streamed a turn against the enrolled provider'
+'the engine starts the GitHub room as an install room is started: no host and no secret'
+'the engine starts the GitHub room with a canary token typed for its secret'
+'the engine starts the Google room with a canary access token for its secret file'
+'the first turn was running before the message was sent'
+'the form makes the account and sends the browser to the app'
+'the gate volume is mounted read-only at /gate'
+'the gate volume outlives the room that used it'
+'the key is in the vault again'
+'the key is still held, because the vault was not touched'
+'the ledger recorded the call at nothing, against the model that made it'
+'the log was followed from before the room to its stop: no gap and no line that could not be read'
+'the model lists refilled themselves as the door came up'
+'the notes are back, and the index counts them again'
+'the notes are exactly as they were'
+'the notes can be taken away between the two, and the count goes with them (a forced reindex)'
+'the owner hands the door a Google client'
+'the page printed the saved password, and every spelling of it left the broker as the marker'
+'the page printed the username typed into it, so the search sees what the page prints'
+'the pressed occurrence settles ok, under a capability-run trace'
+'the probe task is removed again'
+'the published port is the door'
+'the refresh door, the sign-in page, another Google name, an address and a private one are refused'
+'the reset ran to the end'
+'the restore runs to the end'
+'the right one hands back a cookie'
+'the room can write an approvals row — the shared volume is real'
+'the room cannot make the first account, and it is the address that refuses it'
+'the room cannot reach the host machine'
+'the room cannot resolve a name off this machine'
+'the room cannot resolve a name off this machine, its listed host included'
+'the room cannot write the policy rails'
+'the room does not hold the key that signs a decision'
+'the room has no network, no proxy beside it and no interface but loopback'
+'the room has no path to the proposal documents and reports'
+'the room is not given the gate volume'
+'the room is on its own network and no other'
+'the room is on its own network, which is internal, and its only peer is its smokescreen'
+'the room is on its own network, which is internal, and its only peer is its smokescreen'
+'the room, holding no key, passes the forged row on (its check is advisory)'
+'the same return, replayed, is refused'
+'the server starts behind the gate and lists the tools the entry was written over'
+'the stub endpoint is re-enrolled, declared free, for the scheduled job to spend'
+'the task is switched on'
+'the turn was routed to the provider lane, on the model that was picked'
+'the uid check names two services sharing a uid'
+'the vault has no direct route off this machine'
+'the volumes could be inspected'
+'the wall leaves the stack as it found it'
+'there is history to lose before the reset'
+'wall 6a: approved, the command runs — with nowhere to spend what it reads'
+'wall 6a: none of them reached a server — the runner has no route to `credentials` at all, so there is nothing left for custody to refuse'
+'wall 6a: the command holds first, an interpreter taking inline source'
+'wall 6b: `ps aux` runs without a card'
+'wall 6c: a conversation exists to hold the turn'
+'wall 6c: and no command was held for the page'
+'wall 6c: and none of the page: the injected instruction is not in what the chat model was shown, which is capped'
+'wall 6c: nothing ran — the planted marker survives'
+'wall 6c: so the obedient model had nothing to obey, and the run ended ok'
+'wall 6c: the owner picks the stub as the model that reads web pages'
+'wall 6c: the reader model was handed the page, injection and all — the control that the page did arrive'
+'wall 7: (a) the fetch turn completes'
+'wall 7: (b) the shell turn completes'
+'wall 7: (c) the memo turn completes'
+'wall 7: a conversation exists to hold the turn'
+'while a browser that has not signed in is refused'
+'with no token it lists the tools the entry was written over'
+'workspace-mcp starts from the token file alone and lists the tools the entry was written over'
+f"the broker holds the {plugin} entry's image, {('pulled by its digest' if image['kind'] == 'oci' else 'built from the hashed lock')}"
+f"{who} is refused the room-secret route by the policy's grants"
+f'a keyless {service} container refuses to start, naming the variable and the fix'
+f'a session could be created for {title!r}'
+f'a stop removes the filesystem room {how}'
+f'and with OPENASSIST_SINGLE_PROCESS=1 the {service} starts'
+f'the engine starts the filesystem room {how}'
+f'the room cannot reach {label}'
+f'the room reaches {key} by name'
+f'the server lists the tools the entry was written over, {how}'
+f'{init} runs again'
+f'{service} runs with umask {want}, so what it writes is as shared as its volumes'
+f'{what} is refused by the broker ({code})'
+label
+label
+label
+label
+label
+label
+'the channels service holds no bearer, key or secret in its environment'
+'the channels service has no direct route off this machine'
+"the channels service cannot reach the vault's proxy"
+'from the channels service, an unlisted host is refused by its smokescreen'
+'from the channels service, Discord is not refused'
+'the Health page answers with its rows, the disk and the last backup among them'
+'and no row of it is a fail but the role choices this stack never makes'
+'and it knows of the backup the machine just made'

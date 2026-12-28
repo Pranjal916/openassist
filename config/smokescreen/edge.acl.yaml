@@ -1,0 +1,8 @@
+# The edge reaches the open web, and the edge's own policy (gateway/internal/egress) decides which
+# host a tool call may name. Smokescreen's part is the address: it refuses every private, loopback and
+# link-local answer, and this instance carries no exception.
+version: v1
+services: []
+default:
+  project: edge
+  action: open

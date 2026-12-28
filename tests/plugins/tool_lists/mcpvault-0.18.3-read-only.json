@@ -1,0 +1,161 @@
+{
+ "from": "the 11 tools @bitbonsai/mcpvault 0.18.3 lists when started with --read-only (dist/src/createServer.js `tools/list`): a copy recorded from one live run on a scratch vault, names and argument names as the server sends them, a description cut to its first sentence, and no annotation, because the server declares none. The seven tools that change a vault are not listed in this mode and answer an error if called. The journey compares this copy to a live tools/list.",
+ "tools": [
+  {
+   "name": "read_note",
+   "description": "Read a note from the Obsidian vault",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {},
+     "prettyPrint": {}
+    },
+    "required": [
+     "path"
+    ]
+   }
+  },
+  {
+   "name": "list_directory",
+   "description": "List files and directories in the vault (includes non-note filenames, while read/write tools remain note-only)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {},
+     "prettyPrint": {}
+    }
+   }
+  },
+  {
+   "name": "search_notes",
+   "description": "Search for notes in the vault by content or frontmatter",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {},
+     "limit": {},
+     "searchContent": {},
+     "searchFrontmatter": {},
+     "caseSensitive": {},
+     "pathPrefix": {},
+     "excludePaths": {},
+     "prettyPrint": {}
+    },
+    "required": [
+     "query"
+    ]
+   }
+  },
+  {
+   "name": "read_multiple_notes",
+   "description": "Read multiple notes in a batch (max 10 files)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "paths": {},
+     "includeContent": {},
+     "includeFrontmatter": {},
+     "prettyPrint": {}
+    },
+    "required": [
+     "paths"
+    ]
+   }
+  },
+  {
+   "name": "get_notes_info",
+   "description": "Get metadata for notes without reading full content",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "paths": {},
+     "prettyPrint": {}
+    },
+    "required": [
+     "paths"
+    ]
+   }
+  },
+  {
+   "name": "get_frontmatter",
+   "description": "Extract frontmatter from a note without reading the content",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {},
+     "prettyPrint": {}
+    },
+    "required": [
+     "path"
+    ]
+   }
+  },
+  {
+   "name": "get_vault_stats",
+   "description": "Get vault statistics including total notes, folders, size, and recently modified files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "recentCount": {},
+     "prettyPrint": {}
+    }
+   }
+  },
+  {
+   "name": "list_all_tags",
+   "description": "List all tags across the vault with occurrence counts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "prettyPrint": {}
+    }
+   }
+  },
+  {
+   "name": "wiki_link",
+   "description": "Read an Obsidian wiki link.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "document": {},
+     "prettyPrint": {}
+    },
+    "required": [
+     "document"
+    ]
+   }
+  },
+  {
+   "name": "get_note_outline",
+   "description": "Get the heading structure of a note without reading its full content.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {},
+     "prettyPrint": {}
+    },
+    "required": [
+     "path"
+    ]
+   }
+  },
+  {
+   "name": "read_note_lines",
+   "description": "Read a specific line range from a note.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {},
+     "startLine": {},
+     "endLine": {},
+     "prettyPrint": {}
+    },
+    "required": [
+     "path",
+     "startLine",
+     "endLine"
+    ]
+   }
+  }
+ ]
+}

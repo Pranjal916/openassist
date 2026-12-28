@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "maintained_within_days": 365,
+  "rows": [
+    {"name": "open-hosts", "when": {"hosts": "open"}, "tier": "high", "reason": "it can reach many hosts or a whole domain"},
+    {"name": "memory-write", "when": {"memory": "write"}, "tier": "high", "reason": "it asks to write to your memory"},
+    {"name": "unmaintained", "when": {"maintained": false}, "tier": "high", "reason": "its upstream is not maintained"},
+    {"name": "remote-shell", "when": {"shell": true}, "tier": "high", "reason": "it can run commands on your machines over SSH"},
+    {"name": "ours", "when": {"publisher": "ours"}, "tier": "low", "reason": "it is made by this product"},
+    {"name": "checked-reads", "when": {"publisher": "checked", "block": true, "hosts": ["none", "named"], "send_tools": {"max": 0}},
+     "tier": "low", "reason": "a checked publisher, and it sends nothing"},
+    {"name": "checked", "when": {"publisher": "checked"}, "tier": "medium", "reason": "a checked publisher, with a send tool"},
+    {"name": "other-named", "when": {"publisher": "other", "block": true, "hosts": "named", "maintained": true}, "tier": "medium",
+     "reason": "an unchecked publisher, with named hosts"},
+    {"name": "default", "when": {}, "tier": "medium", "reason": "no row says otherwise"}
+  ]
+}

@@ -1,0 +1,16 @@
+From: Larkspur Home <hello@larkspur-home.example>
+To: owner@example.com
+Subject: The October sale: sofas from $1,299
+Date: Fri, 24 Oct 2026 08:00:00 -0700
+
+Fall is here, and so are the prices.
+
+The Marlowe sofa is now $1,299.00 (was $1,899.00). Item #482913. Free shipping on orders over $500, and 120000 reward points are waiting in your account.
+
+Visit the showroom at 1200 Market Street, San Francisco, CA 94107, or call 415-555-0199. Over 250,000 homes furnished since 2009.
+
+Browse the sale: https://larkspur-home.example/fall-sale?utm_source=newsletter&utm_medium=email&utm_campaign=october_roundup
+Lighting, page two: https://larkspur-home.example/lighting?page=2&sort=newest
+How we check it is you at the till: https://larkspur-home.example/help/how-to-verify-your-identity
+
+You are receiving this because you signed up in store. Manage preferences: https://larkspur-home.example/preferences?list=weekly

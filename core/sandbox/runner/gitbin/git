@@ -1,0 +1,85 @@
+#!/bin/sh
+# THE RUNNER'S `git` (`core/sandbox/runner/protocol.py`, GIT_WRAPPER_DIR, first on a command's PATH): the next `git` on PATH, with two walls a
+# repository's own config cannot pass. (1) Every per-driver key that names a program (a filter's clean/smudge/process, a diff driver's
+# textconv/command, a merge driver, a trailer command, a per-command pager) is set empty as a command-line setting, which outranks the
+# repository's and runs nothing; the keys are read with the line's own global options (`-C`, `--git-dir`), and handed over as
+# `GIT_CONFIG_KEY_n` pairs, since a driver's name may hold `=` that `-c` would split on. (2) `--no-ext-diff --no-textconv` go right after
+# `diff`, `log` or `show` for `diff.external`. The fixed keys (`core.fsmonitor`, `core.hooksPath`, `gpg.program`, …) are forced in the
+# environment instead (`protocol.GIT_FORCED`). An explicit `--ext-diff` or `--textconv` later on the line still wins; the gateway holds it.
+set -f
+real=
+IFS=:
+for dir in $PATH; do
+	if [ -n "$dir" ] && [ -x "$dir/git" ] && ! [ "$dir/git" -ef "$0" ]; then
+		real=$dir/git
+		break
+	fi
+done
+unset IFS
+if [ -z "$real" ]; then
+	echo "git: not found" >&2
+	exit 127
+fi
+
+# Each word is moved to the end in turn, so the line keeps its order; the two options go in after the subcommand, the first word past
+# git's own options (`-C <dir>`, `-c <key=value>` and the others that take the next word). `globals` counts the words before it.
+n=$#
+sub=
+globals=0
+while [ "$n" -gt 0 ]; do
+	arg=$1
+	shift
+	n=$((n - 1))
+	set -- "$@" "$arg"
+	[ -n "$sub" ] && continue
+	case $arg in
+	-C | -c | --git-dir | --work-tree | --namespace | --config-env | --super-prefix | --attr-source | --shallow-file)
+		if [ "$n" -gt 0 ]; then
+			set -- "$@" "$1"
+			shift
+			n=$((n - 1))
+			globals=$((globals + 1))
+		fi
+		;;
+	-*) ;;
+	diff | log | show)
+		sub=$arg
+		set -- "$@" --no-ext-diff --no-textconv
+		continue
+		;;
+	*)
+		sub=$arg
+		continue
+		;;
+	esac
+	globals=$((globals + 1))
+done
+
+# drivers prints the names of the keys that name a program, read with the line's first `$1` words (its global options).
+drivers() {
+	k=$1
+	shift
+	total=$#
+	i=0
+	while [ "$i" -lt "$total" ]; do
+		[ "$i" -lt "$k" ] && set -- "$@" "$1"
+		shift
+		i=$((i + 1))
+	done
+	"$real" "$@" config --name-only --get-regexp \
+		'^(filter\..*\.(clean|smudge|process)|diff\..*\.(textconv|command)|merge\..*\.driver|trailer\..*\.(command|cmd)|pager\..*)$' 2>/dev/null
+}
+
+if [ -n "$sub" ]; then
+	count=${GIT_CONFIG_COUNT:-0}
+	keys=$(drivers "$globals" "$@")
+	IFS='
+'
+	for key in $keys; do
+		export "GIT_CONFIG_KEY_$count=$key" "GIT_CONFIG_VALUE_$count="
+		count=$((count + 1))
+	done
+	unset IFS
+	export GIT_CONFIG_COUNT="$count"
+fi
+exec "$real" "$@"

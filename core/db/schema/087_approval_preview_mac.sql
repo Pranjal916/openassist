@@ -1,0 +1,13 @@
+-- The tag that binds a card's TEXT to the call it is a card for.
+--
+-- A tap is signed over the fingerprint of the held arguments, and the card shows `action`,
+-- the guard's rendering of them. Both sit in this table, which the room can write, so the
+-- rendering could be reworded — a dangerous command shown as a harmless one — while the
+-- fingerprint, the tap and the resume all still agreed. The guard mints this over `action`
+-- and the fingerprint together, keyed by the approval key the room does not hold
+-- (`gateway/internal/policy.PreviewMAC`); the door verifies it before it offers approve
+-- (`core/security/approvals.card_view`).
+--
+-- NULLABLE: a preview folded before this migration, or on a host with no key, has none. With
+-- a key, a tool-call preview without a tag that verifies can be denied and not approved.
+ALTER TABLE approval_previews ADD COLUMN preview_mac TEXT;

@@ -1,0 +1,94 @@
+# The maintainer's process
+
+How a change reaches `master`, for the maintainers. A contributor needs none of this:
+[`CONTRIBUTING.md`](../../CONTRIBUTING.md) is their page. `make check`, `make openapi` and the fork check run `gen_openapi.py`, `gen_docs.py`,
+`check_scope.py` and `repo_sets.py` from `tools/`.
+
+## Rules that bind the repository
+
+**The tree is the published artifact, so the tree is what is guarded.** No account slugs, no private
+repository URLs, no personal or home-lab values in committed files (`deploy/no-identity.py`). Write the fact in;
+never cite a private ledger.
+
+**Commit identity has one home:** [`AGENTS.md`](../../AGENTS.md), "Commits keep the existing register".
+
+**Production runs a package, not a checkout.** `dev_root()` is where the repository is (`.env`,
+`.venv`, `frontend/src`, the git working tree); none of it exists on an installed instance.
+`shipped_root()` is where the data the product reads at runtime lives.
+
+**Use industry-standard tooling** to measure the repository, and install no new instrument on a session's own
+authority. Not done on purpose: load testing (single user) and dependency source review (identity and CVE feed
+only).
+
+## Where the work is
+
+Open work is the repository's GitHub issues; a PR that finishes one says `Closes #N`. Repository settings and rulesets
+are managed as code outside this tree, so a setting changed in the GitHub UI is drift and is put back.
+
+## Review
+
+The reviewer reads [`REVIEW.md`](REVIEW.md) and the PR, including the critical set (`tools/repo_sets.py`), and
+leaves each finding as an inline comment on its line.
+
+**A security path** (every path in `.github/CODEOWNERS`) gets a second pass at the same head: a separate reviewer, a
+different model where one is available, given the PR and `REVIEW.md` but not the first review. Two review rounds at
+most. Every thread and every review with findings gets a one-line reply (`Fixed in <sha>` or why declined) and is
+resolved before the merge.
+
+## Merging
+
+The `master` ruleset requires a PR, one approving review from a code owner, the `check` (or `check-fork`), `gitleaks`
+and `pr-text` checks, a clean CodeQL result and every thread resolved; history stays linear and nothing force-pushes or
+deletes `master`. PRs merge by squash, titled and described by the PR. No workflow merges from a label and none pushes
+to `master` with the workflow token.
+
+- **A fork's PR** runs its workflows only after a maintainer approves the run; its code runs with a read-only token
+  and no secret (`ci.yml`). GitHub withholds the private term list from it too, so its `pr-text` fails saying so:
+  before merging, run `make premerge PR=<n>`, which sweeps its files, title, body and commits with the local list.
+- **The private term list never meets a PR's code.** `pr-text.yml` sweeps a PR's files and text with the base
+  branch's script; `ci.yml` gives the list to master's runs only.
+- **Release tags** (`v*`) are created by maintainers only.
+
+## Where checks run
+
+Every job runs on a GitHub-hosted runner.
+
+- **A PR** runs `ci.yml` `check`, the quick tier: lint, import layering, the identity sweep, the API contract, the
+  frontend build and vitest, `tests/architecture`, `tests/repo`, `tests/settings`, `tests/contract`. **A fork's PR** runs
+  `check-fork`: the same plus the unit suites, read-only token, no secret. `security-scan.yml` runs gitleaks (blocking)
+  and CodeQL (report-only).
+- **The full check** is the nightly's on master, `check-full.yml` on a dispatch, or a maintainer's own `make check`.
+- **The nightly** runs `make check` on master if anything landed in 25 hours; red opens the one
+  `ci-nightly` issue, which means master is red: fix it first.
+- **A public repository never registers self-hosted runners** (`tests/repo/test_workflow_hygiene.py`).
+
+## The local lanes
+
+- **`make journey`** brings a stack up and asserts the walls: only when compose, a Dockerfile under `deploy/`,
+  `deploy/journey.py`, a network definition or the wire moved; once, at the tip. `make gate` is check plus
+  journey.
+- **`make ui-journeys`** runs before the full check on a UI story: Playwright at two viewports on a throwaway
+  local Docker stack that it builds, seeds and tears down itself. The browser installs inside the checkout
+  (`PLAYWRIGHT_BROWSERS_PATH=0`).
+- **A walk, a test or a bench against a stack that holds real memory marks its chats as a machine's**, or it writes
+  fixtures into the owner's notes and curation promotes them as the owner's own facts. A driven
+  browser does it by itself (`navigator.webdriver`, `frontend/src/kernel/lib/attribution.ts`); a script sends
+  `"attribution": "test_poke"` in its `POST /api/v1/sessions` body (`tools/bench`, `tools/longchat`). Such a chat
+  keeps and forgets nothing in memory and feeds no extraction or curation (`core/sessions/automation.py`,
+  `tests/memory/test_automation_writes_no_memory.py`). Its calls to the memory pages' routes carry `X-OpenAssist-Automation: test_poke`
+  (a driven browser sends it on every call; a script sets it), and those routes then write nothing. A script that writes memory on purpose
+  or a journey that tests memory runs against a throwaway stack.
+
+## Tools outside `make check`
+
+`tools/` checks claims about the product; the running stack never imports it. Each script's header is its contract
+(knobs, exit codes). None of these is a step of `make check`; each has one smoke test in `tests/tools/`, plus the
+walls that guard a secret, a privacy property or a gate.
+
+| tool | what it measures |
+|---|---|
+| `make soak-memory` (`tools/soak_memory.py`) | a scripted week through the real memory door and curation |
+| `make bench-memory` (`tools/bench/memory_bench.py`) | recall per retrieval arm on `tests/fixtures/memory-bench/`; its floors are held by `tests/memory/test_memory_bench*.py` |
+| `tools/bench/turn_bench.py` | a chat turn's timing on a stack you name, from each run's trace |
+| `tools/longchat/run.py` | compaction on one long scripted chat (`docs/specs/compaction-v2.md`, "Tests") |
+| `tools/journey-sweep.sh` | removes what a journey leaves in the runner's Docker |

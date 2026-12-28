@@ -1,0 +1,936 @@
+{
+  "version": 3,
+  "common_list_version": 1,
+  "contract": "contracts/private-marks.md",
+  "key_derivation": {
+    "approval_key_hex": "5f3c9a1e7b2d4c6f8a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f",
+    "label": "openassist/private-marks/v1",
+    "derived_key_hex": "65fb2077d4af39a24f396092b68c6d5b998c7075b61404bb579942274486a5e8"
+  },
+  "key_hex": "65fb2077d4af39a24f396092b68c6d5b998c7075b61404bb579942274486a5e8",
+  "common": [
+    "flat",
+    "street",
+    "shipped",
+    "order",
+    "with",
+    "from",
+    "this",
+    "that",
+    "rose",
+    "will"
+  ],
+  "vectors": [
+    {
+      "text": "Sam Lee",
+      "tokens": [
+        "sam",
+        "lee"
+      ]
+    },
+    {
+      "text": "SAM LEE",
+      "tokens": [
+        "sam",
+        "lee"
+      ]
+    },
+    {
+      "text": "sam-lee",
+      "tokens": [
+        "sam",
+        "lee"
+      ]
+    },
+    {
+      "text": "sam.lee@example.com",
+      "tokens": [
+        "sam",
+        "lee",
+        "example",
+        "com"
+      ]
+    },
+    {
+      "text": "Sam  Lee   (he/him)",
+      "tokens": [
+        "sam",
+        "lee",
+        "he",
+        "him"
+      ]
+    },
+    {
+      "text": "Order #48213-ZX, shipped 2026-10-27",
+      "tokens": [
+        "order",
+        "48213",
+        "zx",
+        "shipped",
+        "2026",
+        "10",
+        "27"
+      ]
+    },
+    {
+      "text": "passport no 87654321",
+      "tokens": [
+        "passport",
+        "no",
+        "87654321"
+      ]
+    },
+    {
+      "text": "123-45-6789",
+      "tokens": [
+        "123",
+        "45",
+        "6789"
+      ]
+    },
+    {
+      "text": "4111 1111 1111 1111",
+      "tokens": [
+        "4111",
+        "1111",
+        "1111",
+        "1111"
+      ]
+    },
+    {
+      "text": "X12345678",
+      "tokens": [
+        "x12345678"
+      ]
+    },
+    {
+      "text": "REF0123456789",
+      "tokens": [
+        "ref0123456789"
+      ]
+    },
+    {
+      "text": "Amelia's flat is on 14th Street",
+      "tokens": [
+        "amelia",
+        "s",
+        "flat",
+        "is",
+        "on",
+        "14th",
+        "street"
+      ]
+    },
+    {
+      "text": "it's",
+      "tokens": [
+        "it",
+        "s"
+      ]
+    },
+    {
+      "text": "O'Brien",
+      "tokens": [
+        "o",
+        "brien"
+      ]
+    },
+    {
+      "text": "c3po & r2d2",
+      "tokens": [
+        "c3po",
+        "r2d2"
+      ]
+    },
+    {
+      "text": "https://example.com/path/to/page?q=sam+lee&n=42",
+      "tokens": [
+        "https",
+        "example",
+        "com",
+        "path",
+        "to",
+        "page",
+        "q",
+        "sam",
+        "lee",
+        "n",
+        "42"
+      ]
+    },
+    {
+      "text": "/people/sam-lee.md",
+      "tokens": [
+        "people",
+        "sam",
+        "lee",
+        "md"
+      ]
+    },
+    {
+      "text": "tab\tand\nnewline",
+      "tokens": [
+        "tab",
+        "and",
+        "newline"
+      ]
+    },
+    {
+      "text": "",
+      "tokens": []
+    },
+    {
+      "text": "   ",
+      "tokens": []
+    },
+    {
+      "text": "!!!",
+      "tokens": []
+    },
+    {
+      "text": "a",
+      "tokens": [
+        "a"
+      ]
+    },
+    {
+      "text": "A1",
+      "tokens": [
+        "a1"
+      ]
+    },
+    {
+      "text": "Zoë Saldaña",
+      "tokens": [
+        "zo",
+        "ë",
+        "salda",
+        "ñ",
+        "a"
+      ]
+    },
+    {
+      "text": "straße",
+      "tokens": [
+        "stra",
+        "ß",
+        "e"
+      ]
+    },
+    {
+      "text": "İstanbul",
+      "tokens": [
+        "İ",
+        "stanbul"
+      ]
+    },
+    {
+      "text": "İSTANBUL",
+      "tokens": [
+        "İ",
+        "stanbul"
+      ]
+    },
+    {
+      "text": "日本語 テスト",
+      "tokens": [
+        "日本語",
+        "テスト"
+      ]
+    },
+    {
+      "text": "שלום Sam",
+      "tokens": [
+        "שלום",
+        "sam"
+      ]
+    },
+    {
+      "text": "😀 hi",
+      "tokens": [
+        "😀",
+        "hi"
+      ]
+    },
+    {
+      "text": "naïve",
+      "tokens": [
+        "nai",
+        "̈",
+        "ve"
+      ]
+    },
+    {
+      "text": "sam lee",
+      "tokens": [
+        "sam",
+        " ",
+        "lee"
+      ]
+    },
+    {
+      "text": "café CAFÉ",
+      "tokens": [
+        "caf",
+        "é",
+        "caf",
+        "É"
+      ]
+    },
+    {
+      "text": "Ωmega 42",
+      "tokens": [
+        "Ω",
+        "mega",
+        "42"
+      ]
+    }
+  ],
+  "mark_sets": [
+    {
+      "text": "Sam Lee",
+      "class": "n",
+      "marks": [
+        {
+          "tokens": [
+            "sam",
+            "lee"
+          ],
+          "mark": "e130250e353409d1"
+        }
+      ]
+    },
+    {
+      "text": "Zoë Saldaña",
+      "class": "n",
+      "marks": [
+        {
+          "tokens": [
+            "salda"
+          ],
+          "mark": "6edea1188b20b345"
+        },
+        {
+          "tokens": [
+            "zo",
+            "ë"
+          ],
+          "mark": "ee88f7e0e5fe36dd"
+        },
+        {
+          "tokens": [
+            "ë",
+            "salda"
+          ],
+          "mark": "caad0b7dd51bd393"
+        },
+        {
+          "tokens": [
+            "salda",
+            "ñ"
+          ],
+          "mark": "40fc592032dc3493"
+        },
+        {
+          "tokens": [
+            "ñ",
+            "a"
+          ],
+          "mark": "6d5824a4b619fdca"
+        },
+        {
+          "tokens": [
+            "zo",
+            "ë",
+            "salda"
+          ],
+          "mark": "94c9f2ce70801a17"
+        },
+        {
+          "tokens": [
+            "ë",
+            "salda",
+            "ñ"
+          ],
+          "mark": "3d0a2fefd9d9a560"
+        },
+        {
+          "tokens": [
+            "salda",
+            "ñ",
+            "a"
+          ],
+          "mark": "0258762fd6dc3de7"
+        }
+      ]
+    },
+    {
+      "text": "Sam",
+      "class": "n",
+      "marks": []
+    },
+    {
+      "text": "Amelia Baker",
+      "class": "n",
+      "marks": [
+        {
+          "tokens": [
+            "amelia"
+          ],
+          "mark": "6cbb4480e371a762"
+        },
+        {
+          "tokens": [
+            "baker"
+          ],
+          "mark": "45a653cc8bbc7265"
+        },
+        {
+          "tokens": [
+            "amelia",
+            "baker"
+          ],
+          "mark": "b979287f3e89be81"
+        }
+      ]
+    },
+    {
+      "text": "Amelia",
+      "class": "n",
+      "marks": [
+        {
+          "tokens": [
+            "amelia"
+          ],
+          "mark": "6cbb4480e371a762"
+        }
+      ]
+    },
+    {
+      "text": "Rose Will",
+      "class": "n",
+      "marks": [
+        {
+          "tokens": [
+            "rose",
+            "will"
+          ],
+          "mark": "e07f53c9b65f9b36"
+        }
+      ]
+    },
+    {
+      "text": "Nora",
+      "class": "n",
+      "marks": [
+        {
+          "tokens": [
+            "nora"
+          ],
+          "mark": "05d848bfdeed73ad"
+        }
+      ]
+    },
+    {
+      "text": "Sam.Lee@Example.com",
+      "class": "e",
+      "marks": [
+        {
+          "tokens": [
+            "sam.lee@example.com"
+          ],
+          "mark": "2cd01021a5c05d44"
+        }
+      ]
+    },
+    {
+      "text": "no address here",
+      "class": "e",
+      "marks": []
+    },
+    {
+      "text": "Amelia's flat is on 14th Street",
+      "class": "p",
+      "marks": [
+        {
+          "tokens": [
+            "amelia",
+            "s",
+            "flat",
+            "is"
+          ],
+          "mark": "df37cb5171beed02"
+        },
+        {
+          "tokens": [
+            "flat",
+            "is",
+            "on",
+            "14th"
+          ],
+          "mark": "70e39980acb64bed"
+        },
+        {
+          "tokens": [
+            "is",
+            "on",
+            "14th",
+            "street"
+          ],
+          "mark": "56ebf5638b84f456"
+        }
+      ]
+    },
+    {
+      "text": "Order #48213-ZX, shipped 2026-10-27",
+      "class": "p",
+      "marks": [
+        {
+          "tokens": [
+            "order",
+            "48213",
+            "zx",
+            "shipped"
+          ],
+          "mark": "ce3a13864c3f5c3f"
+        },
+        {
+          "tokens": [
+            "48213",
+            "zx",
+            "shipped",
+            "2026"
+          ],
+          "mark": "4c36e5d38154dc58"
+        },
+        {
+          "tokens": [
+            "zx",
+            "shipped",
+            "2026",
+            "10"
+          ],
+          "mark": "a0eb62ddd75c48ca"
+        },
+        {
+          "tokens": [
+            "shipped",
+            "2026",
+            "10",
+            "27"
+          ],
+          "mark": "cefd878d77a09482"
+        }
+      ]
+    },
+    {
+      "text": "flat is on",
+      "class": "p",
+      "marks": []
+    },
+    {
+      "text": "passport no 87654321",
+      "class": "d",
+      "marks": [
+        {
+          "tokens": [
+            "87654321"
+          ],
+          "mark": "2c3d577a1175e774"
+        }
+      ]
+    },
+    {
+      "text": "Order #48213-ZX, shipped 2026-10-27",
+      "class": "d",
+      "marks": []
+    },
+    {
+      "text": "REF0123456789",
+      "class": "d",
+      "marks": []
+    },
+    {
+      "text": "My library card at the Larkspur branch is MARLOW-5823.",
+      "class": "i",
+      "marks": [
+        {
+          "tokens": [
+            "marlow5823"
+          ],
+          "mark": "2893e32344a7cde9"
+        }
+      ]
+    },
+    {
+      "text": "card:MARLOW-5823",
+      "class": "i",
+      "marks": [
+        {
+          "tokens": [
+            "cardmarlow5823"
+          ],
+          "mark": "574e72a3ae6fc459"
+        },
+        {
+          "tokens": [
+            "marlow5823"
+          ],
+          "mark": "2893e32344a7cde9"
+        }
+      ]
+    },
+    {
+      "text": "Account 6630 1844 2715 9 at the credit union",
+      "class": "i",
+      "marks": [
+        {
+          "tokens": [
+            "account6630"
+          ],
+          "mark": "c1df8d2a85aab0ea"
+        },
+        {
+          "tokens": [
+            "account66301844"
+          ],
+          "mark": "df9cfccb6a6b27c7"
+        },
+        {
+          "tokens": [
+            "account663018442715"
+          ],
+          "mark": "87542e5a5685956c"
+        },
+        {
+          "tokens": [
+            "account6630184427159"
+          ],
+          "mark": "f3b6be1e6c199b8d"
+        },
+        {
+          "tokens": [
+            "66301844"
+          ],
+          "mark": "94f12ec070e0cbf5"
+        },
+        {
+          "tokens": [
+            "663018442715"
+          ],
+          "mark": "f4917f12e0cb43f2"
+        },
+        {
+          "tokens": [
+            "6630184427159"
+          ],
+          "mark": "9432dfd1472d0653"
+        },
+        {
+          "tokens": [
+            "18442715"
+          ],
+          "mark": "1b333fd9df860fd2"
+        },
+        {
+          "tokens": [
+            "184427159"
+          ],
+          "mark": "13a32ba26a66bb51"
+        }
+      ]
+    },
+    {
+      "text": "Passport X7710352 renewed",
+      "class": "i",
+      "marks": [
+        {
+          "tokens": [
+            "x7710352"
+          ],
+          "mark": "2348306b592423d4"
+        }
+      ]
+    },
+    {
+      "text": "MARLOW 5823",
+      "class": "i",
+      "marks": [
+        {
+          "tokens": [
+            "marlow5823"
+          ],
+          "mark": "2893e32344a7cde9"
+        }
+      ]
+    },
+    {
+      "text": "Met on 2026-11-17 at 10:30, paid $1,250.00 for v2.4.1 in FY2026",
+      "class": "i",
+      "marks": []
+    },
+    {
+      "text": "Synced 2026-11-17T10:30:00Z",
+      "class": "i",
+      "marks": []
+    },
+    {
+      "text": "see https://example.com/cards/MARLOW-5823",
+      "class": "i",
+      "marks": []
+    },
+    {
+      "text": "Locker 31, code 9076",
+      "class": "i",
+      "marks": []
+    },
+    {
+      "text": "Library card MARLOW 5823, kept in the blue folder",
+      "class": "i",
+      "marks": [
+        {
+          "tokens": [
+            "marlow5823"
+          ],
+          "mark": "2893e32344a7cde9"
+        }
+      ]
+    }
+  ],
+  "shapes": [
+    {
+      "text": "123-45-6789",
+      "shapes": [
+        "ssn"
+      ]
+    },
+    {
+      "text": "4111 1111 1111 1111",
+      "shapes": [
+        "card"
+      ]
+    },
+    {
+      "text": "4111111111111111",
+      "shapes": [
+        "card"
+      ]
+    },
+    {
+      "text": "5500 0000 0000 0004",
+      "shapes": [
+        "card"
+      ]
+    },
+    {
+      "text": "GB82 WEST 1234 5698 7654 32",
+      "shapes": [
+        "iban"
+      ]
+    },
+    {
+      "text": "X12345678",
+      "shapes": [
+        "passport"
+      ]
+    },
+    {
+      "text": "X-012345678",
+      "shapes": [
+        "passport"
+      ]
+    },
+    {
+      "text": "passport no 87654321",
+      "shapes": [
+        "labelled"
+      ]
+    },
+    {
+      "text": "SSN: 078051120",
+      "shapes": [
+        "labelled"
+      ]
+    },
+    {
+      "text": "sk-ant-api03-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "shapes": [
+        "credential"
+      ]
+    },
+    {
+      "text": "sk-a1B2a1B2a1B2a1B2a1B2a1B2a1B2a1B2a1B2a1B2a1B2a1B2",
+      "shapes": [
+        "credential"
+      ]
+    },
+    {
+      "text": "sk-proj-x9Y8x9Y8x9Y8x9Y8x9Y8x9Y8x9Y8x9Y8x9Y8x9Y8x9Y8x9Y8x9Y8x9Y8x9Y8x9Y8x9Y8x9Y8x9Y8x9Y8",
+      "shapes": [
+        "credential"
+      ]
+    },
+    {
+      "text": "sk_live_4eC39HqLyjWDarjtT1zdp7dc",
+      "shapes": [
+        "credential"
+      ]
+    },
+    {
+      "text": "ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+      "shapes": [
+        "credential"
+      ]
+    },
+    {
+      "text": "github_pat_AAAAAAAAAAAAAAAAAAAAAA_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "shapes": [
+        "credential"
+      ]
+    },
+    {
+      "text": "xoxb-1234567890123-1234567890123-abcdefghijklmnopqrstuvwx",
+      "shapes": [
+        "credential"
+      ]
+    },
+    {
+      "text": "AKIAIOSFODNN7EXAMPLE",
+      "shapes": [
+        "credential"
+      ]
+    },
+    {
+      "text": "AIzaSyX1234567890abcdefghijklmnopqrstuv",
+      "shapes": [
+        "credential"
+      ]
+    },
+    {
+      "text": "Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123",
+      "shapes": [
+        "credential"
+      ]
+    },
+    {
+      "text": "Authorization: Basic dXNlcjpwYXNz",
+      "shapes": [
+        "credential"
+      ]
+    },
+    {
+      "text": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+      "shapes": [
+        "credential"
+      ]
+    },
+    {
+      "text": "pageToken=09876543210987654321",
+      "shapes": []
+    },
+    {
+      "text": "pageToken=41111111111111112345",
+      "shapes": []
+    },
+    {
+      "text": "41111111111111112345",
+      "shapes": []
+    },
+    {
+      "text": "syncToken=CPjQ5v-k7IgDEPjQ5v-k7IgDGAUg",
+      "shapes": []
+    },
+    {
+      "text": "https://docs.google.com/document/d/1aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789abcdef/edit",
+      "shapes": []
+    },
+    {
+      "text": "https://www.youtube.com/playlist?list=PLabcdefghijklmnopqrstuvwxyz0123456789",
+      "shapes": []
+    },
+    {
+      "text": "https://www.reuters.com/technology/sk-hynix-posts-record-quarterly-profit-2026-10-23/",
+      "shapes": []
+    },
+    {
+      "text": "pk-elections-results-explained",
+      "shapes": []
+    },
+    {
+      "text": "sk-proj-management-tips",
+      "shapes": []
+    },
+    {
+      "text": "how does basic authentication work",
+      "shapes": []
+    },
+    {
+      "text": "basic multiplication worksheets",
+      "shapes": []
+    },
+    {
+      "text": "basic requirements for a building permit",
+      "shapes": []
+    },
+    {
+      "text": "bearer authentication vs api keys",
+      "shapes": []
+    },
+    {
+      "text": "bearer of good news",
+      "shapes": []
+    },
+    {
+      "text": "Basic dGhpcyBpcyBub3QgYSBwYXNzd29yZA",
+      "shapes": []
+    },
+    {
+      "text": "token: abc",
+      "shapes": []
+    },
+    {
+      "text": "turkey: brine recipe",
+      "shapes": []
+    },
+    {
+      "text": "1Z999AA10123456784",
+      "shapes": []
+    },
+    {
+      "text": "4111 1111 1111 1112",
+      "shapes": []
+    },
+    {
+      "text": "123456789",
+      "shapes": []
+    },
+    {
+      "text": "2026-10-27",
+      "shapes": []
+    },
+    {
+      "text": "field-keywords=sam+lee",
+      "shapes": []
+    },
+    {
+      "text": "passport issued 2019-04-02",
+      "shapes": []
+    },
+    {
+      "text": "ABC0123456789",
+      "shapes": []
+    },
+    {
+      "text": "GB82 WEST 1234 5698 7654 33",
+      "shapes": []
+    },
+    {
+      "text": "order 48213 shipped",
+      "shapes": []
+    },
+    {
+      "text": "key=value",
+      "shapes": []
+    }
+  ]
+}

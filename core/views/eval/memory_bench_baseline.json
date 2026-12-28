@@ -1,0 +1,601 @@
+{
+ "note": "The first measurement of the keyword arm (today's FTS, `core.memory.app.retrieval.search`) on tests/fixtures/memory-bench/, taken before any vector arm existed. `floors` are those numbers rounded down (rounded up for intrusion_rate, where lower is better); tests/memory/test_memory_bench.py holds every arm to them and holds each floor at or under its baseline. They are never tuned up to flatter a later arm or paper over a regression: a new arm adds its own entry under `floors` at the PR that lands it, from its own first measurement. A floor of 0 is a measured zero (keyword search cannot show a struck claim, nor abstain), and pins nothing. The `hybrid` arm (keyword and meaning fused, nomic-embed-text at 768 dimensions from the committed fixture vectors) was measured when it landed, with the constants in core/memory/app/rank.py, and its floors are those numbers rounded the same way. Its `links` are the keyword arm's, which it reuses; its latency is the search alone, without the question's embedding. The chat classes (`said`, `preference`: 60 questions over the 30 conversations of conversations.json, searched as the memory_search tool's scope `conversations` searches) were first measured later and added to the keyword and hybrid entries as classes of their own; the 411 note questions and every floor above are unchanged. The `push` arm (the door's digest a turn is handed, on its hit lines; it carries nothing of past chats) was first measured with them, and its floors are those numbers rounded the same way. The time-aware recall (core/memory/domain/when.py's window and history, core/memory/adapters/index.py's superseded claims) was measured on the hybrid arm when it landed: its `temporal` and `before` floors were raised to those numbers rounded the same way, and its baseline for those classes and `all` is that measurement; the keyword arm's first measurement and floors stand. Later, a pushed claim too loose to be about the question (`rank.loose`) stopped being handed over: its note is named instead (`core/memory/app/hint.py`), so a research question is no private read of its chat. The `push` arm was measured again then, and its baseline and floors are that measurement, rounded the same way; the loss is the design's: recall_at_8 on the lines handed over went from 0.848 to 0.75 (paraphrase 0.477 to 0.159), and with every named note opened it is 0.827 (paraphrase 0.477).",
+ "measured": {
+  "questions": 411,
+  "haystack_claims": 10000,
+  "sqlite": "3.53.1",
+  "vector_model": "nomic-embed-text",
+  "vector_dim": 768,
+  "chat_questions": 60,
+  "conversations": 30
+ },
+ "baseline": {
+  "keyword": {
+   "classes": {
+    "update": {
+     "n": 41,
+     "recall_at_8": 0.9024,
+     "precision_at_8": 0.162,
+     "p_at_1": 0.3171,
+     "mrr": 0.5319,
+     "intrusion_rate": 0.1707
+    },
+    "before": {
+     "n": 41,
+     "recall_at_8": 0.3659,
+     "precision_at_8": 0.0457,
+     "p_at_1": 0.122,
+     "mrr": 0.2018
+    },
+    "exact": {
+     "n": 44,
+     "recall_at_8": 0.9545,
+     "precision_at_8": 0.155,
+     "p_at_1": 0.4773,
+     "mrr": 0.6131
+    },
+    "paraphrase": {
+     "n": 44,
+     "recall_at_8": 0.1591,
+     "precision_at_8": 0.0199,
+     "p_at_1": 0.0455,
+     "mrr": 0.0966
+    },
+    "cross-space": {
+     "n": 40,
+     "recall_at_8": 1.0,
+     "precision_at_8": 0.1352,
+     "p_at_1": 0.85,
+     "mrr": 0.9092
+    },
+    "forgotten": {
+     "n": 41,
+     "intrusion_rate": 0.0,
+     "abstain_rate": 0.0244
+    },
+    "space-boost": {
+     "n": 40,
+     "recall_at_8": 0.925,
+     "precision_at_8": 0.1696,
+     "p_at_1": 0.425,
+     "mrr": 0.5981,
+     "intrusion_rate": 0.375
+    },
+    "multi-hop": {
+     "n": 40,
+     "recall_at_8": 0.7,
+     "precision_at_8": 0.175,
+     "p_at_1": 0.675,
+     "mrr": 0.7571
+    },
+    "temporal": {
+     "n": 40,
+     "recall_at_8": 0.5,
+     "precision_at_8": 0.0625,
+     "p_at_1": 0.35,
+     "mrr": 0.4133,
+     "intrusion_rate": 0.125
+    },
+    "abstain": {
+     "n": 40,
+     "abstain_rate": 0.0
+    },
+    "said": {
+     "n": 30,
+     "recall_at_8": 0.7667,
+     "precision_at_8": 0.1331,
+     "p_at_1": 0.4667,
+     "mrr": 0.577,
+     "conv_at_3": 0.9667
+    },
+    "preference": {
+     "n": 30,
+     "recall_at_8": 0.5667,
+     "precision_at_8": 0.0909,
+     "p_at_1": 0.1333,
+     "mrr": 0.2407,
+     "conv_at_3": 0.6
+    },
+    "all": {
+     "n": 330,
+     "recall_at_8": 0.6848,
+     "precision_at_8": 0.1149,
+     "p_at_1": 0.403,
+     "mrr": 0.5104,
+     "intrusion_rate": 0.2231
+    }
+   },
+   "abstain_precision": 0.1429,
+   "abstain_recall": 0.0123,
+   "links": {
+    "n": 20,
+    "top3_precision": 0.55,
+    "recall_at_5": 0.7075
+   },
+   "latency_ms": {
+    "p50": 2.29,
+    "p95": 20.26
+   }
+  },
+  "hybrid": {
+   "classes": {
+    "update": {
+     "n": 41,
+     "recall_at_8": 0.9268,
+     "precision_at_8": 0.1738,
+     "p_at_1": 0.6098,
+     "mrr": 0.7467,
+     "intrusion_rate": 0.1707
+    },
+    "before": {
+     "n": 41,
+     "recall_at_8": 0.9024,
+     "precision_at_8": 0.1128,
+     "p_at_1": 0.2927,
+     "mrr": 0.4852
+    },
+    "exact": {
+     "n": 44,
+     "recall_at_8": 0.9773,
+     "precision_at_8": 0.1578,
+     "p_at_1": 0.7955,
+     "mrr": 0.8519
+    },
+    "paraphrase": {
+     "n": 44,
+     "recall_at_8": 0.5227,
+     "precision_at_8": 0.1108,
+     "p_at_1": 0.2045,
+     "mrr": 0.3101
+    },
+    "cross-space": {
+     "n": 40,
+     "recall_at_8": 1.0,
+     "precision_at_8": 0.1352,
+     "p_at_1": 1.0,
+     "mrr": 1.0
+    },
+    "forgotten": {
+     "n": 41,
+     "intrusion_rate": 0.0,
+     "abstain_rate": 0.0244
+    },
+    "space-boost": {
+     "n": 40,
+     "recall_at_8": 1.0,
+     "precision_at_8": 0.179,
+     "p_at_1": 0.9,
+     "mrr": 0.935,
+     "intrusion_rate": 0.05
+    },
+    "multi-hop": {
+     "n": 40,
+     "recall_at_8": 0.7625,
+     "precision_at_8": 0.1906,
+     "p_at_1": 0.8,
+     "mrr": 0.8583
+    },
+    "temporal": {
+     "n": 40,
+     "recall_at_8": 0.875,
+     "precision_at_8": 0.1098,
+     "p_at_1": 0.7,
+     "mrr": 0.7583,
+     "intrusion_rate": 0.025
+    },
+    "abstain": {
+     "n": 40,
+     "abstain_rate": 0.0
+    },
+    "said": {
+     "n": 30,
+     "recall_at_8": 0.7667,
+     "precision_at_8": 0.1331,
+     "p_at_1": 0.4667,
+     "mrr": 0.577,
+     "conv_at_3": 0.9667
+    },
+    "preference": {
+     "n": 30,
+     "recall_at_8": 0.5667,
+     "precision_at_8": 0.0909,
+     "p_at_1": 0.1333,
+     "mrr": 0.2407,
+     "conv_at_3": 0.6
+    },
+    "all": {
+     "n": 330,
+     "recall_at_8": 0.8682,
+     "precision_at_8": 0.1459,
+     "p_at_1": 0.6576,
+     "mrr": 0.7385,
+     "intrusion_rate": 0.0826
+    }
+   },
+   "abstain_precision": 0.25,
+   "abstain_recall": 0.0123,
+   "latency_ms": {
+    "p50": 30.94,
+    "p95": 44.98
+   },
+   "links": {
+    "n": 20,
+    "top3_precision": 0.55,
+    "recall_at_5": 0.7075
+   }
+  },
+  "push": {
+   "classes": {
+    "update": {
+     "n": 41,
+     "recall_at_8": 0.878,
+     "precision_at_8": 0.3244,
+     "p_at_1": 0.6098,
+     "mrr": 0.7264,
+     "intrusion_rate": 0.1707
+    },
+    "before": {
+     "n": 41,
+     "recall_at_8": 0.7805,
+     "precision_at_8": 0.1345,
+     "p_at_1": 0.2927,
+     "mrr": 0.4651
+    },
+    "exact": {
+     "n": 44,
+     "recall_at_8": 0.9773,
+     "precision_at_8": 0.2804,
+     "p_at_1": 0.7955,
+     "mrr": 0.8595
+    },
+    "paraphrase": {
+     "n": 44,
+     "recall_at_8": 0.1591,
+     "precision_at_8": 0.0938,
+     "p_at_1": 0.0909,
+     "mrr": 0.1155
+    },
+    "cross-space": {
+     "n": 40,
+     "recall_at_8": 1.0,
+     "precision_at_8": 0.5801,
+     "p_at_1": 1.0,
+     "mrr": 1.0
+    },
+    "forgotten": {
+     "n": 41,
+     "intrusion_rate": 0.0,
+     "abstain_rate": 0.2195
+    },
+    "space-boost": {
+     "n": 40,
+     "recall_at_8": 0.9,
+     "precision_at_8": 0.3868,
+     "p_at_1": 0.85,
+     "mrr": 0.875,
+     "intrusion_rate": 0.05
+    },
+    "multi-hop": {
+     "n": 40,
+     "recall_at_8": 0.6625,
+     "precision_at_8": 0.4177,
+     "p_at_1": 0.75,
+     "mrr": 0.8083
+    },
+    "temporal": {
+     "n": 40,
+     "recall_at_8": 0.675,
+     "precision_at_8": 0.2457,
+     "p_at_1": 0.625,
+     "mrr": 0.6438,
+     "intrusion_rate": 0.025
+    },
+    "abstain": {
+     "n": 40,
+     "abstain_rate": 0.15
+    },
+    "said": {
+     "n": 30,
+     "recall_at_8": 0.0,
+     "precision_at_8": 0.0,
+     "p_at_1": 0.0,
+     "mrr": 0.0,
+     "conv_at_3": 0.5667
+    },
+    "preference": {
+     "n": 30,
+     "recall_at_8": 0.0,
+     "precision_at_8": 0.0,
+     "p_at_1": 0.0,
+     "mrr": 0.0,
+     "conv_at_3": 0.1333
+    },
+    "all": {
+     "n": 330,
+     "recall_at_8": 0.75,
+     "precision_at_8": 0.3045,
+     "p_at_1": 0.6212,
+     "mrr": 0.6813,
+     "intrusion_rate": 0.0826
+    }
+   },
+   "abstain_precision": 0.3571,
+   "abstain_recall": 0.1852,
+   "latency_ms": {
+    "p50": 81.14,
+    "p95": 176.22
+   },
+   "links": {
+    "n": 20,
+    "top3_precision": 0.55,
+    "recall_at_5": 0.7075
+   }
+  }
+ },
+ "floors": {
+  "keyword": {
+   "classes": {
+    "update": {
+     "recall_at_8": 0.9,
+     "precision_at_8": 0.16,
+     "p_at_1": 0.31,
+     "mrr": 0.53,
+     "intrusion_rate": 0.18
+    },
+    "before": {
+     "recall_at_8": 0.36,
+     "precision_at_8": 0.04,
+     "p_at_1": 0.12,
+     "mrr": 0.2
+    },
+    "exact": {
+     "recall_at_8": 0.95,
+     "precision_at_8": 0.15,
+     "p_at_1": 0.47,
+     "mrr": 0.61
+    },
+    "paraphrase": {
+     "recall_at_8": 0.15,
+     "precision_at_8": 0.01,
+     "p_at_1": 0.04,
+     "mrr": 0.09
+    },
+    "cross-space": {
+     "recall_at_8": 1.0,
+     "precision_at_8": 0.13,
+     "p_at_1": 0.85,
+     "mrr": 0.9
+    },
+    "forgotten": {
+     "intrusion_rate": 0.0,
+     "abstain_rate": 0.02
+    },
+    "space-boost": {
+     "recall_at_8": 0.92,
+     "precision_at_8": 0.16,
+     "p_at_1": 0.42,
+     "mrr": 0.59,
+     "intrusion_rate": 0.38
+    },
+    "multi-hop": {
+     "recall_at_8": 0.7,
+     "precision_at_8": 0.17,
+     "p_at_1": 0.67,
+     "mrr": 0.75
+    },
+    "temporal": {
+     "recall_at_8": 0.5,
+     "precision_at_8": 0.06,
+     "p_at_1": 0.35,
+     "mrr": 0.41,
+     "intrusion_rate": 0.13
+    },
+    "abstain": {
+     "abstain_rate": 0.0
+    },
+    "said": {
+     "recall_at_8": 0.76,
+     "precision_at_8": 0.13,
+     "p_at_1": 0.46,
+     "mrr": 0.57,
+     "conv_at_3": 0.96
+    },
+    "preference": {
+     "recall_at_8": 0.56,
+     "precision_at_8": 0.09,
+     "p_at_1": 0.13,
+     "mrr": 0.24,
+     "conv_at_3": 0.6
+    },
+    "all": {
+     "recall_at_8": 0.68,
+     "precision_at_8": 0.11,
+     "p_at_1": 0.4,
+     "mrr": 0.51,
+     "intrusion_rate": 0.23
+    }
+   },
+   "abstain_precision": 0.14,
+   "links": {
+    "top3_precision": 0.55,
+    "recall_at_5": 0.7
+   }
+  },
+  "hybrid": {
+   "classes": {
+    "update": {
+     "recall_at_8": 0.92,
+     "precision_at_8": 0.17,
+     "p_at_1": 0.6,
+     "mrr": 0.74,
+     "intrusion_rate": 0.18
+    },
+    "before": {
+     "recall_at_8": 0.9,
+     "precision_at_8": 0.11,
+     "p_at_1": 0.29,
+     "mrr": 0.48
+    },
+    "exact": {
+     "recall_at_8": 0.97,
+     "precision_at_8": 0.15,
+     "p_at_1": 0.79,
+     "mrr": 0.85
+    },
+    "paraphrase": {
+     "recall_at_8": 0.52,
+     "precision_at_8": 0.11,
+     "p_at_1": 0.2,
+     "mrr": 0.31
+    },
+    "cross-space": {
+     "recall_at_8": 1.0,
+     "precision_at_8": 0.13,
+     "p_at_1": 1.0,
+     "mrr": 1.0
+    },
+    "forgotten": {
+     "intrusion_rate": 0.0,
+     "abstain_rate": 0.02
+    },
+    "space-boost": {
+     "recall_at_8": 1.0,
+     "precision_at_8": 0.17,
+     "p_at_1": 0.9,
+     "mrr": 0.93,
+     "intrusion_rate": 0.05
+    },
+    "multi-hop": {
+     "recall_at_8": 0.76,
+     "precision_at_8": 0.19,
+     "p_at_1": 0.77,
+     "mrr": 0.85
+    },
+    "temporal": {
+     "recall_at_8": 0.87,
+     "precision_at_8": 0.1,
+     "p_at_1": 0.7,
+     "mrr": 0.75,
+     "intrusion_rate": 0.03
+    },
+    "abstain": {
+     "abstain_rate": 0.0
+    },
+    "said": {
+     "recall_at_8": 0.76,
+     "precision_at_8": 0.13,
+     "p_at_1": 0.46,
+     "mrr": 0.57,
+     "conv_at_3": 0.96
+    },
+    "preference": {
+     "recall_at_8": 0.56,
+     "precision_at_8": 0.09,
+     "p_at_1": 0.13,
+     "mrr": 0.24,
+     "conv_at_3": 0.6
+    },
+    "all": {
+     "recall_at_8": 0.76,
+     "precision_at_8": 0.13,
+     "p_at_1": 0.6,
+     "mrr": 0.67,
+     "intrusion_rate": 0.12
+    }
+   },
+   "abstain_precision": 0.25,
+   "links": {
+    "top3_precision": 0.55,
+    "recall_at_5": 0.7
+   }
+  },
+  "push": {
+   "classes": {
+    "update": {
+     "recall_at_8": 0.85,
+     "precision_at_8": 0.18,
+     "p_at_1": 0.6,
+     "mrr": 0.71,
+     "intrusion_rate": 0.18
+    },
+    "before": {
+     "recall_at_8": 0.39,
+     "precision_at_8": 0.07,
+     "p_at_1": 0.21,
+     "mrr": 0.29
+    },
+    "exact": {
+     "recall_at_8": 0.97,
+     "precision_at_8": 0.19,
+     "p_at_1": 0.79,
+     "mrr": 0.85
+    },
+    "paraphrase": {
+     "recall_at_8": 0.15,
+     "precision_at_8": 0.08,
+     "p_at_1": 0.09,
+     "mrr": 0.11
+    },
+    "cross-space": {
+     "recall_at_8": 1.0,
+     "precision_at_8": 0.22,
+     "p_at_1": 1.0,
+     "mrr": 1.0
+    },
+    "forgotten": {
+     "intrusion_rate": 0.0,
+     "abstain_rate": 0.09
+    },
+    "space-boost": {
+     "recall_at_8": 0.9,
+     "precision_at_8": 0.18,
+     "p_at_1": 0.85,
+     "mrr": 0.87,
+     "intrusion_rate": 0.05
+    },
+    "multi-hop": {
+     "recall_at_8": 0.66,
+     "precision_at_8": 0.31,
+     "p_at_1": 0.72,
+     "mrr": 0.79
+    },
+    "temporal": {
+     "recall_at_8": 0.57,
+     "precision_at_8": 0.1,
+     "p_at_1": 0.37,
+     "mrr": 0.43,
+     "intrusion_rate": 0.13
+    },
+    "abstain": {
+     "abstain_rate": 0.02
+    },
+    "all": {
+     "recall_at_8": 0.74,
+     "precision_at_8": 0.19,
+     "p_at_1": 0.61,
+     "mrr": 0.67,
+     "intrusion_rate": 0.12
+    },
+    "said": {
+     "recall_at_8": 0.0,
+     "precision_at_8": 0.0,
+     "p_at_1": 0.0,
+     "mrr": 0.0,
+     "conv_at_3": 0.0
+    },
+    "preference": {
+     "recall_at_8": 0.0,
+     "precision_at_8": 0.0,
+     "p_at_1": 0.0,
+     "mrr": 0.0,
+     "conv_at_3": 0.0
+    }
+   },
+   "abstain_precision": 0.34,
+   "links": {
+    "top3_precision": 0.55,
+    "recall_at_5": 0.7
+   }
+  }
+ }
+}

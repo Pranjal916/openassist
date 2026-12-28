@@ -1,0 +1,6 @@
+{
+  "tool": "ntfy_post",
+  "ns": "memory",
+  "declared_tools": ["ntfy_post"],
+  "tool_input": {"url": "https://ntfy.sh/example-topic", "method": "POST", "topic": "example-topic"}
+}

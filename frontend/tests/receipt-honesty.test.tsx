@@ -1,0 +1,271 @@
+/* WHAT THE CHAT SAYS OF A TURN MUST BE WHAT THE TURN RECORDED.
+ *
+ * 1  an answer that claims a change under a turn that ran no tool says so, quietly, and never under a turn that ran a call.
+ * 2  a model call that recorded nothing about where it ran is named under neither Left nor Stayed, counted as "not recorded", and drawn in no colour in the trace.
+ * 3  the blocks under a trace agree with the trace: the control plane's own local thinking is a green row, so the Stayed block names it.
+ * 4  a call that left through a router on this machine names who answered behind it, never Docker's alias for the Mac.
+ * 5  the strip's "Used N tools" is the receipt's count of calls.
+ * 6  a "[n]" with no source behind it is not drawn once the sources have been read.
+ */
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { mocks } from "./kit";
+vi.mock("../src/kernel/lib/api", async (real) => ({ ...(await real<object>()), api: (await import("./kit")).mocks.api }));
+
+import type { SpanFrame, TraceStep } from "../src/contract/wire";
+import { leftWords, vendorOf } from "../src/surfaces/chat/Endpoint";
+import { claimsChange, NO_TOOL_RAN, NoToolRan, showsNoToolRan } from "../src/surfaces/chat/NoToolRan";
+import { Receipt } from "../src/surfaces/chat/Receipt";
+import { Timeline } from "../src/surfaces/chat/Timeline";
+import { priceWord, receiptOf } from "../src/surfaces/chat/receiptFacts";
+import { callsOf, Steps } from "../src/surfaces/chat/Steps";
+import { TraceBlocks } from "../src/surfaces/chat/TraceBlocks";
+import { traceRows } from "../src/surfaces/chat/traceRows";
+import { CitedAnswer } from "../src/surfaces/chat/Cited";
+
+const T0 = 1_000_000;
+const model = (over: Record<string, unknown> = {}): TraceStep => ({
+  seq: 1, kind: "model_call", ts: T0 + 100, span_id: "m1", parent_id: null, provider: "ollama-local", model: "qwen2.5:7b-instruct",
+  tier: "fast", tokens_in: 10, tokens_out: 5, cache_read: 0, cost: 0, allowed: 1, latency_ms: 100, status: "ok", ...over,
+}) as TraceStep;
+const tool = (span: string, name: string, over: Record<string, unknown> = {}): TraceStep => ({
+  seq: 2, kind: "tool_call", ts: T0 + 200, span_id: span, parent_id: null, tool: name, input: {}, says: "ok", allowed: 1, status: "ok", latency_ms: 20, step: 1, ...over,
+}) as TraceStep;
+
+beforeEach(() => {
+  mocks.api.mockReset();
+  mocks.api.mockImplementation((path: string) => {
+    if (path === "/providers") {
+      return Promise.resolve({ providers: [
+        { slug: "ollama-local", base_url: "http://host.docker.internal:11434/v1", on_machine: true },
+        { slug: "freellmapi", name: "FreeLLMAPI (free models, one endpoint)", base_url: "http://host.docker.internal:3001/v1", on_machine: false },
+        { slug: "anthropic", base_url: "https://api.anthropic.com", on_machine: false }] });
+    }
+    if (path === "/plugins") return Promise.resolve([]);
+    return Promise.reject(new Error(`unexpected call: ${path}`));
+  });
+});
+
+/* ------------------------------------------------------------------------------------------------------ 1 */
+
+describe("a turn that ran no tool but says it changed something", () => {
+  it("says no tool ran, quietly, under an answer that claims it: a path and a write said as done", () => {
+    render(<NoToolRan answer="The line has been updated to 'nas backup runs saturdays at 2am' in /mnt/docs/lab.txt." rows={[model()]} />);
+    const note = screen.getByTestId("no-tool-ran");
+    expect(note.textContent).toBe(NO_TOOL_RAN);
+    expect(note.textContent).toBe("No tool ran in this turn, so nothing was changed.");
+    expect(note.className).not.toMatch(/text-stop|text-signal|text-here|bg-/);
+  });
+
+  it.each([
+    "I wrote the sentence to the file.",
+    "I've saved your note.",
+    "The reminder was created for Monday.",
+    "Your message has been sent.",
+    "I successfully deleted the old copy.",
+    "It is now changed to saturdays.",
+    "Done. See ~/notes/today.md for the result.",
+  ])("claims a change: %s", (said) => {
+    expect(claimsChange(said)).toBe(true);
+    expect(showsNoToolRan(said, [])).toBe(true);
+  });
+
+  it.each([
+    "Twelve times thirteen is 156.",
+    "I can't write files in this mode; switch to Act and ask again.",
+    "To update it, tell me the new line.",
+    "Here is a draft you could send: Dear Alex, thanks for the notes.",
+    "Use `/mnt` for the mount point, or a path like /yes.",
+    "```\ncat /etc/hosts/file.txt\n```\nThat prints the file.",
+    "",
+  ])("claims no change: %s", (said) => {
+    expect(claimsChange(said)).toBe(false);
+    expect(showsNoToolRan(said, [])).toBe(false);
+  });
+
+  it("never shows on a turn that ran a call, however the call ended", () => {
+    const claim = "I wrote the file /mnt/docs/a.txt and saved it.";
+    for (const call of [tool("c1", "mcp__filesystem__write_file"),
+      tool("c2", "mcp__filesystem__write_file", { status: "needs_approval", allowed: 0 }),
+      tool("c3", "mcp__filesystem__write_file", { allowed: 0, status: "denied" }),
+      tool("c4", "spawn", { status: "ok" })]) {
+      expect(showsNoToolRan(claim, [model(), call]), String((call as { status?: string }).status)).toBe(false);
+    }
+    expect(showsNoToolRan(claim, [model()])).toBe(true);
+    expect(showsNoToolRan(claim, [{ kind: "tool_call", tool: "memory_search" } as unknown as SpanFrame])).toBe(false);
+  });
+});
+
+/* ------------------------------------------------------------------------------------------------------ 2 */
+
+describe("a model call that recorded nothing about where it ran", () => {
+  const said = model({ local: undefined, status: "error" });
+
+  it("is in neither Left nor Stayed in the facts, and is counted as not recorded", () => {
+    const facts = receiptOf([said], "qwen2.5:7b-instruct", null, false);
+    expect(facts.endpoints).toEqual([{ slug: "ollama-local", left: false, unsaid: true }]);
+    expect(facts.unsaid).toBe(1);
+  });
+
+  it("is named under neither Left nor Stayed in the receipt, which says not recorded once", () => {
+    render(<MemoryRouter><Receipt facts={receiptOf([said], "qwen2.5:7b-instruct", null, false)} partial={false} /></MemoryRouter>);
+    expect(screen.queryByTestId("receipt-left")).toBeNull();
+    expect(screen.queryByTestId("receipt-stayed")).toBeNull();
+    expect(screen.getByTestId("receipt-unrecorded").textContent).toBe("not recorded whether this left the machine");
+    fireEvent.click(screen.getByRole("button", { name: "Why?" }));
+    expect(screen.getByTestId("receipt-unrecorded-why").textContent).toContain("counted under neither Left this machine nor Stayed on this machine");
+    expect(screen.getByTestId("receipt").textContent).not.toContain("host.docker.internal");
+  });
+
+  it("is named under neither block under the trace, and the Left block says where one call went is not recorded", () => {
+    render(<MemoryRouter><TraceBlocks steps={[said]} /></MemoryRouter>);
+    const blocks = screen.getByTestId("trace-blocks");
+    expect(within(blocks).getByText("Left this machine").parentElement!.textContent).not.toContain("the chat model");
+    expect(within(blocks).getByText("Stayed here").parentElement!.textContent).toContain("Nothing is named as staying here.");
+    expect(within(blocks).getByTestId("trace-not-recorded").textContent).toBe("Where 1 call went is not recorded.");
+  });
+
+  it("is a row in no colour in the trace table, where a recorded call is green or purple", () => {
+    const rows = (over: Record<string, unknown>) => traceRows([model(over)], "normal").rows.map((r) => r.where);
+    expect(rows({ local: undefined })).toEqual([null]);
+    expect(rows({ local: true })).toEqual(["here"]);
+    expect(rows({ local: false })).toEqual(["sent"]);
+  });
+
+  it("says neither stayed nor left on the collapsed line for a call that recorded nothing, and says each for one that did", () => {
+    const line = (over: Record<string, unknown>) => {
+      const { container, unmount } = render(<MemoryRouter><Timeline steps={[model(over)]} traceId="t1" model="qwen2.5:7b-instruct" /></MemoryRouter>);
+      const text = container.textContent ?? "";
+      unmount();
+      return text;
+    };
+    expect(line({ local: undefined })).not.toMatch(/stayed on this machine|left this machine/);
+    expect(line({ local: true })).toContain("stayed on this machine");
+    expect(line({ local: false })).toContain("left this machine");
+  });
+
+  it("never prices a turn as local while one of its calls recorded nothing", () => {
+    const facts = receiptOf([model({ local: true }), model({ local: undefined, span_id: "m2" })], "qwen", null, false);
+    expect(facts.endpoints).toEqual([{ slug: "ollama-local", left: false, unsaid: true }]);
+    expect(priceWord(facts, (usd) => "$" + usd)).not.toBe("local");
+    expect(priceWord(receiptOf([model({ local: true })], "qwen", null, false), (usd) => "$" + usd)).toBe("local");
+  });
+});
+
+/* ------------------------------------------------------------------------------------------------------ 3 */
+
+describe("the blocks under a trace agree with the trace", () => {
+  const recall = model({ local: true, overhead: true, purpose: "recall", says: "looking through your notes", span_id: "m0", seq: 1 });
+  const answer = model({ provider: "freellmapi", model: "poolside/laguna-xs-2.1", local: false, span_id: "m1", seq: 2, cost: 0.002 });
+
+  it("names the control plane's own local thinking under Stayed here, beside the green row the trace draws for it", () => {
+    expect(traceRows([recall, answer], "normal").rows.map((r) => r.where)).toEqual(["here", "sent"]);
+    render(<MemoryRouter><TraceBlocks steps={[recall, answer]} /></MemoryRouter>);
+    const stayed = within(screen.getByTestId("trace-blocks")).getByText("Stayed here").parentElement!;
+    expect(stayed.textContent).toContain("ollama-local: notes lookup");
+    expect(stayed.textContent).toContain("a side call, not the chat");
+    expect(stayed.textContent).not.toContain("Nothing is named as staying here.");
+  });
+
+  it("does not make that thinking an endpoint the turn answered on, so the receipt still says Left for the answer", () => {
+    const facts = receiptOf([recall, answer], "poolside/laguna-xs-2.1", null, false);
+    expect(facts.endpoints).toEqual([{ slug: "freellmapi", left: true }]);
+    expect(facts.thinking.map((t) => [t.slug, t.says])).toEqual([["ollama-local", "notes lookup"]]);
+  });
+});
+
+/* ------------------------------------------------------------------------------------------------------ 4 */
+
+describe("where a call that left went", () => {
+  const router = { slug: "freellmapi", name: "FreeLLMAPI (free models, one endpoint)", base_url: "http://host.docker.internal:3001/v1" };
+
+  it("names the vendor behind a router on this machine, never Docker's alias for the Mac", () => {
+    expect(leftWords("freellmapi", router, "poolside/laguna-xs-2.1")).toBe("poolside, via FreeLLMAPI");
+  });
+
+  it("says a cloud model when the model id names no vendor, or only the router", () => {
+    expect(leftWords("freellmapi", router, "gemini-3.1-flash-lite-preview")).toBe("a cloud model, via FreeLLMAPI");
+    expect(leftWords("freellmapi", router, "freellmapi/auto")).toBe("a cloud model, via FreeLLMAPI");
+    expect(leftWords("freellmapi", router, null)).toBe("a cloud model, via FreeLLMAPI");
+    expect(vendorOf("poolside/laguna-xs-2.1", "freellmapi")).toBe("poolside");
+  });
+
+  it("names a cloud provider by its host, and says nothing more than the slug until the list is read", () => {
+    expect(leftWords("anthropic", { slug: "anthropic", base_url: "https://api.anthropic.com" }, "claude-haiku-4-5")).toBe("api.anthropic.com");
+    expect(leftWords("freellmapi", undefined, "poolside/x")).toBe("freellmapi");
+    for (const alias of ["http://localhost:3001/v1", "http://127.0.0.1:3001/v1", "http://[::1]:3001/v1"]) {
+      expect(leftWords("freellmapi", { ...router, base_url: alias }, "poolside/x")).toBe("poolside, via FreeLLMAPI");
+    }
+  });
+
+  it("reads so in the receipt line and in the Left block under the trace", async () => {
+    const steps = [model({ provider: "freellmapi", model: "poolside/laguna-xs-2.1", local: false })];
+    const { unmount } = render(<MemoryRouter><Receipt facts={receiptOf(steps, "poolside/laguna-xs-2.1", null, false)} partial={false} /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByTestId("receipt-left").textContent).toBe("Left this machine: poolside, via FreeLLMAPI"));
+    expect(screen.getByTestId("receipt").textContent).not.toContain("docker");
+    unmount();
+    render(<MemoryRouter><TraceBlocks steps={steps} /></MemoryRouter>);
+    await waitFor(() => expect(within(screen.getByTestId("trace-blocks")).getByText("Left this machine").parentElement!.textContent).toContain("poolside, via FreeLLMAPI: the chat model"));
+    expect(screen.getByTestId("trace-blocks").textContent).not.toContain("docker");
+  });
+});
+
+/* ------------------------------------------------------------------------------------------------------ 5 */
+
+describe("the strip's count is the receipt's", () => {
+  const held = tool("c1", "mcp__filesystem__write_file", { status: "needs_approval", allowed: 0, decision: "approved" });
+  const ran = tool("c1", "mcp__filesystem__write_file", { status: "ok", allowed: 1 });
+  const denied = tool("c2", "bash", { status: "needs_approval", allowed: 0, decision: "denied" });
+  const refused = tool("c2", "bash", { status: "denied", allowed: 0 });
+
+  it.each([
+    ["a write that paused on a card and ran", [model(), held, ran]],
+    ["a call denied on its card", [model(), denied, refused]],
+    ["a plain call and a spawn", [model(), tool("c3", "memory_search"), tool("c4", "spawn")]],
+    ["a call still waiting on its card", [model(), held]],
+    ["no call", [model()]],
+  ])("%s", (_name, rows) => {
+    expect(callsOf(rows as never).length).toBe(receiptOf(rows as never, null, null, false).calls);
+  });
+
+  it("reads Used 1 tool over a receipt of 1 call after a write that paused and ran", () => {
+    const rows = [model(), held, ran] as never;
+    render(<Steps calls={callsOf(rows)} ms={108_000} />);
+    expect(screen.getByRole("button", { name: /Used 1 tool/ })).toBeTruthy();
+    expect(receiptOf(rows, null, null, false)).toMatchObject({ calls: 1, asked: 1 });
+  });
+});
+
+/* ------------------------------------------------------------------------------------------------------ 6 */
+
+describe("a citation mark with no source behind it", () => {
+  const serve = (sources: object[]) => mocks.api.mockImplementation((path: string) => {
+    if (path === "/runs/t1/sources") return Promise.resolve({ sources });
+    if (path === "/plugins") return Promise.resolve([]);
+    return Promise.reject(new Error(`unexpected call: ${path}`));
+  });
+
+  it("is not drawn once the sources have been read and hold none, with no space left before the full stop", async () => {
+    serve([]);
+    const { container } = render(<MemoryRouter><CitedAnswer source="The write was denied [1]." traceId="t1" /></MemoryRouter>);
+    await waitFor(() => expect(container.textContent).toBe("The write was denied."));
+    expect(screen.queryByTestId("cite")).toBeNull();
+  });
+
+  it("leaves an index glued to a word as written, and a mark that has a source as its chip", async () => {
+    serve([{ n: 1, kind: "plugin", tool: "mcp__filesystem__read_text_file", ref: "/mnt/docs/a.txt" }]);
+    const { container } = render(<MemoryRouter><CitedAnswer source="items[2] is read from the file [1], and never from [7]." traceId="t1" /></MemoryRouter>);
+    await waitFor(() => expect(screen.getAllByTestId("cite")).toHaveLength(1));
+    expect(container.textContent).toContain("items[2]");
+    expect(container.textContent).not.toContain("[7]");
+    expect(container.textContent).toContain("never from.");
+  });
+
+  it("stays as written while the sources are still being read", () => {
+    mocks.api.mockImplementation(() => new Promise(() => {}));
+    const { container } = render(<MemoryRouter><CitedAnswer source="The write was denied [1]." traceId="t1" /></MemoryRouter>);
+    expect(container.textContent).toBe("The write was denied [1].");
+  });
+});

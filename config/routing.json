@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "_": "The routing file. Repo defaults; the data directory's routing.json overlays this at runtime. Which model answers is models.chat (Settings → Models); nothing here picks one.",
+  "interactive_caps": {
+    "max_tokens": 1000000,
+    "max_tool_calls": 80,
+    "max_wall_clock_s": 1800
+  },
+  "_interactive_caps": "Depth for a person who asked something hard and is willing to wait. A multi-step agent evaluation runs for minutes, so a 600s cap was too short for it. Jobs keep the Caps() defaults. max_tokens is in units (a cached read weighs a tenth, `core/cost/metering.units_of`): at a 100k-token cached prompt a call is about 13k units, so 80 calls need about a million.",
+  "memory": {
+    "provider": "",
+    "areas": ["person", "health", "money", "home", "work", "documents"],
+    "quality": {
+      "agreement_days": 7,
+      "agreement_evidence_cover": 0.5
+    }
+  },
+  "_memory": "provider: nothing acts on it. caps: overrides for core.memory.domain.caps.caps(), any key named in Dial._MEMORY_CAP_KEYS (core/config/routing.py is the list; it holds the facts_per_day, provider_*, claim_chars, embed_*, flush_* and import_* families and more), e.g. {\"caps\": {\"lines_per_turn\": 4}}; ints only, an unknown key or a non-int value is dropped. Unset here: the shipped defaults are tuned for the local model and live in core/memory/domain/caps.py. quality: how curation is measured (core/memory/app/quality.py, read from this file and the overlay, a missing or invalid key refuses and names itself) -- agreement_days is the window of `openassist memory agreement` and its weekly job; agreement_evidence_cover: the share of a day line an owner append must cover to count as the same claim."
+}

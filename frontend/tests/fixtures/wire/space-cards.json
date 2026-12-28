@@ -1,0 +1,493 @@
+{
+  "custom": {
+    "can": [
+      "keep its notes in an area of memory of its own"
+    ],
+    "cant": [
+      "install or change a plugin",
+      "call a plugin tool other than one marked as a read and set to Allow",
+      "hold a password or key, or reach the internet on its own",
+      "run code"
+    ],
+    "capabilities": {
+      "files": [],
+      "memory": "none"
+    },
+    "files": [],
+    "hosts": [],
+    "image": {
+      "kind": "none",
+      "ref": ""
+    },
+    "inferred": [],
+    "name": "custom",
+    "publisher": "checked",
+    "secrets": [],
+    "services": [],
+    "skills": [],
+    "source": "checked:custom",
+    "space": {
+      "asks": [],
+      "blocks": [],
+      "hue": "c6",
+      "icon": "settings",
+      "memory": {
+        "area": "custom"
+      },
+      "name": "custom",
+      "plugins": [],
+      "template": "Custom",
+      "title": "Custom",
+      "watch": []
+    },
+    "spec_digest": "1d189e67c55931a3ea878f23e38d3147025b4ffd00a00c86b5573e5e8f30019f",
+    "tier": "low",
+    "tier_reason": "a space brings no host, secret, folder or code of its own, so nothing is scored",
+    "tier_rule": "space",
+    "tools": [],
+    "unadmitted": [],
+    "version": ""
+  },
+  "documents": {
+    "can": [
+      "keep its notes in an area of memory of its own",
+      "index the files in the folders you give the plugin filesystem, so its page and chats can search them",
+      "show 7 widgets on its page",
+      "check 1 read of your installed plugins on a schedule; only tools marked as reads and set to Allow run",
+      "suggest 2 plugins; each asks you on its own card before it installs",
+      "offer 3 quick questions"
+    ],
+    "cant": [
+      "install or change a plugin",
+      "call a plugin tool other than one marked as a read and set to Allow",
+      "hold a password or key, or reach the internet on its own",
+      "run code"
+    ],
+    "capabilities": {
+      "files": [],
+      "memory": "none"
+    },
+    "files": [],
+    "hosts": [],
+    "image": {
+      "kind": "none",
+      "ref": ""
+    },
+    "inferred": [],
+    "name": "documents",
+    "publisher": "checked",
+    "secrets": [],
+    "services": [],
+    "skills": [],
+    "source": "checked:documents",
+    "space": {
+      "asks": [
+        "Where is my library card?",
+        "Find the receipt for my last hardware purchase",
+        "What did the bike shop agree to in writing?"
+      ],
+      "blocks": [
+        {
+          "feed": "files-ask",
+          "id": "files-ask",
+          "title": "Ask across your documents",
+          "today": false
+        },
+        {
+          "feed": "files-folders",
+          "id": "files-folders",
+          "title": "Folders",
+          "today": false
+        },
+        {
+          "feed": "files-types",
+          "id": "files-types",
+          "title": "File types",
+          "today": false
+        },
+        {
+          "feed": "files-never",
+          "id": "files-never",
+          "title": "Never indexed",
+          "today": false
+        },
+        {
+          "feed": "files-attention",
+          "id": "files-attention",
+          "title": "Needs attention",
+          "today": false
+        },
+        {
+          "feed": "files-recent",
+          "id": "files-recent",
+          "title": "Recently changed",
+          "today": false
+        },
+        {
+          "columns": [
+            "notes",
+            "folders",
+            "size"
+          ],
+          "from": "vault",
+          "id": "obsidian-vault",
+          "kind": "stats",
+          "title": "Obsidian vault",
+          "today": false
+        }
+      ],
+      "files": "filesystem",
+      "hue": "c6",
+      "icon": "laptop",
+      "memory": {
+        "area": "documents"
+      },
+      "name": "documents",
+      "plugins": [
+        "checked:filesystem",
+        "checked:obsidian"
+      ],
+      "template": "Documents / My Mac",
+      "title": "My Mac",
+      "watch": [
+        {
+          "args": {
+            "recentCount": 5
+          },
+          "every": "1h",
+          "id": "vault",
+          "plugin": "obsidian",
+          "tool": "get_vault_stats"
+        }
+      ]
+    },
+    "spec_digest": "13e4435672d36d2cec7411720b9cf5424d7b65fbb09e6c6ba5aa8c626367c9ce",
+    "tier": "low",
+    "tier_reason": "a space brings no host, secret, folder or code of its own, so nothing is scored",
+    "tier_rule": "space",
+    "tools": [],
+    "unadmitted": [],
+    "version": ""
+  },
+  "personal": {
+    "can": [
+      "keep its notes in an area of memory of its own",
+      "show 5 widgets on its page",
+      "check 4 reads of your installed plugins on a schedule; only tools marked as reads and set to Allow run",
+      "suggest 2 plugins; each asks you on its own card before it installs",
+      "offer 2 quick questions"
+    ],
+    "cant": [
+      "install or change a plugin",
+      "call a plugin tool other than one marked as a read and set to Allow",
+      "hold a password or key, or reach the internet on its own",
+      "run code"
+    ],
+    "capabilities": {
+      "files": [],
+      "memory": "none"
+    },
+    "files": [],
+    "hosts": [],
+    "image": {
+      "kind": "none",
+      "ref": ""
+    },
+    "inferred": [],
+    "name": "personal",
+    "publisher": "checked",
+    "secrets": [],
+    "services": [],
+    "skills": [],
+    "source": "checked:personal",
+    "space": {
+      "asks": [
+        "What is on my calendar today?",
+        "Which bills are due?"
+      ],
+      "blocks": [
+        {
+          "columns": [
+            "text"
+          ],
+          "from": "agenda",
+          "id": "agenda",
+          "kind": "list",
+          "title": "Agenda",
+          "today": false
+        },
+        {
+          "columns": [
+            "text"
+          ],
+          "from": "unread",
+          "id": "unread",
+          "kind": "list",
+          "title": "Unread mail",
+          "today": false
+        },
+        {
+          "columns": [
+            "files"
+          ],
+          "from": "journal",
+          "id": "journal",
+          "kind": "list",
+          "title": "Journal",
+          "today": false
+        },
+        {
+          "columns": [
+            "text"
+          ],
+          "from": "bills",
+          "id": "bills",
+          "kind": "list",
+          "title": "Bills",
+          "today": false
+        },
+        {
+          "columns": [
+            "text",
+            "day"
+          ],
+          "feed": "memory",
+          "id": "memory",
+          "kind": "list",
+          "title": "What it remembers",
+          "today": false
+        }
+      ],
+      "hue": "c5",
+      "icon": "user",
+      "memory": {
+        "area": "personal"
+      },
+      "name": "personal",
+      "plugins": [
+        "checked:google-workspace",
+        "checked:obsidian"
+      ],
+      "template": "Personal",
+      "title": "Personal",
+      "watch": [
+        {
+          "args": {
+            "calendar_id": "primary",
+            "max_results": 6
+          },
+          "every": "15m",
+          "id": "agenda",
+          "plugin": "google-workspace",
+          "tool": "get_events"
+        },
+        {
+          "args": {
+            "page_size": 6,
+            "query": "is:unread in:inbox newer_than:3d"
+          },
+          "every": "15m",
+          "id": "unread",
+          "plugin": "google-workspace",
+          "tool": "search_gmail_messages"
+        },
+        {
+          "args": {
+            "path": "Journal"
+          },
+          "every": "1h",
+          "id": "journal",
+          "plugin": "obsidian",
+          "tool": "list_directory"
+        },
+        {
+          "args": {
+            "page_size": 6,
+            "query": "(bill OR invoice OR statement OR \"payment due\") in:inbox newer_than:30d"
+          },
+          "every": "1h",
+          "id": "bills",
+          "plugin": "google-workspace",
+          "tool": "search_gmail_messages"
+        }
+      ]
+    },
+    "spec_digest": "e6a6b99a5431765f25c43821eaa3cb4e7e43a3421fabdd97bcb2535d2260d1d9",
+    "tier": "low",
+    "tier_reason": "a space brings no host, secret, folder or code of its own, so nothing is scored",
+    "tier_rule": "space",
+    "tools": [],
+    "unadmitted": [],
+    "version": ""
+  },
+  "work": {
+    "can": [
+      "keep its notes in an area of memory of its own",
+      "show 6 widgets on its page",
+      "check 4 reads of your installed plugins on a schedule; only tools marked as reads and set to Allow run",
+      "suggest 2 plugins; each asks you on its own card before it installs",
+      "offer 3 quick questions"
+    ],
+    "cant": [
+      "install or change a plugin",
+      "call a plugin tool other than one marked as a read and set to Allow",
+      "hold a password or key, or reach the internet on its own",
+      "run code"
+    ],
+    "capabilities": {
+      "files": [],
+      "memory": "none"
+    },
+    "files": [],
+    "hosts": [],
+    "image": {
+      "kind": "none",
+      "ref": ""
+    },
+    "inferred": [],
+    "name": "work",
+    "publisher": "checked",
+    "secrets": [],
+    "services": [],
+    "skills": [],
+    "source": "checked:work",
+    "space": {
+      "asks": [
+        "What is on my calendar this week?",
+        "Which mail needs a reply?",
+        "Which pull requests need my review?"
+      ],
+      "blocks": [
+        {
+          "columns": [
+            "text"
+          ],
+          "from": "agenda",
+          "id": "agenda",
+          "kind": "list",
+          "title": "Agenda",
+          "today": false
+        },
+        {
+          "columns": [
+            "text"
+          ],
+          "from": "unread",
+          "id": "unread",
+          "kind": "list",
+          "title": "Unread mail",
+          "today": false
+        },
+        {
+          "columns": [
+            "title",
+            "number",
+            "state"
+          ],
+          "from": "prs",
+          "id": "prs",
+          "kind": "list",
+          "title": "Pull requests to review",
+          "today": false
+        },
+        {
+          "columns": [
+            "title",
+            "number",
+            "state"
+          ],
+          "from": "assigned",
+          "id": "assigned",
+          "kind": "list",
+          "title": "Assigned to you",
+          "today": false
+        },
+        {
+          "columns": [
+            "name",
+            "state",
+            "when",
+            "last_said"
+          ],
+          "feed": "tasks",
+          "id": "tasks",
+          "kind": "status",
+          "title": "Tasks",
+          "today": false
+        },
+        {
+          "columns": [
+            "title",
+            "when"
+          ],
+          "feed": "chats",
+          "id": "chats",
+          "kind": "list",
+          "title": "Recent chats",
+          "today": false
+        }
+      ],
+      "hue": "c1",
+      "icon": "briefcase",
+      "memory": {
+        "area": "work"
+      },
+      "name": "work",
+      "plugins": [
+        "checked:google-workspace",
+        "checked:github"
+      ],
+      "template": "Work",
+      "title": "Work",
+      "watch": [
+        {
+          "args": {
+            "calendar_id": "primary",
+            "max_results": 6
+          },
+          "every": "15m",
+          "id": "agenda",
+          "plugin": "google-workspace",
+          "tool": "get_events"
+        },
+        {
+          "args": {
+            "page_size": 6,
+            "query": "is:unread in:inbox newer_than:3d"
+          },
+          "every": "15m",
+          "id": "unread",
+          "plugin": "google-workspace",
+          "tool": "search_gmail_messages"
+        },
+        {
+          "args": {
+            "perPage": 6,
+            "query": "is:open is:pr review-requested:@me"
+          },
+          "every": "15m",
+          "id": "prs",
+          "plugin": "github",
+          "tool": "search_pull_requests"
+        },
+        {
+          "args": {
+            "perPage": 6,
+            "query": "is:open is:issue assignee:@me"
+          },
+          "every": "15m",
+          "id": "assigned",
+          "plugin": "github",
+          "tool": "search_issues"
+        }
+      ]
+    },
+    "spec_digest": "df60e439dca2f8d97ce7b65449909614b2833be47ec9f25fe88e4936427912f8",
+    "tier": "low",
+    "tier_reason": "a space brings no host, secret, folder or code of its own, so nothing is scored",
+    "tier_rule": "space",
+    "tools": [],
+    "unadmitted": [],
+    "version": ""
+  }
+}

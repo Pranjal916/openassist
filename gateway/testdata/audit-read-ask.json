@@ -1,0 +1,6 @@
+{
+  "tool": "audit_read",
+  "ns": "memory",
+  "declared_tools": ["audit_read"],
+  "tool_input": {"stream": "decisions", "day": "2026-10-14"}
+}

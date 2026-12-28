@@ -1,0 +1,26 @@
+-- The approval remembers WHERE it was shown, because the fingerprint covers it.
+--
+-- `input_sha256` proves the resumed call carries the arguments the owner read. It did not
+-- prove the call would run where the owner read it, and those are different questions: a
+-- command naming a relative path deletes a scratch directory's build tree or a brain's notes
+-- depending on one field the arguments do not contain, and the process resuming the run is
+-- what chooses that field. Nothing downstream catches it either — a command that names no
+-- file has no path for the containment rule to read.
+--
+-- So the gateway's fingerprint is now over the tool, the namespace, the working directory and
+-- the arguments. The namespace was already on this row. The working directory was nowhere:
+-- the gateway saw it, spooled it beside the held action, and the spool is deleted on fold.
+--
+-- ON THE APPROVAL RATHER THAN ON THE PREVIEW, for the reason the fingerprint itself is here:
+-- a preview is a rendering that may be swept, and losing the illustration costs a card its
+-- detail while losing this would cost an owner's amendment. An amended approval is
+-- fingerprinted in core, against the place the original was shown in, and the gateway
+-- recomputes over wherever the resumed call actually runs. Both sides need the same value
+-- and only this table keeps one.
+--
+-- NULLABLE, on the same terms as the fingerprint beside it. Every approval already in this
+-- database has no recorded directory, and so does every line written by a gateway older than
+-- this change. An empty value is a legitimate one the whole way down — a call with no working
+-- directory fingerprints against the empty string on both sides, which is what a tool that
+-- resolves nothing relative has always done.
+ALTER TABLE approvals ADD COLUMN cwd TEXT;

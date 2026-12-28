@@ -1,0 +1,157 @@
+/* Whether a scrolling box holds more than it shows, and whether the reader has seen all of it.
+ *
+ * A card's action is free text in a box that scrolls, so what is below the first screen is the model's to choose: padding of any kind (rows,
+ * wide characters, written-out characters, a narrow phone) puts a payload there. The gateway says a card continues on its first row, counting
+ * by what the box draws; that is a floor, and this is the measure: the real render, in whatever width and height this is.
+ *
+ * TWO THINGS HAVE TO HAVE HAPPENED before an approve verb is offered, and both are about what was ON SCREEN, not about where a scrollbar is:
+ *
+ *   1. THE BOX WAS SEEN WHOLE. The box sits in the card's own scroller, which sits in the sheet's, which sits in the window. Every scroller on the way, and the verbs laid
+ *      over the foot, clip what can be read, so the box's visible band is the window cut by each of them. Each frame the box is drawn in, the part of it inside that band
+ *      is added to what has been seen (in the box's own pixels, so it does not matter which scroller moved it), and the box is seen once every pixel of it has been in the
+ *      band. A key that jumps past it (End), or a wheel notch longer than the band is tall, shows nothing and counts for nothing: the reader has to bring the whole box
+ *      into view, in as many steps as it takes, and may do it by wheel, by key or by touch. `seen` is sticky: reading what is below the box does not take it back.
+ *   2. A BOX THAT SCROLLS INSIDE ITSELF HAS BEEN SCROLLED TO ITS END, the old test (`scrollTop + clientHeight >= scrollHeight`), remembered as a height so a box that
+ *      grows afterwards has an end the reader has not been to.
+ *
+ * A box with no layout (display none, a test with no layout engine) has nothing on screen to read, so the first is not asked of it, but only while it is CONNECTED: a box that has
+ * left the page (the held view of a tapped card unmounts it) is not one that was seen. THE BOX IS READ FROM THE REF EACH TIME, not captured: a card that draws its box again (Undo
+ * after a Deny, a tap that did not land) has a new element, which starts both over. A box that changes size (a window turned, a zoom, a call that reflows) starts them over too:
+ * the pixels once seen are not the rows that are there now. A new `content` starts both again. */
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+
+export type BoxSeen = { overflows: boolean; atEnd: boolean; covered: boolean };
+
+/** Said outside the scroller of a box that holds more than it shows (an approval card says it in its foot, beside the dimmed verbs), and why an approve verb waits: what is below the box's edge is the model's to
+ *  write, so a yes before it is read would sign words nobody saw. One wording for every card that has such a box. */
+export const CONTINUES_WORDS = "This is longer than its box, and the model chose what is below: scroll it to the end before you allow it.";
+/** Said in the foot of a card whose exact call has not been brought fully into view (a tall card in a short window), where Allow is, and why it waits. */
+export const COVERED_WORDS = "Part of the exact call is out of sight: scroll to read all of it before you allow it.";
+export const UNSEEN_WORDS = "scroll the action to its end first: it is longer than its box";
+
+/** One pixel of slack: a box is seen whole when what is missing is a rounding. */
+const SLACK = 1;
+
+/** The part of the viewport a reader can see `el` through: the window cut by every ancestor that clips (a scroller, or `overflow: hidden`), less whatever `cover` is drawn over
+ *  the foot, and the phone's tab bar. `[top, bottom]` in viewport pixels. */
+function band(el: HTMLElement, cover?: HTMLElement | null): [number, number] {
+  let top = 0, bottom = window.innerHeight;
+  // A pinch zoom shows less than the layout viewport: only what the visual viewport holds is on screen.
+  const visual = window.visualViewport;
+  if (visual) { top = Math.max(top, visual.offsetTop); bottom = Math.min(bottom, visual.offsetTop + visual.height); }
+  for (let up = el.parentElement; up && up !== document.documentElement; up = up.parentElement) {
+    if (getComputedStyle(up).overflowY === "visible") continue;
+    const at = up.getBoundingClientRect();
+    top = Math.max(top, at.top + up.clientTop);
+    bottom = Math.min(bottom, at.top + up.clientTop + up.clientHeight);
+  }
+  if (cover) {
+    const over = cover.getBoundingClientRect().top;
+    if (over > top) bottom = Math.min(bottom, over);
+  }
+  // A PHONE'S TAB BAR is fixed over the foot of the page, and rows scroll behind it: what is under it is not on screen (a sheet is drawn above the bar, so a box in one is not cut).
+  const bar = document.querySelector<HTMLElement>("[data-tabbar]");
+  if (bar && !el.closest('[role="dialog"]') && getComputedStyle(bar).position === "fixed") bottom = Math.min(bottom, bar.getBoundingClientRect().top);
+  return [top, bottom];
+}
+
+/** The empty pixels at the top and the foot of a box: its border and padding, where no text is drawn. */
+export function insets(el: HTMLElement): [number, number] {
+  // Borders from the layout, not the style: a computed border width is its declared one even where the style is none.
+  const style = getComputedStyle(el);
+  const px = (v: string) => parseFloat(v) || 0;
+  const foot = Math.max(0, el.offsetHeight - el.clientTop - el.clientHeight);
+  return [el.clientTop + px(style.paddingTop), foot + px(style.paddingBottom)];
+}
+
+/** Add `[from, to]` to a list of disjoint sorted intervals. */
+function add(seen: [number, number][], from: number, to: number): [number, number][] {
+  const out: [number, number][] = [];
+  let a = from, b = to;
+  for (const [x, y] of seen) {
+    if (y < a - SLACK) out.push([x, y]);
+    else if (x > b + SLACK) { out.push([a, b]); a = x; b = y; }
+    else { a = Math.min(a, x); b = Math.max(b, y); }
+  }
+  out.push([a, b]);
+  return out.sort((p, q) => p[0] - q[0]);
+}
+
+/** What the hook says while its box is not on the page: nothing was seen, and Allow waits for a box that is drawn and read. */
+const GONE: BoxSeen = { overflows: false, atEnd: false, covered: true };
+const NONE: BoxSeen = { overflows: false, atEnd: true, covered: false };
+
+/** `cover` is an element drawn over the bottom of whatever scrolls around the box (the verbs, the card's foot). Whatever is under it is not on screen, whether or not the box itself
+ *  overflows, so it is cut from the band; scrolling the thing the box sits in moves the box clear, and any scroll, in any scroller, measures again. */
+export function useBoxSeen(ref: RefObject<HTMLElement | null>, content: string, cover?: RefObject<HTMLElement | null>): BoxSeen {
+  const [state, setState] = useState<BoxSeen>(NONE);
+  const measureRef = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    // The box this effect has bound, and what the reader has been to in it: the end of its own scroll, as a height, and the pixels of it that have been in the band, in its own
+    // coordinates, with the size those were seen at.
+    let bound: HTMLElement | null = null;
+    let reachedAt = 0;
+    let seen: [number, number][] = [];
+    let drawn = "";
+    let observer: ResizeObserver | null = null;
+    const say = (next: BoxSeen) => setState((was) => was.overflows === next.overflows && was.atEnd === next.atEnd && was.covered === next.covered ? was : next);
+    const unbind = () => { bound?.removeEventListener("scroll", measure); observer?.disconnect(); observer = null; bound = null; };
+    const bind = (el: HTMLElement) => {
+      bound = el; reachedAt = 0; seen = []; drawn = "";
+      el.addEventListener("scroll", measure, { passive: true });
+      if (typeof ResizeObserver !== "undefined") {
+        observer = new ResizeObserver(measure);
+        observer.observe(el);
+        if (cover?.current) observer.observe(cover.current);
+        // A scroller on the way that changes size changes what can be seen of the box.
+        for (let up = el.parentElement; up && up !== document.documentElement; up = up.parentElement) observer.observe(up);
+      }
+    };
+    function measure() {
+      const el = ref.current;
+      if (el !== bound) {
+        const had = bound !== null;
+        unbind();
+        if (!el) { say(had ? GONE : NONE); return; }
+        bind(el);
+      }
+      if (!el || !el.isConnected) { say(GONE); return; }
+      const at = el.getBoundingClientRect();
+      const height = at.bottom - at.top;
+      // A box that is another size is another box: what was seen of it is not what is there now.
+      const now = `${Math.round(at.right - at.left)}x${Math.round(height)}:${el.scrollHeight}:${el.clientHeight}`;
+      if (drawn !== "" && now !== drawn) { reachedAt = 0; seen = []; }
+      drawn = now;
+      const overflows = el.scrollHeight > el.clientHeight + 1;
+      if (overflows && el.scrollTop + el.clientHeight >= el.scrollHeight - 1) reachedAt = el.scrollHeight;
+      if (height > 0) {
+        const [top, bottom] = band(el, cover?.current);
+        const from = Math.max(0, top - at.top), to = Math.min(height, bottom - at.top);
+        if (to > from) seen = add(seen, from, to);
+      }
+      // A BOX THAT HOLDS ALL OF ITS TEXT IS READ ONCE ITS TEXT IS: its padding and border are empty, so a foot of padding under the verbs hides no word (a one-line mkdir sat
+      // greyed on a desk for 6px of it). A box that scrolls inside itself shows text at its edges whatever its padding, so all of it is asked there.
+      const [over, under] = overflows ? [0, 0] : insets(el);
+      const whole = height <= 0 || (seen.length === 1 && seen[0]![0] <= over + SLACK && seen[0]![1] >= height - under - SLACK);
+      say({ overflows, atEnd: whole && (!overflows || reachedAt >= el.scrollHeight), covered: !whole });
+    }
+    measureRef.current = measure;
+    measure();
+    // Any scroll, the sheet's and the card's too: capture sees a scroll that does not bubble.
+    window.addEventListener("scroll", measure, { capture: true, passive: true });
+    window.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("scroll", measure);
+    return () => {
+      unbind();
+      measureRef.current = null;
+      window.removeEventListener("scroll", measure, { capture: true });
+      window.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("scroll", measure);
+    };
+  }, [ref, content, cover]);
+  // After every commit: the card may have drawn its box again, and a box nobody measured would carry the last one's answer.
+  useLayoutEffect(() => { measureRef.current?.(); });
+  return state;
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "servers": {
+    "everything": {
+      "image": {"kind": "npm", "ref": "@modelcontextprotocol/server-everything@2.2.1"},
+      "hosts": [],
+      "capabilities": {"memory": "none", "files": []},
+      "tools": {
+        "echo": {"direction": "send", "card_requires": ["message"]}
+      }
+    }
+  }
+}

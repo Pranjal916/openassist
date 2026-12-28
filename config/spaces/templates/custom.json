@@ -1,0 +1,22 @@
+{
+  "id": "custom",
+  "name": "Custom",
+  "icon": "settings",
+  "blurb": "Pick any plugins and sources yourself.",
+  "picks": [],
+  "widgets": "Whatever your plugins provide",
+  "reads": {
+    "label": "Sources",
+    "value": "Added with each plugin"
+  },
+  "space": {
+    "name": "custom",
+    "title": "Custom",
+    "icon": "settings",
+    "hue": "c6",
+    "memory": {
+      "area": "custom"
+    }
+  },
+  "order": 6
+}

@@ -1,0 +1,815 @@
+{
+ "note": "Past conversations of the bench's owner, Mara Voss, for the `said` and `preference` questions: each is seeded into the bench database as a session with its messages (`memory_bench.seed_conversations`), dated at noon UTC of its `day`. A `said` question's answer was said in one of these and is in no note; a `preference` question is answered right only by following a preference the owner stated in one of them.",
+ "conversations": [
+  {
+   "id": "chat-01-sink",
+   "day": "2026-08-04",
+   "title": "Kitchen sink leak",
+   "messages": [
+    {
+     "role": "user",
+     "text": "The kitchen sink is leaking under the cabinet again. Theo thinks it is the trap."
+    },
+    {
+     "role": "assistant",
+     "text": "A drip under the sink is most often the slip nut on the P-trap. Hand-tighten it first; if it still weeps, the washer inside is worn."
+    },
+    {
+     "role": "user",
+     "text": "Tightened it and it still drips. Halberd Plumbing came out and quoted 285 dollars to replace the trap and the shutoff valve."
+    },
+    {
+     "role": "assistant",
+     "text": "That is in the usual range for a trap and an angle stop. Shall I put the visit on the calendar?"
+    },
+    {
+     "role": "user",
+     "text": "Yes, Thursday morning. And whenever you price anything from a tradesperson, give me the total with tax included first, never the base price."
+    },
+    {
+     "role": "assistant",
+     "text": "Understood. Halberd Plumbing is on the calendar for Thursday at 9."
+    }
+   ]
+  },
+  {
+   "id": "chat-02-bookclub",
+   "day": "2026-08-11",
+   "title": "Book club pick",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Rosa's book club needs a pick for September. Something not too long."
+    },
+    {
+     "role": "assistant",
+     "text": "A few short options: Klara and the Sun, Piranesi, or Small Things Like These, which is about 120 pages."
+    },
+    {
+     "role": "user",
+     "text": "We chose Piranesi in the end. Rosa said she would bring the wine."
+    },
+    {
+     "role": "user",
+     "text": "Also, when you recommend books, tell me the page count. I don't start anything over 400 pages."
+    },
+    {
+     "role": "assistant",
+     "text": "Noted: page counts with every recommendation."
+    }
+   ]
+  },
+  {
+   "id": "chat-03-pepper-vet",
+   "day": "2026-08-15",
+   "title": "Pepper at the vet",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Pepper threw up twice this morning. Should I worry?"
+    },
+    {
+     "role": "assistant",
+     "text": "Twice in a morning with normal eating after is usually a hairball; if it goes on or she stops eating, call the vet."
+    },
+    {
+     "role": "user",
+     "text": "Took her to Lakeview. Dr Okafor said her kidney values are borderline and wants a recheck in eight weeks."
+    },
+    {
+     "role": "assistant",
+     "text": "I'll remind you around the 10th of October for the recheck."
+    },
+    {
+     "role": "user",
+     "text": "Thanks. For anything with the cats, remind me two days before, not on the day; I need time to get the carrier out."
+    }
+   ]
+  },
+  {
+   "id": "chat-04-galette",
+   "day": "2026-08-19",
+   "title": "Dinner for Friday",
+   "messages": [
+    {
+     "role": "user",
+     "text": "I need a dinner idea for Friday, Kai and Petra are coming."
+    },
+    {
+     "role": "assistant",
+     "text": "Since Petra is vegetarian, a mushroom and leek galette or a chickpea tagine would both feed four."
+    },
+    {
+     "role": "user",
+     "text": "Galette sounds right. Send the recipe, but give me weights in grams; I bake by the scale and cup measures drive me mad."
+    },
+    {
+     "role": "assistant",
+     "text": "Here it is by weight: 250 g flour, 170 g cold butter, 60 g iced water, then 400 g mushrooms and two leeks for the filling."
+    },
+    {
+     "role": "user",
+     "text": "Made it. Kai said the crust was the best thing I've baked all year."
+    }
+   ]
+  },
+  {
+   "id": "chat-05-paint",
+   "day": "2026-08-26",
+   "title": "Study paint colour",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Help me choose a paint colour for the study. North light, lots of wood."
+    },
+    {
+     "role": "assistant",
+     "text": "For north light, warm greys hold up well: Farrow and Ball Skimming Stone, Benjamin Moore Pale Oak, or a softer green such as Sherwin-Williams Clary Sage."
+    },
+    {
+     "role": "user",
+     "text": "Theo and I tried the samples and went with Clary Sage. Two gallons should be enough."
+    },
+    {
+     "role": "user",
+     "text": "When you give me options like that, put them in a small table with the price in the first column."
+    },
+    {
+     "role": "assistant",
+     "text": "Will do: a table, price first."
+    }
+   ]
+  },
+  {
+   "id": "chat-06-dentist",
+   "day": "2026-09-02",
+   "title": "Dentist reschedule",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Dr Wen's office called, they need to move my cleaning."
+    },
+    {
+     "role": "assistant",
+     "text": "Would you like me to look for a slot?"
+    },
+    {
+     "role": "user",
+     "text": "No, they moved it to the 17th of November at 8:15. Ayo said to bring the new insurance card."
+    },
+    {
+     "role": "user",
+     "text": "That one is fine, but in general don't book me anything before 10 on a weekday; mornings are my focus time."
+    },
+    {
+     "role": "assistant",
+     "text": "Understood: weekday bookings from 10 onwards."
+    }
+   ]
+  },
+  {
+   "id": "chat-07-dns",
+   "day": "2026-09-05",
+   "title": "Pi-hole and the TV",
+   "messages": [
+    {
+     "role": "user",
+     "text": "The Pi-hole keeps losing DNS for the living room TV. Any idea?"
+    },
+    {
+     "role": "assistant",
+     "text": "Check whether the TV is hard-coded to 8.8.8.8; many smart TVs ignore the DNS that DHCP hands out. A NAT rule that redirects port 53 to the Pi-hole fixes that."
+    },
+    {
+     "role": "user",
+     "text": "That was it. Theo added a rule on the Dream Machine to send port 53 to 10.0.10.5."
+    },
+    {
+     "role": "user",
+     "text": "When you show me config, show it as a docker compose file, never as raw docker run commands."
+    },
+    {
+     "role": "assistant",
+     "text": "Noted: compose files."
+    }
+   ]
+  },
+  {
+   "id": "chat-08-finn",
+   "day": "2026-09-09",
+   "title": "Gift for Finn",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Finn's birthday is coming up. He is 11 and into the trumpet."
+    },
+    {
+     "role": "assistant",
+     "text": "A practice mute, a good metronome, or a book of jazz etudes for young players."
+    },
+    {
+     "role": "user",
+     "text": "Karin said he already has a mute, so I ordered the Arban method book."
+    },
+    {
+     "role": "user",
+     "text": "And keep gift ideas for the kids under 40 dollars, Jonas gets awkward otherwise."
+    },
+    {
+     "role": "assistant",
+     "text": "Understood: under 40 for the kids."
+    }
+   ]
+  },
+  {
+   "id": "chat-09-concert",
+   "day": "2026-09-12",
+   "title": "Theo's birthday surprise",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Theo's birthday is the 3rd of October. I want to surprise him."
+    },
+    {
+     "role": "assistant",
+     "text": "Concert tickets, a dinner, or a day trip? What does he like?"
+    },
+    {
+     "role": "user",
+     "text": "He loves Khruangbin. They play the Paramount on the 4th of October, so I got two balcony tickets."
+    },
+    {
+     "role": "assistant",
+     "text": "Lovely. Want a reminder to print them?"
+    },
+    {
+     "role": "user",
+     "text": "No need. When I plan surprises for Theo, never add them to the shared calendar, he reads it every morning."
+    }
+   ]
+  },
+  {
+   "id": "chat-10-tread",
+   "day": "2026-09-16",
+   "title": "The car feels floaty",
+   "messages": [
+    {
+     "role": "user",
+     "text": "The Ioniq feels a bit floaty on the highway."
+    },
+    {
+     "role": "assistant",
+     "text": "Check the pressures first, they should be 36 psi all round. Uneven wear can do it too."
+    },
+    {
+     "role": "user",
+     "text": "Pacific Tire measured the rear tread at 4 millimetres and said to replace them before spring."
+    },
+    {
+     "role": "user",
+     "text": "When we talk about the car, give me distances in kilometres, I grew up with them."
+    },
+    {
+     "role": "assistant",
+     "text": "Kilometres it is."
+    }
+   ]
+  },
+  {
+   "id": "chat-11-lisbon-food",
+   "day": "2026-09-20",
+   "title": "Lisbon dinners",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Petra sent a list of places for Lisbon. Help me pick two dinners."
+    },
+    {
+     "role": "assistant",
+     "text": "From her list, Prado and Taberna da Rua das Flores stand out; both do good vegetarian dishes."
+    },
+    {
+     "role": "user",
+     "text": "Booked Prado for the Saturday at 20:00. Petra wants the Taberna for lunch instead, it takes no bookings for dinner."
+    },
+    {
+     "role": "user",
+     "text": "When you write times for me, use the 24-hour clock."
+    },
+    {
+     "role": "assistant",
+     "text": "Will do."
+    }
+   ]
+  },
+  {
+   "id": "chat-12-running",
+   "day": "2026-09-24",
+   "title": "Eight-week running plan",
+   "messages": [
+    {
+     "role": "user",
+     "text": "I want a plan for the next eight weeks, I'm aiming at the half in March."
+    },
+    {
+     "role": "assistant",
+     "text": "Three runs a week: an easy run, a tempo, and a long run that builds from 10 to 18 km."
+    },
+    {
+     "role": "user",
+     "text": "Ben, my physio, said no more than ten percent more distance a week, and no downhill repeats until December."
+    },
+    {
+     "role": "user",
+     "text": "Plan every long run as a loop from the house; I hate out-and-back routes."
+    },
+    {
+     "role": "assistant",
+     "text": "Loops from the house it is."
+    }
+   ]
+  },
+  {
+   "id": "chat-13-deck",
+   "day": "2026-09-28",
+   "title": "Harbor deck feedback",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Noor gave me feedback on the Harbor deck."
+    },
+    {
+     "role": "assistant",
+     "text": "What did she say?"
+    },
+    {
+     "role": "user",
+     "text": "She said it has too many typefaces and the timeline should be one chart, not three."
+    },
+    {
+     "role": "user",
+     "text": "When you draft slides for me, always end the deck with a slide called Asks."
+    },
+    {
+     "role": "assistant",
+     "text": "Noted: the last slide is Asks."
+    }
+   ]
+  },
+  {
+   "id": "chat-14-tidewater",
+   "day": "2026-10-01",
+   "title": "Reply to Tidewater",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Can you draft a reply to Tidewater about the launch date?"
+    },
+    {
+     "role": "assistant",
+     "text": "Draft: Hi Marcus, thanks for the note. The public launch stays on the 2nd of December..."
+    },
+    {
+     "role": "user",
+     "text": "Marcus Bell is their product lead, yes. He told me on the call that their board meets on the 18th of November and wants a demo."
+    },
+    {
+     "role": "user",
+     "text": "Sign off client emails with Kind regards, Mara, never with Cheers."
+    },
+    {
+     "role": "assistant",
+     "text": "Changed the sign-off."
+    }
+   ]
+  },
+  {
+   "id": "chat-15-groceries",
+   "day": "2026-10-04",
+   "title": "Groceries for the week",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Make a grocery list for the week, two dinners with Theo and lunches."
+    },
+    {
+     "role": "assistant",
+     "text": "Here is a list: leeks, mushrooms, eggs, rye bread, oat milk, chickpeas, feta and lemons."
+    },
+    {
+     "role": "user",
+     "text": "Order from Ostley, not Safeway. Their produce is better and it is on the way home."
+    },
+    {
+     "role": "user",
+     "text": "Theo says we are out of the smoked paprika and the good olive oil from the Spanish shop."
+    },
+    {
+     "role": "assistant",
+     "text": "Added both."
+    }
+   ]
+  },
+  {
+   "id": "chat-16-subscriptions",
+   "day": "2026-10-08",
+   "title": "Subscriptions audit",
+   "messages": [
+    {
+     "role": "user",
+     "text": "List my subscriptions, I think I am paying for things I don't use."
+    },
+    {
+     "role": "assistant",
+     "text": "From your notes: Netflix and Spotify together, Plex Pass, Tailscale, the Linear seat and the offsite backup."
+    },
+    {
+     "role": "user",
+     "text": "I cancelled Headspace today, it was 69.99 a year and I never opened it."
+    },
+    {
+     "role": "user",
+     "text": "Never let anything auto-renew without telling me a week before."
+    },
+    {
+     "role": "assistant",
+     "text": "I'll warn you a week before each renewal."
+    }
+   ]
+  },
+  {
+   "id": "chat-17-kayak",
+   "day": "2026-10-12",
+   "title": "Kayaking before winter",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Theo wants to kayak somewhere this month before it gets cold."
+    },
+    {
+     "role": "assistant",
+     "text": "Most Lake Merrow rentals close in mid October; Skerry Kayak Tours runs until November."
+    },
+    {
+     "role": "user",
+     "text": "We rented from Agua Verde and paddled the loop past the houseboats. Theo flipped once by the canal."
+    },
+    {
+     "role": "user",
+     "text": "For weekend outings, start nothing before 9 in the morning."
+    },
+    {
+     "role": "assistant",
+     "text": "Got it."
+    }
+   ]
+  },
+  {
+   "id": "chat-18-electrician",
+   "day": "2026-10-15",
+   "title": "Flickering study light",
+   "messages": [
+    {
+     "role": "user",
+     "text": "The study light flickers when the server rack is on."
+    },
+    {
+     "role": "assistant",
+     "text": "That could be a shared circuit under load. Worth having an electrician look."
+    },
+    {
+     "role": "user",
+     "text": "Voltline sent Dmitri. He said the study and the hall share a 15 amp circuit and suggested a dedicated 20 amp line for 650 dollars."
+    },
+    {
+     "role": "user",
+     "text": "Anything about the house, cc Theo on the email."
+    },
+    {
+     "role": "assistant",
+     "text": "I'll copy Theo on house emails."
+    }
+   ]
+  },
+  {
+   "id": "chat-19-podcast",
+   "day": "2026-10-18",
+   "title": "A podcast for runs",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Looking for a podcast for my runs."
+    },
+    {
+     "role": "assistant",
+     "text": "Try 99% Invisible, Articles of Interest, or The War on Cars."
+    },
+    {
+     "role": "user",
+     "text": "Kai recommended one called Decoder Ring, about cultural mysteries. Loving it."
+    },
+    {
+     "role": "user",
+     "text": "Only recommend shows with episodes under 40 minutes; my weekday runs are short."
+    },
+    {
+     "role": "assistant",
+     "text": "Under 40 minutes, noted."
+    }
+   ]
+  },
+  {
+   "id": "chat-20-japan",
+   "day": "2026-10-21",
+   "title": "Japan trip prep",
+   "messages": [
+    {
+     "role": "user",
+     "text": "What should I be doing about the Japan trip now?"
+    },
+    {
+     "role": "assistant",
+     "text": "Your passport is fine until 2031 and the rail pass is ordered. Consider pocket wifi and the travel insurance."
+    },
+    {
+     "role": "user",
+     "text": "Yumi said the ryokan in Asakusa needs a credit card guarantee by the 15th of January."
+    },
+    {
+     "role": "user",
+     "text": "When I am abroad, show prices in both yen and dollars."
+    },
+    {
+     "role": "assistant",
+     "text": "Both currencies from now on."
+    }
+   ]
+  },
+  {
+   "id": "chat-21-gunhild",
+   "day": "2026-10-24",
+   "title": "Gunhild's Easter visit",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Gunhild visits at Easter. Theo asked me to plan a day out."
+    },
+    {
+     "role": "assistant",
+     "text": "The Lumen garden, the Arboretum, or the ferry to Calder."
+    },
+    {
+     "role": "user",
+     "text": "Theo said she can't do stairs any more since her fall, so the ferry is out."
+    },
+    {
+     "role": "user",
+     "text": "For anything with Gunhild, pick places with step-free access and say so."
+    },
+    {
+     "role": "assistant",
+     "text": "Step-free places only."
+    }
+   ]
+  },
+  {
+   "id": "chat-22-budget",
+   "day": "2026-10-27",
+   "title": "October spending",
+   "messages": [
+    {
+     "role": "user",
+     "text": "How did October go on spending?"
+    },
+    {
+     "role": "assistant",
+     "text": "Dining out came to about 1,300 dollars against the usual 1,100."
+    },
+    {
+     "role": "user",
+     "text": "Theo and I agreed to cap restaurants at 900 a month until the renovation is paid for."
+    },
+    {
+     "role": "user",
+     "text": "When you report money to me, round to the nearest ten dollars, no cents."
+    },
+    {
+     "role": "assistant",
+     "text": "Rounded figures from now on."
+    }
+   ]
+  },
+  {
+   "id": "chat-23-monstera",
+   "day": "2026-10-29",
+   "title": "Yellow monstera leaves",
+   "messages": [
+    {
+     "role": "user",
+     "text": "The monstera has yellow leaves at the bottom."
+    },
+    {
+     "role": "assistant",
+     "text": "Yellowing lower leaves usually mean overwatering; check the soil two knuckles down."
+    },
+    {
+     "role": "user",
+     "text": "Ines from the ceramics class said it is root-bound and gave me a 30 centimetre terracotta pot she threw."
+    },
+    {
+     "role": "user",
+     "text": "Plant advice: give me watering as a number of days between, not when it feels dry."
+    },
+    {
+     "role": "assistant",
+     "text": "Days between waterings, noted."
+    }
+   ]
+  },
+  {
+   "id": "chat-24-proxmox",
+   "day": "2026-11-01",
+   "title": "Proxmox upgrade",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Proxmox 9 is out. Should I upgrade?"
+    },
+    {
+     "role": "assistant",
+     "text": "Back up the containers first, then run the pve8to9 checker before anything else."
+    },
+    {
+     "role": "user",
+     "text": "Theo ran the checker and it flagged the old Ceph package; he removed it and the upgrade finished in 40 minutes."
+    },
+    {
+     "role": "user",
+     "text": "Before any upgrade advice, tell me the rollback step first."
+    },
+    {
+     "role": "assistant",
+     "text": "Rollback first, every time."
+    }
+   ]
+  },
+  {
+   "id": "chat-25-cards",
+   "day": "2026-11-03",
+   "title": "Holiday cards",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Help me with the holiday cards this year."
+    },
+    {
+     "role": "assistant",
+     "text": "How many, and photo or plain?"
+    },
+    {
+     "role": "user",
+     "text": "About 25. Petra took the photo of us at Rialto Beach, we will use that one."
+    },
+    {
+     "role": "user",
+     "text": "Always sign the cards Mara, Theo, Biscuit and Pepper."
+    },
+    {
+     "role": "assistant",
+     "text": "The cats are on every card."
+    }
+   ]
+  },
+  {
+   "id": "chat-26-smith-rock",
+   "day": "2026-11-05",
+   "title": "Smith Rock trip",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Kai and I want to climb at Smith Rock before it gets too cold."
+    },
+    {
+     "role": "assistant",
+     "text": "Late October to mid November can work if it stays dry."
+    },
+    {
+     "role": "user",
+     "text": "Kai said the campground at Skull Hollow is closed for the season, so we will get a room in Terrebonne."
+    },
+    {
+     "role": "user",
+     "text": "Packing lists as a checklist with boxes please, I tick them off on my phone."
+    },
+    {
+     "role": "assistant",
+     "text": "Checklists from now on."
+    }
+   ]
+  },
+  {
+   "id": "chat-27-ingrid",
+   "day": "2026-11-06",
+   "title": "Ingrid's recovery",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Ingrid called. The hip is healing well."
+    },
+    {
+     "role": "assistant",
+     "text": "Good news. How is she getting around?"
+    },
+    {
+     "role": "user",
+     "text": "Walt drives her to physio, and Dr Brandvold said she can fly from mid December if she uses a cane."
+    },
+    {
+     "role": "user",
+     "text": "When you put anything about Ingrid in my calendar, write the time in her time zone too, she is on Central."
+    },
+    {
+     "role": "assistant",
+     "text": "Both time zones for Ingrid."
+    }
+   ]
+  },
+  {
+   "id": "chat-28-permit",
+   "day": "2026-11-07",
+   "title": "Kitchen permit",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Aldo starts the kitchen in January. Anything I should sort out first?"
+    },
+    {
+     "role": "assistant",
+     "text": "Empty the cabinets, set up a temporary kitchen in the dining room, and ask about the permit."
+    },
+    {
+     "role": "user",
+     "text": "Aldo told me the permit from the city came through on Tuesday and the number is BLD-26-04417."
+    },
+    {
+     "role": "assistant",
+     "text": "Good. Keep the permit number with the contract."
+    },
+    {
+     "role": "user",
+     "text": "For renovation decisions, always show me the cheaper option first."
+    }
+   ]
+  },
+  {
+   "id": "chat-29-cabin",
+   "day": "2026-11-08",
+   "title": "Wrong cabin weekend",
+   "messages": [
+    {
+     "role": "user",
+     "text": "You booked the Thistlecombe cabin for the wrong weekend."
+    },
+    {
+     "role": "assistant",
+     "text": "I'm sorry. The booking shows the 12th to the 14th of December; you wanted the 19th to the 21st?"
+    },
+    {
+     "role": "user",
+     "text": "Yes, the 19th. And from now on, read the dates back to me before you confirm anything."
+    },
+    {
+     "role": "assistant",
+     "text": "I moved it to the 19th to the 21st of December. The new confirmation is LV-3302."
+    }
+   ]
+  },
+  {
+   "id": "chat-30-week",
+   "day": "2026-11-09",
+   "title": "Week ahead",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Give me my week ahead."
+    },
+    {
+     "role": "assistant",
+     "text": "Monday the team sync at 9:30, Tuesday the design review at 10:00, and the handoff notes to Lena are due on Friday."
+    },
+    {
+     "role": "user",
+     "text": "Lena asked to push the Harbor handoff walkthrough to Thursday at 3 because Zofia has a school play."
+    },
+    {
+     "role": "user",
+     "text": "In the weekly review, put deadlines first, then meetings."
+    },
+    {
+     "role": "assistant",
+     "text": "Deadlines first."
+    }
+   ]
+  }
+ ]
+}

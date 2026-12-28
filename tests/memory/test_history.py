@@ -1,0 +1,117 @@
+"""History (`index.search_claims(history=True)`, a `Before` question, `memory_search(history=true)`)."""
+
+from __future__ import annotations
+
+import pytest
+
+from core.memory.adapters import folder
+from core.memory.adapters import index as index_mod
+from core.memory.adapters import looptools
+from core.memory.app import retrieval
+from core.memory.domain import fate
+from tests.doubles import fresh_db, write_note
+
+TODAY = "2026-11-10"
+OLD = "Mara lives on Linden Street in Harlow"
+NEW = "Mara lives on Kestrel Lane in Marrowick since September"
+FORGOTTEN = "The alarm code for the Harlow flat was 4417"
+AREA = f"""# Home
+
+## Claims
+- ~~{OLD} — [own] curation, from memory/2025-11-02.md, 2025-11-02~~ superseded 2026-09-14 (superseded by memory/2026-09-14.md)
+- ~~{FORGOTTEN} — [own] curation, from memory/2025-11-02.md, 2025-11-02~~ superseded 2026-09-15 (forgotten by the owner)
+- {NEW} — [own] curation, from memory/2026-09-14.md, 2026-09-14
+"""
+
+
+@pytest.fixture
+def mem(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENASSIST_MEMORY_DIR", str(tmp_path / "memory"))
+    monkeypatch.setattr(folder, "today", lambda now=None: TODAY)
+    conn = fresh_db(tmp_path / "m.db")
+    write_note("memory/areas/home.md", AREA)
+    write_note("memory/2026-11-01.md", "# 2026-11-01\n" + "".join(f"- Shelf item {n} weighs {n} grams — [own] you, chat, 2026-11-01\n" for n in range(40)))
+    index_mod.reindex(conn)
+    yield conn
+    conn.close()
+
+
+@pytest.mark.parametrize(("why", "fated"), [
+    ("superseded by memory/2026-09-14.md", fate.SUPERSEDED),
+    ("replaced by a newer claim", fate.SUPERSEDED),
+    ("replaced by an edit", fate.SUPERSEDED),
+    ("edited by the owner", fate.SUPERSEDED),
+    ("merged by curation", fate.SUPERSEDED),
+    ("superseded during consolidation", fate.SUPERSEDED),
+    ("forgotten by the owner", fate.GONE),
+    ("the owner asked to forget it", fate.GONE),
+    ("forgotten with the claim it was built on (superseded by memory/2026-01-01.md)", fate.GONE),
+    ("struck in memory/2026-09-14.md", fate.GONE),
+    ("moved to memory/areas/home.md", fate.GONE),
+    ("unpinned by the owner", fate.GONE),
+    ("", fate.GONE),
+    ("whatever a hand wrote", fate.GONE),
+])
+def test_only_a_replacement_is_history_and_a_reason_not_known_is_not(why, fated):
+    assert fate.of(why) == fated
+
+
+def test_the_index_keeps_each_strikes_day_and_fate(mem):
+    rows = {r[0]: r[1:] for r in mem.execute("SELECT text, struck_on, fate FROM claims WHERE path = 'memory/areas/home.md'")}
+    assert rows == {OLD: ("2026-09-14", fate.SUPERSEDED), FORGOTTEN: ("2026-09-15", fate.GONE), NEW: (None, "")}
+
+
+def test_a_search_for_history_finds_the_replaced_claim_with_its_successor_and_never_the_forgotten_one(mem):
+    assert [h.text for h in index_mod.search_claims(mem, "Linden Street Harlow alarm code", limit=8)] == [], "no history: a struck claim never hits"
+    found = {h.text: h for h in index_mod.search_claims(mem, "Linden Street Harlow alarm code", limit=8, history=True)}
+    assert set(found) == {OLD}
+    assert (found[OLD].struck_on, found[OLD].successor, found[OLD].successor_path) == ("2026-09-14", NEW, "memory/areas/home.md")
+
+
+def test_a_replaced_claim_whose_successor_cannot_be_named_is_not_history(mem):
+    write_note("memory/areas/home.md", AREA.replace(f"- {NEW}", "- The boiler is serviced by Heatwise"))
+    index_mod.reindex(mem)
+    assert index_mod.search_claims(mem, "Linden Street Harlow", limit=8, history=True) == []
+
+
+def test_a_successor_in_a_note_the_turn_may_not_read_is_never_named(mem):
+    write_note("memory/areas/home.md", AREA.replace(f"- {NEW} — [own] curation, from memory/2026-09-14.md, 2026-09-14\n", ""))
+    write_note("memory/areas/private.md", f"# Private\n\n## Claims\n- {NEW} — [own] you, chat, 2026-09-14\n")
+    index_mod.reindex(mem)
+    assert [h.successor for h in index_mod.search_claims(mem, "Linden Street Harlow", limit=8, history=True)] == [NEW]
+    assert index_mod.search_claims(mem, "Linden Street Harlow", limit=8, history=True, exclude_paths=("memory/areas/private.md",)) == []
+
+
+def test_a_successor_of_doubtful_origin_is_never_named(mem):
+    write_note("memory/areas/home.md", AREA.replace("[own] curation, from memory/2026-09-14.md, 2026-09-14", "[outside] gmail, 2026-09-14"))
+    index_mod.reindex(mem)
+    assert index_mod.search_claims(mem, "Linden Street Harlow", limit=8, history=True) == []
+
+
+def test_a_question_about_before_a_change_is_pushed_the_old_claim_marked_with_what_replaced_it(mem):
+    _, found, used, _hinted = retrieval.memory_parts(mem, "Where did Mara live before Marrowick?", limit=8)
+    assert f"- {OLD} — [own] curation, from memory/2025-11-02.md, 2025-11-02 (superseded 2026-09-14 by: {NEW})" in found
+    assert FORGOTTEN not in found and "4417" not in found
+    _, found, _, _hinted = retrieval.memory_parts(mem, "Where does Mara live?", limit=8)
+    assert OLD not in found, "a question about now is never handed a replaced claim"
+
+
+def test_the_push_leaves_out_a_replaced_claim_whose_successors_note_it_may_not_read(mem):
+    _, found, _, _hinted = retrieval.memory_parts(mem, "Where did Mara live before Marrowick?", limit=8, readable=lambda path: True)
+    assert OLD in found
+    write_note("memory/areas/home.md", AREA.replace(f"- {NEW} — [own] curation, from memory/2026-09-14.md, 2026-09-14\n", ""))
+    write_note("memory/people/mara.md", f"# Mara\n\n- {NEW} — [own] you, chat, 2026-09-14\n")
+    index_mod.reindex(mem)
+    _, found, _, _hinted = retrieval.memory_parts(mem, "Where did Mara live before Marrowick?", limit=8, readable=lambda path: path != "memory/people/mara.md")
+    assert OLD not in found and NEW not in found
+
+
+def test_memory_search_takes_history_and_a_window_and_refuses_a_day_that_is_not_one(mem):
+    shown = looptools.handle("memory_search", {"query": "Linden Street Harlow", "history": True}, conn=mem)
+    assert f"{OLD} — [own] curation, from memory/2025-11-02.md, 2025-11-02 (superseded 2026-09-14 by: {NEW})" in shown and FORGOTTEN not in shown
+    assert "Nothing in the memory folder" in looptools.handle("memory_search", {"query": "Linden Street Harlow"}, conn=mem)
+    assert "4417" not in looptools.handle("memory_search", {"query": "alarm code Harlow flat", "history": True}, conn=mem), "a forgotten claim is never history"
+    refused = looptools.handle("memory_search", {"query": "shelf", "since": "last week"}, conn=mem)
+    assert refused.startswith("memory_search: since is a day") and refused.reason == "malformed_call"
+    windowed = looptools.handle("memory_search", {"query": "shelf item weighs grams", "since": "2026-11-01", "until": "2026-11-01", "limit": 3}, conn=mem)
+    assert windowed.count("Shelf item") == 3

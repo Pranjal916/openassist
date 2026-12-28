@@ -1,0 +1,46 @@
+# Lines the strict reader reads to the end that the oracle test also RUNS in real bash, with a PATH of stubs that log their name. Every program a stub logs must be named on the line:
+# a line whose real run starts a program the reader did not name is a bug in the reader.
+ls -la
+bash -c 'ls -la'
+bash -o pipefail -c 'ls'
+sh -c 'cat f | wc -l'
+env FOO=bar ls
+nice -n 5 ls
+echo a | xargs ls
+echo a b | xargs -n1 ls
+echo a | xargs -I{} cat {}
+find . -maxdepth 0 -exec ls {} +
+find . -maxdepth 0 -exec ls {} \;
+find . -maxdepth 0 | xargs wc -l
+eval 'ls -la'
+eval ls -la
+eval "ls" "-la"
+x=$(ls); echo "$x"
+f() { ls; }; f
+(cd /tmp && ls)
+{ ls; cat x; } | head
+ls | while read -r l; do wc -l; done
+trap - EXIT; ls
+case "$x" in *) ls;; esac
+command ls
+exec ls
+b=main; git pull origin "$b"
+for b in main dev; do git pull origin "$b"; done
+for n in 1 2; do sed -n "${n}p" f; done
+b=main; bash -c 'c=dev; git pull origin "$c"'
+git -C /tmp status
+git clone -- "$PWD/x" "$PWD/y"
+git commit -m "x y"
+git log "a..b"
+sed -n 1,2p -- f
+sed 's/a/b/' f
+awk '{print $1}' f
+awk -F: '/a|b/ {n++} END{print n}' f
+rg -e "x" src
+sort -u f
+tar -czf a.tgz dir
+echo $((3+4)) | cat
+n=$(wc -l <f); echo $((n+1))
+if ls; then cat x; fi
+ls && cat x || wc -l
+ls; wc -l

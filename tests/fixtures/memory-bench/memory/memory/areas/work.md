@@ -1,0 +1,83 @@
+---
+title: Work
+question: What is Mara working on at Fennimore Design?
+aliases: [job, studio, projects, manager]
+as_of: 2026-11-09
+volatility: fast
+---
+What is currently true about work.
+
+## Claims
+- ~~Mara is a product designer at Orrin Labs — [own] curation, from memory/2025-01-20.md, 2025-01-20~~ superseded 2026-03-14 (replaced by a newer claim)
+- ~~The salary offer from Orrin Labs was 142,000 dollars — [own] curation, from memory/2025-01-20.md, 2025-01-20~~ superseded 2026-03-14 (forgotten by the owner)
+- ~~Mara's manager at Orrin Labs was Dana Whitcombe — [own] curation, from memory/2025-02-02.md, 2025-02-02~~ superseded 2026-03-14 (replaced by a newer claim)
+- ~~The studio's design tool was Sketch — [own] curation, from memory/2025-02-02.md, 2025-02-02~~ superseded 2026-03-14 (replaced by a newer claim)
+- Mara decided to stay at Orrin Labs for another year — [own] curation, from memory/2025-02-02.md, 2025-02-02
+- Mara has 22 vacation days a year at Fennimore — [own] curation, from memory/2026-01-04.md, 2026-01-04
+- Mara's skip-level manager is Victor Aalto — [own] curation, from memory/2026-01-10.md, 2026-01-10
+- Mara's laptop at work is a 16 inch MacBook Pro — [own] curation, from memory/2026-01-11.md, 2026-01-11
+- The Bend offsite starts on Monday the 25th of January — [own] curation, from memory/2026-01-15.md, 2026-01-15
+- The current project is the Harbor app redesign — [own] curation, from memory/2026-01-17.md, 2026-01-17
+- The conference budget for Mara is 2,500 dollars a year — [own] curation, from memory/2026-01-26.md, 2026-01-26
+- The layover in Denver on the offsite flight is 4 hours — [own] curation, from memory/2026-01-26.md, 2026-01-26
+- Only Mara and Noor have admin access to the studio Figma team — [own] curation, from memory/2026-01-27.md, 2026-01-27
+- The training budget at Fennimore is 1,500 dollars a year — [own] curation, from memory/2026-02-02.md, 2026-02-02
+- Mara resigned from Orrin Labs with a month of notice — [own] curation, from memory/2026-02-03.md, 2026-02-03
+- Studio subscriptions are charged to the company card — [own] curation, from memory/2026-02-07.md, 2026-02-07
+- The annual bonus is paid in the March payroll — [own] curation, from memory/2026-02-12.md, 2026-02-12
+- The all-hands is held in the main hall on the first floor — [own] curation, from memory/2026-02-19.md, 2026-02-19
+- The travel contact at the studio is Rosa in finance — [own] curation, from memory/2026-02-22.md, 2026-02-22
+- Mara presents the quarterly roadmap to the leadership team in December — [own] curation, from memory/2026-03-03.md, 2026-03-03
+- The Harbor app is built for a client called Tidewater Shipping — [own] curation, from memory/2026-03-10.md, 2026-03-10
+- Mara joined Fennimore Design as a senior product designer — [own] curation, from memory/2026-03-14.md, 2026-03-14
+- Mara's manager at Fennimore Design is Noor Haddad — [own] curation, from memory/2026-03-14.md, 2026-03-14
+- The studio switched its design tool to Figma — [own] curation, from memory/2026-03-14.md, 2026-03-14
+- Mara's desk at the studio is on the second floor — [own] curation, from memory/2026-03-14.md, 2026-03-14
+- The weekly team sync was on Friday afternoons — [own] curation, from memory/2026-03-14.md, 2026-03-14
+- The Harbor kickoff was held in March — [own] curation, from memory/2026-03-14.md, 2026-03-14
+- The studio's office manager is called Rosa Mendes — [own] curation, from memory/2026-04-03.md, 2026-04-03
+- The studio Figma plan has 3 gigabytes of storage left — [own] curation, from memory/2026-04-07.md, 2026-04-07
+- The studio expenses are submitted through Expensify by the 5th — [own] curation, from memory/2026-04-09.md, 2026-04-09
+- Lena leads the daily standup at 9:45 — [own] curation, from memory/2026-04-13.md, 2026-04-13
+- The studio analytics dashboard is reached on port 8443 behind the VPN — [own] curation, from memory/2026-04-22.md, 2026-04-22
+- Mara uses Figma for design and Linear for tickets — [own] curation, from memory/2026-04-24.md, 2026-04-24
+- Check-in for the offsite hotel in Bend is from 4pm — [own] curation, from memory/2026-04-26.md, 2026-04-26
+- Victor Aalto founded a fintech startup called Ledgerly before joining — [own] curation, from memory/2026-05-07.md, 2026-05-07
+- The weekly planning meeting is on Thursday at 2pm — [own] curation, from memory/2026-05-11.md, 2026-05-11
+- Invoices at the studio go to Rosa in finance — [own] curation, from memory/2026-05-12.md, 2026-05-12
+- Rosa Mendes started a book club that meets on the last Friday of the month — [own] curation, from memory/2026-05-14.md, 2026-05-14
+- The Adobe licence expires in March 2027 — [own] curation, from memory/2026-05-16.md, 2026-05-16
+- The baggage allowance for the conference is a carry-on only — [own] curation, from memory/2026-05-16.md, 2026-05-16
+- The studio pays for a Figma professional seat — [own] curation, from memory/2026-05-19.md, 2026-05-19
+- The Linear seat for Mara renews in February — [own] curation, from memory/2026-05-20.md, 2026-05-20
+- ~~The Harbor app launch was planned for the 14th of October — [own] curation, from memory/2026-05-30.md, 2026-05-30~~ superseded 2026-10-19 (replaced by a newer claim)
+- Noor approves time off at the studio — [own] curation, from memory/2026-06-08.md, 2026-06-08
+- The usability report is drafted and waits for Noor's review — [own] curation, from memory/2026-06-08.md, 2026-06-08
+- Backups of the design files run every night at 23:00 on the studio server — [own] curation, from memory/2026-06-12.md, 2026-06-12
+- ~~Mara is thinking about leaving Fennimore Design next spring — [own] curation, from memory/2026-06-15.md, 2026-06-15~~ superseded 2026-08-19 (forgotten by the owner)
+- Mara had a design critique with the Orbit team — [own] curation, from memory/2026-06-15.md, 2026-06-15
+- Lena Kowalski is the lead developer paired with Mara on Harbor — [own] curation, from memory/2026-06-16.md, 2026-06-16
+- The design system library is maintained by Lena and Mara — [own] curation, from memory/2026-06-16.md, 2026-06-16
+- Flights for the offsite leave from Boeing Field airport — [own] curation, from memory/2026-06-18.md, 2026-06-18
+- A team dinner at Canlis is booked for December — [own] curation, from memory/2026-07-03.md, 2026-07-03
+- The studio is closed between Christmas and New Year — [own] curation, from memory/2026-07-06.md, 2026-07-06
+- The team offsite is in Bend in late January — [own] curation, from memory/2026-07-07.md, 2026-07-07
+- Tidewater Shipping is headquartered in Kelvale and has 400 employees — [own] curation, from memory/2026-07-07.md, 2026-07-07
+- The design review happens every Tuesday at 10am — [own] curation, from memory/2026-07-08.md, 2026-07-08
+- The design handoff deadline is the 20th of November — [own] curation, from memory/2026-07-12.md, 2026-07-12
+- Mara has 9 vacation days left this year — [own] curation, from memory/2026-07-17.md, 2026-07-17
+- The annual performance review is in the first week of February — [own] curation, from memory/2026-07-25.md, 2026-07-25
+- Domain and hosting for the studio site cost 45 dollars a month — [own] curation, from memory/2026-08-06.md, 2026-08-06
+- The conference in Berlin needs no visa under 90 days — [own] curation, from memory/2026-08-09.md, 2026-08-09
+- Mara had to send the research notes to Lena — [own] curation, from memory/2026-08-19.md, 2026-08-19
+- The user research sessions run on Wednesday afternoons — [own] curation, from memory/2026-08-21.md, 2026-08-21
+- The Bend offsite room costs 140 dollars a night — [own] curation, from memory/2026-08-21.md, 2026-08-21
+- The weekly team sync is on Monday at 9:30 — [own] curation, from memory/2026-09-14.md, 2026-09-14
+- ~~Mara dislikes the new planning ritual the studio introduced — [own] curation, from memory/2026-09-14.md, 2026-09-14~~ superseded 2026-10-19 (forgotten by the owner)
+- Mara showed the onboarding prototype to Noor — [own] curation, from memory/2026-09-14.md, 2026-09-14
+- The Harbor app launches to the public on the 2nd of December — [own] curation, from memory/2026-10-19.md, 2026-10-19
+- Mara's desk at the studio moved to the third floor in October — [own] curation, from memory/2026-10-19.md, 2026-10-19
+- The Harbor team agreed in the October review to move the launch — [own] curation, from memory/2026-10-19.md, 2026-10-19
+- Mara showed the checkout flow prototype to Noor — [own] curation, from memory/2026-11-05.md, 2026-11-05
+- Mara has to send the handoff notes to Lena by Friday — [own] curation, from memory/2026-11-09.md, 2026-11-09
+- Mara has a design critique with the Harbor team on Wednesday — [own] curation, from memory/2026-11-10.md, 2026-11-10

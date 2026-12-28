@@ -1,0 +1,52 @@
+name: Idea or change
+description: A capability, a change to how something behaves, or a rough edge worth naming.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **A plugin or space idea?** Features belong in plugins, not core: most new tools, pages and
+        skills live in your own repository as a plugin package. [`docs/extending.md`](../blob/master/docs/extending.md)
+        says which path fits. File here when a plugin needs something core does not offer yet.
+
+        The design lives in [`docs/how-it-works.md`](../blob/master/docs/how-it-works.md)
+        and the decisions that mattered in [`docs/specs/`](../tree/master/docs/specs).
+        If your idea touches a boundary in [SECURITY.md](../blob/master/SECURITY.md), say so: those
+        move by a written decision, not by a feature. A question belongs in Discussions, not here
+        ([SUPPORT.md](../blob/master/SUPPORT.md)).
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of change
+      options:
+        - a plugin or space idea (docs/extending.md)
+        - a channel adapter or provider row
+        - a change to core
+        - a question
+        - not sure
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What is awkward, missing, or wrong today — from where you sit, not how the system is built.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like instead
+      description: The behaviour you want. A concrete before/after beats an abstract capability.
+    validations:
+      required: true
+  - type: textarea
+    id: reuse
+    attributes:
+      label: Is there an existing thing that does this?
+      description: |
+        Adopt before build (`AGENTS.md`, "How we build"). If a maintained project or a community
+        MCP server already does this, name it; adopting it is preferred over building one. If
+        nothing fits, say what the candidates could not do.
+    validations:
+      required: false

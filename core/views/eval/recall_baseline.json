@@ -1,0 +1,7 @@
+{
+  "note": "The first measurement of tests/memory/test_recall_suite.py against tests/fixtures/recall/ and this directory's recall_probes.json, taken when the claim-line index (core/memory/index.search_claims) replaced whole-note retrieval. These numbers are floors, not targets: the test asserts p_at_1 and mrr are >= them. They must never be tuned upward to paper over a later regression, and never tuned at all on this fixture — a ranking change earns a new floor only by a fixture nobody has seen yet. paraphrase_failing is read off the same run and is meant to be acted on later (better-than-keyword matching for paraphrase-class queries), not silently shrunk. Re-measured after a fixture change: u4 (a recency tie-break probe) was added and d1-d3's traps were retargeted to share a discriminating token with their query — a fixture change, not a ranking change, and the re-run against the enlarged fixture reproduced the same p_at_1=1.0, mrr=1.0 and paraphrase_failing=[\"p2\"], so the floors stand unchanged.",
+  "classes_scored": ["exact", "update", "negation"],
+  "p_at_1": 1.0,
+  "mrr": 1.0,
+  "paraphrase_failing": ["p2"]
+}

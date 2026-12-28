@@ -1,0 +1,44 @@
+-- 014_edges.sql — the graph gets a producer, and the producer needs somewhere to put
+-- the number it computed.
+--
+-- The graph view drew nodes and no edges. Every part of the
+-- consumer was finished — `note_links`, `links.edges_for`, the `edges` field on
+-- `/brains/{ns}/notes`, a canvas renderer with a dashed-stub state for broken links — and
+-- nothing anywhere produced a row. The corpus contained not one `[[wikilink]]`, and
+-- `notes.tags` was NULL for every row because 011 added the column after those rows
+-- were indexed and `reindex()` skips a file whose sha256 is unchanged. Two empty inputs,
+-- one empty table, one empty picture.
+--
+-- The fix is producers, not schema, and this migration is deliberately one column and one
+-- index rather than a new edge model:
+--
+-- `note_links.weight`   How strongly this edge is asserted, or NULL when the question does
+--                       not apply. A `wikilink` has no weight — a human either wrote the
+--                       brackets or did not, and inventing a confidence for it would be
+--                       fiction. A `tag` edge writes the number of tags the two notes
+--                       share, which is the value the threshold in
+--                       `core/memory/links.MIN_SHARED_TAGS` was chosen against; without it
+--                       the choice is unauditable after the fact, because the rows that
+--                       lost are the ones you need to see and they are exactly the rows
+--                       that were not written.
+--
+--                       It is also the reason `kind='semantic'` will not need a migration
+--                       of its own. An embedding edge is a pair plus a cosine similarity,
+--                       and the only thing `note_links` lacked was the similarity. 011
+--                       refused to add `note_links` while nothing produced an edge and it
+--                       was right to; this column is not that mistake repeated, because
+--                       the tag producer writes it in the same commit that adds it.
+--
+-- No CHECK constraint on `kind`, on purpose. A third producer must be a function in
+-- `core/memory/links.py` and nothing else — not a function plus a migration to permit the
+-- string it writes.
+--
+-- events stays at exactly 20 columns. Nothing here touches it.
+
+ALTER TABLE note_links ADD COLUMN weight REAL;
+
+-- Every producer deletes its own kind before rewriting it
+-- (`DELETE FROM note_links WHERE kind = ? AND src_id IN (…)`). Unindexed, that is a full
+-- scan of the whole edge table per namespace per rebuild, and the edge table is the one
+-- structure here that grows super-linearly with the brain.
+CREATE INDEX IF NOT EXISTS idx_note_links_kind ON note_links(kind, src_id);

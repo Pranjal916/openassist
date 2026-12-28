@@ -1,0 +1,13 @@
+-- A decision the room cannot write.
+--
+-- The cell mounts the state volume read-write and `core/loop/replay.py`'s resume gate asked
+-- only whether `decided_at` was filled in, so one UPDATE from the untrusted half made the next
+-- resume perform the action a human was supposed to decide about. `decided_by` was no help: it
+-- is rendered as the "by" column on the Approvals screen, so the process forging the row also
+-- wrote the string you would check it against.
+--
+-- NULLABLE, and it has to be. Every row decided before this migration has no tag and never
+-- will; `core/security/decision_mac` treats a missing tag as unverified rather than as valid,
+-- and `core/loop/replay` refuses to resume on one where a room exists. Backfilling would mean
+-- signing decisions this process cannot vouch for, which is the forgery it is guarding against.
+ALTER TABLE approvals ADD COLUMN decided_mac TEXT;

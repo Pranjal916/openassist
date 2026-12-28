@@ -1,0 +1,151 @@
+{
+  "name": "google-workspace",
+  "tier": "medium",
+  "blurb": "Gmail and Calendar, with drafts and send. workspace-mcp.",
+  "version": "2.2.1",
+  "block": {
+    "version": 1,
+    "servers": {
+      "google-workspace": {
+        "image": {
+          "kind": "pypi",
+          "ref": "workspace-mcp==2.2.1",
+          "extra": [
+            "pysocks==1.7.1"
+          ]
+        },
+        "hosts": [
+          "gmail.googleapis.com",
+          "www.googleapis.com"
+        ],
+        "secrets": [
+          {
+            "name": "google",
+            "kind": "oauth",
+            "service": "google",
+            "scopes": [
+              "https://www.googleapis.com/auth/gmail.readonly",
+              "https://www.googleapis.com/auth/gmail.compose",
+              "https://www.googleapis.com/auth/gmail.send",
+              "https://www.googleapis.com/auth/calendar.readonly"
+            ],
+            "path": "/tmp/creds/{{account}}.json",
+            "template": "{\"token\": \"{{token}}\", \"refresh_token\": null, \"client_id\": \"{{client_id}}\", \"client_secret\": \"{{client_secret}}\", \"scopes\": {{scopes}}, \"expiry\": \"{{expiry}}\"}"
+          }
+        ],
+        "tools": {
+          "search_gmail_messages": {
+            "direction": "read",
+            "scopes": [
+              "https://www.googleapis.com/auth/gmail.readonly"
+            ]
+          },
+          "get_gmail_message_content": {
+            "direction": "read",
+            "scopes": [
+              "https://www.googleapis.com/auth/gmail.readonly"
+            ]
+          },
+          "get_gmail_messages_content_batch": {
+            "direction": "read",
+            "scopes": [
+              "https://www.googleapis.com/auth/gmail.readonly"
+            ]
+          },
+          "get_gmail_attachment_content": {
+            "direction": "read",
+            "scopes": [
+              "https://www.googleapis.com/auth/gmail.readonly"
+            ]
+          },
+          "get_gmail_thread_content": {
+            "direction": "read",
+            "scopes": [
+              "https://www.googleapis.com/auth/gmail.readonly"
+            ]
+          },
+          "get_gmail_threads_content_batch": {
+            "direction": "read",
+            "scopes": [
+              "https://www.googleapis.com/auth/gmail.readonly"
+            ]
+          },
+          "list_gmail_labels": {
+            "direction": "read",
+            "scopes": [
+              "https://www.googleapis.com/auth/gmail.readonly"
+            ]
+          },
+          "list_calendars": {
+            "direction": "read",
+            "scopes": [
+              "https://www.googleapis.com/auth/calendar.readonly"
+            ]
+          },
+          "get_events": {
+            "direction": "read",
+            "scopes": [
+              "https://www.googleapis.com/auth/calendar.readonly"
+            ]
+          },
+          "query_freebusy": {
+            "direction": "read",
+            "scopes": [
+              "https://www.googleapis.com/auth/calendar.readonly"
+            ]
+          },
+          "draft_gmail_message": {
+            "direction": "send",
+            "card_requires": [
+              "to",
+              "subject",
+              "body"
+            ],
+            "scopes": [
+              "https://www.googleapis.com/auth/gmail.compose"
+            ]
+          },
+          "send_gmail_message": {
+            "direction": "send",
+            "card_requires": [
+              "to",
+              "subject",
+              "body"
+            ],
+            "scopes": [
+              "https://www.googleapis.com/auth/gmail.readonly",
+              "https://www.googleapis.com/auth/gmail.send"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "launch": {
+    "mcpServers": {
+      "google-workspace": {
+        "type": "stdio",
+        "command": "python",
+        "args": [
+          "-m",
+          "main",
+          "--single-user",
+          "--permissions",
+          "gmail:readonly+drafts+send",
+          "calendar:readonly",
+          "--transport",
+          "stdio"
+        ],
+        "env": {
+          "USER_GOOGLE_EMAIL": "{{account}}",
+          "WORKSPACE_MCP_CREDENTIALS_DIR": "/tmp/creds",
+          "WORKSPACE_MCP_DISABLED_TOOLS": "start_google_auth"
+        }
+      }
+    }
+  },
+  "upstream": {
+    "repository": "taylorwilsdon/google_workspace_mcp",
+    "last_release": "2026-10-30"
+  }
+}

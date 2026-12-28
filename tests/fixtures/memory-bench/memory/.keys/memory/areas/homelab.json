@@ -1,0 +1,190 @@
+{
+ "07db46d03b8f5ee6": [
+  "backup schedule and time",
+  "when do backups run to NAS"
+ ],
+ "0f0f56d8fe052063": [
+  "server dashboard port",
+  "Grafana access point",
+  "where the server rack dashboard is located"
+ ],
+ "104e9d3c9b4f4d8a": [
+  "Where is the media server located?",
+  "What device streams to the living room TV?"
+ ],
+ "123a447fb2ead039": [
+  "what the NAS setup is"
+ ],
+ "1504dc5ef3b95078": [
+  "how much storage does NAS have left?",
+  "NAS remaining storage capacity",
+  "available storage on NAS"
+ ],
+ "1758157805b39ccd": [
+  "homelab monthly cost",
+  "domain and hosting price",
+  "how much the homelab costs per month"
+ ],
+ "1a1efadc0ce481e4": [
+  "offsite backup to Backblaze every Sunday night",
+  "when the backup to Backblaze happens",
+  "weekly backup schedule to Backblaze"
+ ],
+ "22ca75229c0adfb1": [
+  "monthly server electricity cost",
+  "power cost for server rack",
+  "how much electricity the server rack uses monthly"
+ ],
+ "3fb9391a2e751cf6": [
+  "Home Assistant container controls lights and heating",
+  "how lights and heating are managed",
+  "containerized Home Assistant setup"
+ ],
+ "453db32bb583811b": [
+  "network for visitors",
+  "what the guest wireless network is called"
+ ],
+ "4e002632313739fc": [
+  "domain name renewal date and cost",
+  "when does the domain renew and how much",
+  "annual domain renewal in November for $14"
+ ],
+ "4f71bb1792e4c1cc": [
+  "Raspberry Pi in garage set up with sensor board",
+  "what was done with the garage Raspberry Pi",
+  "sensor board installed on garage Pi"
+ ],
+ "5c32add94c9eb9e4": [
+  "when should the UPS battery be replaced",
+  "UPS battery replacement deadline",
+  "UPS battery needs change before"
+ ],
+ "5e810ac63d96a277": [
+  "offsite backup payment account",
+  "where the offsite backup is charged",
+  "billing for offsite backup subscription"
+ ],
+ "615bfd38e62378b9": [
+  "UPS power duration",
+  "backup power for NAS"
+ ],
+ "6623ab547843b645": [
+  "admin access to server",
+  "who can manage Proxmox",
+  "only Mara and Theo have access"
+ ],
+ "70b7aa711e5d6e77": [
+  "Pi-hole update schedule",
+  "when is the blocklist refreshed",
+  "weekly Pi-hole update day"
+ ],
+ "7a0a164a563ca47a": [
+  "NAS backup retention",
+  "how long snapshots are saved",
+  "14-day snapshot period"
+ ],
+ "7ef02db4b11db5e1": [
+  "NAS device name",
+  "Synology DS923+ storage",
+  "vault NAS server"
+ ],
+ "89cf89f7f2cb86d5": [
+  "server packages update date",
+  "when were the server packages last updated",
+  "last update for server packages on November 2nd"
+ ],
+ "91006fdc1bfc780c": [
+  "how many containers on Proxmox",
+  "Proxmox has how many VMs and containers",
+  "number of VMs and containers on the host"
+ ],
+ "94274d13819f3545": [
+  "Server rack and UPS location",
+  "Where is the study's equipment stored?",
+  "Study holds server and backup power"
+ ],
+ "9999e890c99b071f": [
+  "NAS firmware updated to spring release",
+  "what version the NAS firmware is now",
+  "when the NAS was updated"
+ ],
+ "9c54708be54c5d5c": [
+  "media VLAN address and access",
+  "what is the media VLAN subnet",
+  "is the media VLAN accessible from internet"
+ ],
+ "9ccbd97152224387": [
+  "when does the Plex Pass expire?",
+  "Plex Pass licence end date",
+  "Plex subscription expiry"
+ ],
+ "a8657b074d8dde25": [
+  "Theo helped Mara with Proxmox setup",
+  "who assisted Mara with Proxmox",
+  "weekend project involving Proxmox and Theo"
+ ],
+ "b31a0452200ec03d": [
+  "where is the Ubiquiti router located",
+  "Dream Machine placement",
+  "router location in the house"
+ ],
+ "baba1655874580a7": [
+  "updated NAS firmware",
+  "volume was cleaned after update"
+ ],
+ "ca8542a4e0874583": [
+  "spare hard drive in desk drawer"
+ ],
+ "cb745cc21f1954c9": [
+  "home router model",
+  "current network router",
+  "router brand and model"
+ ],
+ "cc03653f3b022872": [
+  "Tailscale renewal date",
+  "subscription renews in February",
+  "Tailscale billing cycle"
+ ],
+ "cdb79569b784db71": [
+  "Uptime Kuma dashboard port",
+  "where the monitoring dashboard is running",
+  "port number for the Uptime Kuma system"
+ ],
+ "d1e95ca24d8329b9": [
+  "NAS media sharing VLAN",
+  "which VLAN shares media folders on NAS",
+  "media folders on NAS shared via media VLAN"
+ ],
+ "d28504b2f2e3db2a": [
+  "where spare parts are stored",
+  "grey crate in study",
+  "rack repair parts location"
+ ],
+ "d4ee74ea014f17d6": [
+  "Raspberry Pi in garage monitoring",
+  "temperature sensors read by Pi",
+  "garage device tracking temperature"
+ ],
+ "da4b2ce8c5c34f4a": [
+  "What kind of network switch is in the study?",
+  "How many ports does the study switch have?",
+  "What is the switch model in the study room?"
+ ],
+ "e5867253a4e9ecd5": [
+  "SSH access restricted to VPN subnet",
+  "firewall rule for SSH port"
+ ],
+ "f1a78c472cf1e2ff": [
+  "VPN type used",
+  "OpenVPN with static key"
+ ],
+ "f1ca3e0157e5b5d2": [
+  "WireGuard key rotation frequency",
+  "how often the VPN key changes"
+ ],
+ "f7e65df216b013fb": [
+  "the garage Raspberry Pi update",
+  "reflashed device in the garage",
+  "new sensor image on the garage Pi"
+ ]
+}

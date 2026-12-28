@@ -1,0 +1,25 @@
+{
+  "about": "One table of model-call rows and what each says of its price, held by both halves of the one rule: core/cost/pricestate.py (tests/agent/test_self_state.py, with system_state over the same rows) and frontend/src/kernel/lib/price.ts (frontend/tests/clock-and-price.test.ts, with the receipt over the same rows as a background task's calls). `made` is whether the row was a call at all, `no_price` why the browser says it is not priced, `price` the server's state for a figure of that row alone. on_machine 1 stayed here, 0 left, null nobody recorded it.",
+  "rows": [
+    {"case": "stayed on this machine", "provider": "ollama-local", "model": "qwen3:8b", "status": "ok", "on_machine": 1,
+     "cost": 0.0, "tokens_in": 900, "cache_read": 0, "tokens_out": 40, "made": true, "no_price": null, "price": "local"},
+    {"case": "priced by the book", "provider": "anthropic", "model": "claude-haiku-4-5", "status": "ok", "on_machine": 0,
+     "cost": 0.0007, "tokens_in": 300, "cache_read": 1200, "tokens_out": 80, "made": true, "no_price": null, "price": "priced"},
+    {"case": "left for an endpoint declared free of charge", "provider": "custom", "model": "claude-haiku-4-5", "status": "ok", "on_machine": 0,
+     "cost": 0.0, "tokens_in": 3000, "cache_read": 15000, "tokens_out": 1000, "made": true, "no_price": "free", "price": "unpriced"},
+    {"case": "cut at its length cap on that free endpoint", "provider": "custom", "model": "claude-haiku-4-5", "status": "truncated", "on_machine": 0,
+     "cost": 0.0, "tokens_in": 100, "cache_read": 0, "tokens_out": 4096, "made": true, "no_price": "free", "price": "unpriced"},
+    {"case": "recorded neither a price nor where it ran", "provider": "ollama-local", "model": "qwen3:8b", "status": "ok", "on_machine": null,
+     "cost": 0.0, "tokens_in": 500, "cache_read": 0, "tokens_out": 20, "made": true, "no_price": "unsaid", "price": "unpriced"},
+    {"case": "its provider reported no usage", "provider": "anthropic", "model": "claude-haiku-4-5", "status": "ok", "on_machine": 0,
+     "cost": 0.0, "tokens_in": 0, "cache_read": 0, "tokens_out": 0, "made": true, "no_price": null, "price": "priced"},
+    {"case": "the closing row of a task that paused on a card", "provider": "custom", "model": "claude-haiku-4-5", "status": "needs_approval", "on_machine": 0,
+     "cost": 0.0, "tokens_in": 0, "cache_read": 0, "tokens_out": 0, "made": false, "no_price": null, "price": "none"},
+    {"case": "the closing row of a stopped task", "provider": "anthropic", "model": "claude-haiku-4-5", "status": "cancelled", "on_machine": 0,
+     "cost": 0.0, "tokens_in": 0, "cache_read": 0, "tokens_out": 0, "made": false, "no_price": null, "price": "none"},
+    {"case": "the stamp of a task's resume", "provider": null, "model": null, "status": "resumed", "on_machine": null,
+     "cost": null, "tokens_in": null, "cache_read": null, "tokens_out": null, "made": false, "no_price": null, "price": "none"},
+    {"case": "the row a crash left", "provider": null, "model": null, "status": "error", "on_machine": null,
+     "cost": null, "tokens_in": null, "cache_read": null, "tokens_out": null, "made": false, "no_price": null, "price": "none"}
+  ]
+}

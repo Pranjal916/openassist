@@ -1,0 +1,2801 @@
+{
+  "$comment": "permissions.json documents for tests/contract/test_permissions_schema.py. Each accept document installs (packed with a plugin.json and an mcp.json and read by core/plugins/app/bypackage.py, as an install reads it) and passes permissions.schema.json; each refuse document is refused by that install with a message naming `field`, and fails the schema too unless `parser_only`.",
+  "accept": [
+    {
+      "name": "an npm server with no network and one tool tightened to send",
+      "document": {
+        "version": 1,
+        "servers": {
+          "hello": {
+            "image": {
+              "kind": "npm",
+              "ref": "@example/hello-mcp@1.0.0"
+            },
+            "hosts": [],
+            "capabilities": {
+              "memory": "none",
+              "files": []
+            },
+            "tools": {
+              "send_greeting": {
+                "direction": "send",
+                "card_requires": [
+                  "to"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an oci image from GitHub's registry, one host and a token",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a pypi image, a sign-in service, a token written as a file, and per-tool scopes",
+      "document": {
+        "version": 1,
+        "servers": {
+          "calendar": {
+            "image": {
+              "kind": "pypi",
+              "ref": "example-calendar-mcp==2.1.0",
+              "extra": [
+                "pysocks==1.7.1"
+              ]
+            },
+            "hosts": [
+              "www.googleapis.com"
+            ],
+            "services": [
+              {
+                "provider": "google",
+                "scopes": [
+                  "https://www.googleapis.com/auth/calendar.readonly",
+                  "https://www.googleapis.com/auth/calendar.events"
+                ]
+              }
+            ],
+            "secrets": [
+              {
+                "name": "calendar-key",
+                "kind": "token",
+                "path": "/tmp/creds/key.json",
+                "template": "{\"api_key\": \"{{token}}\"}"
+              }
+            ],
+            "tools": {
+              "list_events": {
+                "scopes": [
+                  "https://www.googleapis.com/auth/calendar.readonly"
+                ]
+              },
+              "create_event": {
+                "direction": "write",
+                "card_requires": [
+                  "title",
+                  "start"
+                ],
+                "scopes": [
+                  "https://www.googleapis.com/auth/calendar.events"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a Docker Hub image on the owner's network, a folder slot, and tools held at ask",
+      "document": {
+        "version": 1,
+        "servers": {
+          "media": {
+            "image": {
+              "kind": "oci",
+              "ref": "example/media-mcp",
+              "digest": "sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+            },
+            "capabilities": {
+              "memory": "read",
+              "files": [
+                {
+                  "path": "/media",
+                  "mode": "ro",
+                  "many": true
+                },
+                {
+                  "path": "/cache",
+                  "mode": "rw"
+                }
+              ]
+            },
+            "lan": [
+              {
+                "host": "media.example.internal",
+                "address": "172.30.77.15",
+                "port": 8096,
+                "scheme": "http"
+              },
+              {
+                "host": "nas.example.internal",
+                "address": "fdab:cdef:1234::10",
+                "port": 5001,
+                "scheme": "https",
+                "tls": {
+                  "pin": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+                }
+              }
+            ],
+            "tools": {
+              "delete_item": {
+                "direction": "write",
+                "ask_only": true
+              },
+              "refresh_library": {
+                "default": "ask"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a token beside an https host pinned by its CA",
+      "document": {
+        "version": 1,
+        "servers": {
+          "router": {
+            "image": {
+              "kind": "npm",
+              "ref": "example-router-mcp@1.0.3"
+            },
+            "secrets": [
+              {
+                "name": "router-token",
+                "kind": "token",
+                "path": "/run/secrets/router.json",
+                "template": "{\"token\": \"{{token}}\"}"
+              }
+            ],
+            "lan": [
+              {
+                "host": "router.example.internal",
+                "address": "172.30.88.1",
+                "port": 443,
+                "scheme": "https",
+                "tls": {
+                  "ca": "-----BEGIN CERTIFICATE-----\nMIIBWjCCAQCgAwIBAgIBATAKBggqhkjOPQQDAjAsMSowKAYDVQQDDCFFeGFtcGxl\nIGxvY2FsIENBIChub3QgYSByZWFsIG9uZSkwHhcNMjYxMTAxMDAwMDAwWhcNMzYx\nMDI5MDAwMDAwWjAsMSowKAYDVQQDDCFFeGFtcGxlIGxvY2FsIENBIChub3QgYSBy\nZWFsIG9uZSkwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASw2Ic0+m+uE1ce/5TR\nJFHwyh1tGQm838qTPvQeVNVS7qx0Pv4nUDlxuB6+IC+Jl59HYjl6S7LfHkBToJC1\nBQXYoxMwETAPBgNVHRMBAf8EBTADAQH/MAoGCCqGSM49BAMCA0gAMEUCIAo+UNnA\nO45ajto8hZyy5U/QzQErXeH9GOrHBAntP0UmAiEA18Hw1ulptrAB86K0pa9hM9NR\nZj3NAbOWDdk3Yt9BDIM=\n-----END CERTIFICATE-----\n"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "refuse": [
+    {
+      "name": "version 2",
+      "field": "version",
+      "document": {
+        "version": 2,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "version as a string",
+      "field": "version",
+      "document": {
+        "version": "1",
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "no servers",
+      "field": "block",
+      "document": {
+        "version": 1
+      }
+    },
+    {
+      "name": "no server in servers",
+      "field": "servers",
+      "document": {
+        "version": 1,
+        "servers": {}
+      }
+    },
+    {
+      "name": "two servers, which no install room takes yet",
+      "field": "several servers",
+      "document": {
+        "version": 1,
+        "servers": {
+          "hello": {
+            "image": {
+              "kind": "npm",
+              "ref": "@example/hello-mcp@1.0.0"
+            },
+            "hosts": [],
+            "capabilities": {
+              "memory": "none",
+              "files": []
+            },
+            "tools": {
+              "send_greeting": {
+                "direction": "send",
+                "card_requires": [
+                  "to"
+                ]
+              }
+            }
+          },
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a tier, which is ours to compute",
+      "field": "block",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        },
+        "tier": "low"
+      }
+    },
+    {
+      "name": "a command, which is mcp.json's",
+      "field": "servers",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            },
+            "command": "weather-mcp"
+          }
+        }
+      }
+    },
+    {
+      "name": "a server name in capitals",
+      "field": "mcpServers",
+      "document": {
+        "version": 1,
+        "servers": {
+          "Weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a server with no image",
+      "field": "servers",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an oci image with no digest",
+      "field": "image",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an image kind that is not one",
+      "field": "image.kind",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "docker",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an npm image with a digest",
+      "field": "image",
+      "document": {
+        "version": 1,
+        "servers": {
+          "hello": {
+            "image": {
+              "kind": "npm",
+              "ref": "@example/hello-mcp@1.0.0",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [],
+            "capabilities": {
+              "memory": "none",
+              "files": []
+            },
+            "tools": {
+              "send_greeting": {
+                "direction": "send",
+                "card_requires": [
+                  "to"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an npm package with no version",
+      "field": "image.ref",
+      "document": {
+        "version": 1,
+        "servers": {
+          "hello": {
+            "image": {
+              "kind": "npm",
+              "ref": "hello"
+            },
+            "hosts": [],
+            "capabilities": {
+              "memory": "none",
+              "files": []
+            },
+            "tools": {
+              "send_greeting": {
+                "direction": "send",
+                "card_requires": [
+                  "to"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an npm package at a range",
+      "field": "image.ref",
+      "document": {
+        "version": 1,
+        "servers": {
+          "hello": {
+            "image": {
+              "kind": "npm",
+              "ref": "@example/hello-mcp@^1.0.0"
+            },
+            "hosts": [],
+            "capabilities": {
+              "memory": "none",
+              "files": []
+            },
+            "tools": {
+              "send_greeting": {
+                "direction": "send",
+                "card_requires": [
+                  "to"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a pypi package with no version",
+      "field": "image.ref",
+      "document": {
+        "version": 1,
+        "servers": {
+          "calendar": {
+            "image": {
+              "kind": "pypi",
+              "ref": "example-calendar-mcp",
+              "extra": [
+                "pysocks==1.7.1"
+              ]
+            },
+            "hosts": [
+              "www.googleapis.com"
+            ],
+            "services": [
+              {
+                "provider": "google",
+                "scopes": [
+                  "https://www.googleapis.com/auth/calendar.readonly",
+                  "https://www.googleapis.com/auth/calendar.events"
+                ]
+              }
+            ],
+            "secrets": [
+              {
+                "name": "calendar-key",
+                "kind": "token",
+                "path": "/tmp/creds/key.json",
+                "template": "{\"api_key\": \"{{token}}\"}"
+              }
+            ],
+            "tools": {
+              "list_events": {
+                "scopes": [
+                  "https://www.googleapis.com/auth/calendar.readonly"
+                ]
+              },
+              "create_event": {
+                "direction": "write",
+                "card_requires": [
+                  "title",
+                  "start"
+                ],
+                "scopes": [
+                  "https://www.googleapis.com/auth/calendar.events"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a pypi package at a lower bound",
+      "field": "image.ref",
+      "document": {
+        "version": 1,
+        "servers": {
+          "calendar": {
+            "image": {
+              "kind": "pypi",
+              "ref": "example-calendar-mcp>=2.1",
+              "extra": [
+                "pysocks==1.7.1"
+              ]
+            },
+            "hosts": [
+              "www.googleapis.com"
+            ],
+            "services": [
+              {
+                "provider": "google",
+                "scopes": [
+                  "https://www.googleapis.com/auth/calendar.readonly",
+                  "https://www.googleapis.com/auth/calendar.events"
+                ]
+              }
+            ],
+            "secrets": [
+              {
+                "name": "calendar-key",
+                "kind": "token",
+                "path": "/tmp/creds/key.json",
+                "template": "{\"api_key\": \"{{token}}\"}"
+              }
+            ],
+            "tools": {
+              "list_events": {
+                "scopes": [
+                  "https://www.googleapis.com/auth/calendar.readonly"
+                ]
+              },
+              "create_event": {
+                "direction": "write",
+                "card_requires": [
+                  "title",
+                  "start"
+                ],
+                "scopes": [
+                  "https://www.googleapis.com/auth/calendar.events"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an oci ref with a tag",
+      "field": "image.ref",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp:latest",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an oci image from another registry",
+      "field": "pulled from",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "quay.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an oci image from this machine's registry",
+      "field": "pulled from",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "localhost/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "the product's own bundled source",
+      "field": "first-party source",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "bundled",
+              "ref": "example-mcp",
+              "extra": [
+                "httpx==0.28.1"
+              ]
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a wildcard host",
+      "field": "hosts",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "*.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a host with a port",
+      "field": "hosts",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.example.com:443"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a host that is a URL",
+      "field": "hosts",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "https://api.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "hosts as one string",
+      "field": "hosts",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": "api.example.com",
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a host with an empty label",
+      "field": "hosts",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api..example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a host with a 64-character label",
+      "field": "hosts",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a host of one label, which only the home network answers",
+      "field": "hosts",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "printer"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a host under .local",
+      "field": "hosts",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "printer.local"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a host under .arpa",
+      "field": "hosts",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "device.example.arpa"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a host that ends in a number",
+      "field": "hosts",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.example.123"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a host that is an address",
+      "field": "hosts",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "93.184.216.34"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a tool tightened to read, the checked list's word",
+      "field": "tools.get_forecast.direction",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {
+                "direction": "read"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a tool set to allow",
+      "field": "tools.get_forecast.default",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {
+                "default": "allow"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ask_only false",
+      "field": "tools.get_forecast.ask_only",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {
+                "ask_only": false
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a card argument with a space",
+      "field": "tools.get_forecast.card_requires",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {
+                "card_requires": [
+                  "place name"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a tool name with a slash",
+      "field": "tools",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get/forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a tool rule that is not an object",
+      "field": "tools.get_forecast",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": "send"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a tool scope the card never asks for",
+      "field": "tools.get_forecast.scopes",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {
+                "scopes": [
+                  "https://www.googleapis.com/auth/drive"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "parser_only": true
+    },
+    {
+      "name": "a secret kind that is not one",
+      "field": "secrets.kind",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "password",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a sign-in to a service as the owner",
+      "field": "sign in",
+      "document": {
+        "version": 1,
+        "servers": {
+          "calendar": {
+            "image": {
+              "kind": "pypi",
+              "ref": "example-calendar-mcp==2.1.0",
+              "extra": [
+                "pysocks==1.7.1"
+              ]
+            },
+            "hosts": [
+              "www.googleapis.com"
+            ],
+            "services": [
+              {
+                "provider": "google",
+                "scopes": [
+                  "https://www.googleapis.com/auth/calendar.readonly",
+                  "https://www.googleapis.com/auth/calendar.events"
+                ]
+              }
+            ],
+            "secrets": [
+              {
+                "name": "google",
+                "kind": "oauth",
+                "service": "google",
+                "scopes": [
+                  "https://www.googleapis.com/auth/calendar.readonly"
+                ]
+              }
+            ],
+            "tools": {
+              "list_events": {
+                "scopes": [
+                  "https://www.googleapis.com/auth/calendar.readonly"
+                ]
+              },
+              "create_event": {
+                "direction": "write",
+                "card_requires": [
+                  "title",
+                  "start"
+                ],
+                "scopes": [
+                  "https://www.googleapis.com/auth/calendar.events"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a sign-in written to the owner's account file",
+      "field": "{{account}}",
+      "document": {
+        "version": 1,
+        "servers": {
+          "calendar": {
+            "image": {
+              "kind": "pypi",
+              "ref": "example-calendar-mcp==2.1.0",
+              "extra": [
+                "pysocks==1.7.1"
+              ]
+            },
+            "hosts": [
+              "www.googleapis.com"
+            ],
+            "services": [
+              {
+                "provider": "google",
+                "scopes": [
+                  "https://www.googleapis.com/auth/calendar.readonly",
+                  "https://www.googleapis.com/auth/calendar.events"
+                ]
+              }
+            ],
+            "secrets": [
+              {
+                "name": "google",
+                "kind": "oauth",
+                "service": "google",
+                "scopes": [
+                  "https://www.googleapis.com/auth/calendar.readonly"
+                ],
+                "path": "/tmp/creds/{{account}}.json",
+                "template": "{\"token\": \"{{token}}\"}"
+              }
+            ],
+            "tools": {
+              "list_events": {
+                "scopes": [
+                  "https://www.googleapis.com/auth/calendar.readonly"
+                ]
+              },
+              "create_event": {
+                "direction": "write",
+                "card_requires": [
+                  "title",
+                  "start"
+                ],
+                "scopes": [
+                  "https://www.googleapis.com/auth/calendar.events"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a token path naming the owner's account",
+      "field": "secrets.path",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY",
+                "path": "/tmp/{{account}}.key"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a token path that climbs out",
+      "field": "secrets.path",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY",
+                "path": "/run/secrets/../x"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a token path with a dot segment",
+      "field": "secrets.path",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY",
+                "path": "/run/secrets/./x"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a token path with an empty segment",
+      "field": "secrets.path",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY",
+                "path": "/tmp/a//b"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a token path that ends in a slash",
+      "field": "secrets.path",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY",
+                "path": "/tmp/keys/"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a token path with a lone brace",
+      "field": "secrets.path",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY",
+                "path": "/run/secrets/a{b"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a token path with a name in braces",
+      "field": "secrets.path",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY",
+                "path": "/run/secrets/{x}"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a token template that names a sign-in field",
+      "field": "secrets.template",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "path": "/run/secrets/w.json",
+                "template": "{\"scopes\": {{scopes}}}"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a token template that is not JSON once filled in",
+      "field": "secrets.template",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "path": "/run/secrets/w.json",
+                "template": "token={{token}}"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      },
+      "parser_only": true
+    },
+    {
+      "name": "a template with no path",
+      "field": "secrets",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "template": "{\"token\": \"{{token}}\"}"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a token secret that names a service",
+      "field": "secrets",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY",
+                "service": "google"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a secret path outside /run/secrets and /tmp",
+      "field": "secrets.path",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY",
+                "path": "/etc/weather.key"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a secret name in capitals",
+      "field": "secrets.name",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "Weather-Key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a secret exported as the proxy setting",
+      "field": "secrets.var",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "HTTPS_PROXY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a secret exported as the proxy setting in lower case",
+      "field": "secrets.var",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "no_proxy"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a secret exported as a trust store",
+      "field": "secrets.var",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "NODE_EXTRA_CA_CERTS"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      },
+      "parser_only": true
+    },
+    {
+      "name": "one secret name twice",
+      "field": "secrets",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              },
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            }
+          }
+        }
+      },
+      "parser_only": true
+    },
+    {
+      "name": "a service with no scopes",
+      "field": "services",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            },
+            "services": [
+              {
+                "provider": "google"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "memory access that is not one",
+      "field": "capabilities.memory",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            },
+            "capabilities": {
+              "memory": "all"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a file path that climbs out",
+      "field": "fs.path",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            },
+            "capabilities": {
+              "files": [
+                {
+                  "path": "/data/../etc",
+                  "mode": "ro"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a file mode that is not one",
+      "field": "fs.mode",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            },
+            "capabilities": {
+              "files": [
+                {
+                  "path": "/data",
+                  "mode": "rwx"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a folder slot at the root",
+      "field": "fs.path",
+      "document": {
+        "version": 1,
+        "servers": {
+          "media": {
+            "image": {
+              "kind": "oci",
+              "ref": "example/media-mcp",
+              "digest": "sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+            },
+            "capabilities": {
+              "memory": "read",
+              "files": [
+                {
+                  "path": "/",
+                  "mode": "ro",
+                  "many": true
+                },
+                {
+                  "path": "/cache",
+                  "mode": "rw"
+                }
+              ]
+            },
+            "lan": [
+              {
+                "host": "media.example.internal",
+                "address": "172.30.77.15",
+                "port": 8096,
+                "scheme": "http"
+              },
+              {
+                "host": "nas.example.internal",
+                "address": "fdab:cdef:1234::10",
+                "port": 5001,
+                "scheme": "https",
+                "tls": {
+                  "pin": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+                }
+              }
+            ],
+            "tools": {
+              "delete_item": {
+                "direction": "write",
+                "ask_only": true
+              },
+              "refresh_library": {
+                "default": "ask"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a folder slot that ends in a slash",
+      "field": "fs.path",
+      "document": {
+        "version": 1,
+        "servers": {
+          "media": {
+            "image": {
+              "kind": "oci",
+              "ref": "example/media-mcp",
+              "digest": "sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+            },
+            "capabilities": {
+              "memory": "read",
+              "files": [
+                {
+                  "path": "/media/",
+                  "mode": "ro",
+                  "many": true
+                },
+                {
+                  "path": "/cache",
+                  "mode": "rw"
+                }
+              ]
+            },
+            "lan": [
+              {
+                "host": "media.example.internal",
+                "address": "172.30.77.15",
+                "port": 8096,
+                "scheme": "http"
+              },
+              {
+                "host": "nas.example.internal",
+                "address": "fdab:cdef:1234::10",
+                "port": 5001,
+                "scheme": "https",
+                "tls": {
+                  "pin": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+                }
+              }
+            ],
+            "tools": {
+              "delete_item": {
+                "direction": "write",
+                "ask_only": true
+              },
+              "refresh_library": {
+                "default": "ask"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a folder slot with a dot segment",
+      "field": "fs.path",
+      "document": {
+        "version": 1,
+        "servers": {
+          "media": {
+            "image": {
+              "kind": "oci",
+              "ref": "example/media-mcp",
+              "digest": "sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+            },
+            "capabilities": {
+              "memory": "read",
+              "files": [
+                {
+                  "path": "/media/./photos",
+                  "mode": "ro",
+                  "many": true
+                },
+                {
+                  "path": "/cache",
+                  "mode": "rw"
+                }
+              ]
+            },
+            "lan": [
+              {
+                "host": "media.example.internal",
+                "address": "172.30.77.15",
+                "port": 8096,
+                "scheme": "http"
+              },
+              {
+                "host": "nas.example.internal",
+                "address": "fdab:cdef:1234::10",
+                "port": 5001,
+                "scheme": "https",
+                "tls": {
+                  "pin": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+                }
+              }
+            ],
+            "tools": {
+              "delete_item": {
+                "direction": "write",
+                "ask_only": true
+              },
+              "refresh_library": {
+                "default": "ask"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "two folder slots",
+      "field": "fs",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            },
+            "capabilities": {
+              "files": [
+                {
+                  "path": "/a",
+                  "mode": "ro",
+                  "many": true
+                },
+                {
+                  "path": "/b",
+                  "mode": "ro",
+                  "many": true
+                }
+              ]
+            }
+          }
+        }
+      },
+      "parser_only": true
+    },
+    {
+      "name": "a path beneath a folder slot",
+      "field": "fs.path",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            },
+            "capabilities": {
+              "files": [
+                {
+                  "path": "/a",
+                  "mode": "ro",
+                  "many": true
+                },
+                {
+                  "path": "/a/b",
+                  "mode": "ro"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "parser_only": true
+    },
+    {
+      "name": "an ssh host on the owner's network, the checked list's word",
+      "field": "lan",
+      "document": {
+        "version": 1,
+        "servers": {
+          "hello": {
+            "image": {
+              "kind": "npm",
+              "ref": "@example/hello-mcp@1.0.0"
+            },
+            "hosts": [],
+            "capabilities": {
+              "memory": "none",
+              "files": []
+            },
+            "tools": {
+              "send_greeting": {
+                "direction": "send",
+                "card_requires": [
+                  "to"
+                ]
+              }
+            },
+            "lan": [
+              {
+                "host": "box.example.internal",
+                "address": "172.30.88.2",
+                "port": 22,
+                "scheme": "ssh"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "an https host on the owner's network with no pinned certificate",
+      "field": "lan.tls",
+      "document": {
+        "version": 1,
+        "servers": {
+          "hello": {
+            "image": {
+              "kind": "npm",
+              "ref": "@example/hello-mcp@1.0.0"
+            },
+            "hosts": [],
+            "capabilities": {
+              "memory": "none",
+              "files": []
+            },
+            "tools": {
+              "send_greeting": {
+                "direction": "send",
+                "card_requires": [
+                  "to"
+                ]
+              }
+            },
+            "lan": [
+              {
+                "host": "box.example.internal",
+                "address": "172.30.88.2",
+                "port": 443,
+                "scheme": "https"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a pin and a CA together",
+      "field": "lan.tls",
+      "document": {
+        "version": 1,
+        "servers": {
+          "hello": {
+            "image": {
+              "kind": "npm",
+              "ref": "@example/hello-mcp@1.0.0"
+            },
+            "hosts": [],
+            "capabilities": {
+              "memory": "none",
+              "files": []
+            },
+            "tools": {
+              "send_greeting": {
+                "direction": "send",
+                "card_requires": [
+                  "to"
+                ]
+              }
+            },
+            "lan": [
+              {
+                "host": "box.example.internal",
+                "address": "172.30.88.2",
+                "port": 443,
+                "scheme": "https",
+                "tls": {
+                  "pin": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "ca": "-----BEGIN CERTIFICATE-----\nMIIBWjCCAQCgAwIBAgIBATAKBggqhkjOPQQDAjAsMSowKAYDVQQDDCFFeGFtcGxl\nIGxvY2FsIENBIChub3QgYSByZWFsIG9uZSkwHhcNMjYxMTAxMDAwMDAwWhcNMzYx\nMDI5MDAwMDAwWjAsMSowKAYDVQQDDCFFeGFtcGxlIGxvY2FsIENBIChub3QgYSBy\nZWFsIG9uZSkwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASw2Ic0+m+uE1ce/5TR\nJFHwyh1tGQm838qTPvQeVNVS7qx0Pv4nUDlxuB6+IC+Jl59HYjl6S7LfHkBToJC1\nBQXYoxMwETAPBgNVHRMBAf8EBTADAQH/MAoGCCqGSM49BAMCA0gAMEUCIAo+UNnA\nO45ajto8hZyy5U/QzQErXeH9GOrHBAntP0UmAiEA18Hw1ulptrAB86K0pa9hM9NR\nZj3NAbOWDdk3Yt9BDIM=\n-----END CERTIFICATE-----\n"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a port of 70000",
+      "field": "lan.port",
+      "document": {
+        "version": 1,
+        "servers": {
+          "hello": {
+            "image": {
+              "kind": "npm",
+              "ref": "@example/hello-mcp@1.0.0"
+            },
+            "hosts": [],
+            "capabilities": {
+              "memory": "none",
+              "files": []
+            },
+            "tools": {
+              "send_greeting": {
+                "direction": "send",
+                "card_requires": [
+                  "to"
+                ]
+              }
+            },
+            "lan": [
+              {
+                "host": "box.example.internal",
+                "address": "172.30.88.2",
+                "port": 70000,
+                "scheme": "http"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "an owner's-network host with a 64-character label",
+      "field": "lan.host",
+      "document": {
+        "version": 1,
+        "servers": {
+          "hello": {
+            "image": {
+              "kind": "npm",
+              "ref": "@example/hello-mcp@1.0.0"
+            },
+            "hosts": [],
+            "capabilities": {
+              "memory": "none",
+              "files": []
+            },
+            "tools": {
+              "send_greeting": {
+                "direction": "send",
+                "card_requires": [
+                  "to"
+                ]
+              }
+            },
+            "lan": [
+              {
+                "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.internal",
+                "address": "172.30.88.2",
+                "port": 80,
+                "scheme": "http"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "an owner's-network host that is localhost",
+      "field": "lan.host",
+      "document": {
+        "version": 1,
+        "servers": {
+          "hello": {
+            "image": {
+              "kind": "npm",
+              "ref": "@example/hello-mcp@1.0.0"
+            },
+            "hosts": [],
+            "capabilities": {
+              "memory": "none",
+              "files": []
+            },
+            "tools": {
+              "send_greeting": {
+                "direction": "send",
+                "card_requires": [
+                  "to"
+                ]
+              }
+            },
+            "lan": [
+              {
+                "host": "localhost",
+                "address": "172.30.88.2",
+                "port": 80,
+                "scheme": "http"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "an owner's-network host that ends in a number",
+      "field": "lan.host",
+      "document": {
+        "version": 1,
+        "servers": {
+          "hello": {
+            "image": {
+              "kind": "npm",
+              "ref": "@example/hello-mcp@1.0.0"
+            },
+            "hosts": [],
+            "capabilities": {
+              "memory": "none",
+              "files": []
+            },
+            "tools": {
+              "send_greeting": {
+                "direction": "send",
+                "card_requires": [
+                  "to"
+                ]
+              }
+            },
+            "lan": [
+              {
+                "host": "box.10",
+                "address": "172.30.88.2",
+                "port": 80,
+                "scheme": "http"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "an owner's-network host also in hosts",
+      "field": "lan",
+      "document": {
+        "version": 1,
+        "servers": {
+          "hello": {
+            "image": {
+              "kind": "npm",
+              "ref": "@example/hello-mcp@1.0.0"
+            },
+            "hosts": [
+              "api.example.com"
+            ],
+            "capabilities": {
+              "memory": "none",
+              "files": []
+            },
+            "tools": {
+              "send_greeting": {
+                "direction": "send",
+                "card_requires": [
+                  "to"
+                ]
+              }
+            },
+            "lan": [
+              {
+                "host": "api.example.com",
+                "address": "172.30.88.2",
+                "port": 80,
+                "scheme": "http"
+              }
+            ]
+          }
+        }
+      },
+      "parser_only": true
+    },
+    {
+      "name": "a public address on the owner's network",
+      "field": "lan.address",
+      "document": {
+        "version": 1,
+        "servers": {
+          "hello": {
+            "image": {
+              "kind": "npm",
+              "ref": "@example/hello-mcp@1.0.0"
+            },
+            "hosts": [],
+            "capabilities": {
+              "memory": "none",
+              "files": []
+            },
+            "tools": {
+              "send_greeting": {
+                "direction": "send",
+                "card_requires": [
+                  "to"
+                ]
+              }
+            },
+            "lan": [
+              {
+                "host": "box.example.internal",
+                "address": "8.8.8.8",
+                "port": 80,
+                "scheme": "http"
+              }
+            ]
+          }
+        }
+      },
+      "parser_only": true
+    },
+    {
+      "name": "a loopback address on the owner's network",
+      "field": "lan.address",
+      "document": {
+        "version": 1,
+        "servers": {
+          "hello": {
+            "image": {
+              "kind": "npm",
+              "ref": "@example/hello-mcp@1.0.0"
+            },
+            "hosts": [],
+            "capabilities": {
+              "memory": "none",
+              "files": []
+            },
+            "tools": {
+              "send_greeting": {
+                "direction": "send",
+                "card_requires": [
+                  "to"
+                ]
+              }
+            },
+            "lan": [
+              {
+                "host": "box.example.internal",
+                "address": "127.0.0.1",
+                "port": 80,
+                "scheme": "http"
+              }
+            ]
+          }
+        }
+      },
+      "parser_only": true
+    },
+    {
+      "name": "plain http to the owner's network from a server with a secret",
+      "field": "lan",
+      "document": {
+        "version": 1,
+        "servers": {
+          "weather": {
+            "image": {
+              "kind": "oci",
+              "ref": "ghcr.io/example/weather-mcp",
+              "digest": "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            },
+            "hosts": [
+              "api.weather.example.com"
+            ],
+            "secrets": [
+              {
+                "name": "weather-api-key",
+                "kind": "token",
+                "var": "WEATHER_API_KEY"
+              }
+            ],
+            "tools": {
+              "get_forecast": {}
+            },
+            "lan": [
+              {
+                "host": "box.example.internal",
+                "address": "172.30.88.2",
+                "port": 80,
+                "scheme": "http"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "services": {
+    "github": {
+      "hosts": ["api.github.com"],
+      "servers": ["ghcr.io/github/github-mcp-server", "io.github.github/github-mcp-server"]
+    },
+    "google": {
+      "hosts": ["gmail.googleapis.com", "www.googleapis.com"],
+      "servers": ["io.github.taylorwilsdon/workspace-mcp", "workspace-mcp"]
+    }
+  }
+}

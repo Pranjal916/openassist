@@ -1,0 +1,216 @@
+"""A task said in a sentence, and the owner's words about it kept beside it."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from core.jobs.scheduler import authored
+from core.jobs.scheduler import sentence as s
+from tests.doubles import fresh_db
+
+TZ = "America/Los_Angeles"
+NOW = datetime(2026, 11, 6, 10, 0, tzinfo=ZoneInfo(TZ))      # a Friday
+
+
+def read(text: str) -> s.Reading:
+    return s.read(text, tz=TZ, now=NOW)
+
+
+@pytest.mark.parametrize("text, every, on, at, rest", [
+    ("every Friday at 17:00, list PRs I still owe a review", "week", "fri", "17:00", "List PRs I still owe a review"),
+    ("Every morning at 7, tell me what needs a reply", "day", "mon", "07:00", "Tell me what needs a reply"),
+    ("weekdays at 08:30 sort new dependabot PRs", "weekday", "mon", "08:30", "Sort new dependabot PRs"),
+    ("sort the inbox on Mondays at 6am", "week", "mon", "06:00", "Sort the inbox"),
+    ("remind me on Dec 1 at 9am to renew the domain", "once", "2026-12-01", "09:00", "Remind me to renew the domain"),
+    ("once on 2026-12-24 at 21:15, water the plants", "once", "2026-12-24", "21:15", "Water the plants"),
+    ("tomorrow at 9pm check the backup", "once", "2026-11-07", "21:00", "Check the backup"),
+    ("every day at noon, summarise the news", "day", "mon", "12:00", "Summarise the news"),
+    ("daily at midnight prune the logs", "day", "mon", "00:00", "Prune the logs"),
+    ("every weekday at 5:45 pm, close the day", "weekday", "mon", "17:45", "Close the day"),
+])
+def test_a_sentence_is_read_as_its_cadence_its_time_and_its_instruction(text, every, on, at, rest):
+    assert read(text) == s.Reading(every=every, on=on, at=at, rest=rest)
+
+
+def test_a_date_with_no_year_is_the_next_one_in_the_owners_zone():
+    assert read("on Nov 6 at 18:00 do the thing").on == "2026-11-06"          # today is still ahead
+    assert read("on Nov 5 at 18:00 do the thing").on == "2027-11-05"          # yesterday's is next year's
+    assert s.read("tomorrow at 8 go check it", tz="Pacific/Auckland", now=datetime(2026, 11, 6, 23, 0, tzinfo=ZoneInfo("Pacific/Auckland"))).on == "2026-11-07"
+
+
+@pytest.mark.parametrize("text, said", [
+    ("", "Say when it runs"), ("check the backup", "Say when it runs"), ("overnight, file scans", "Say when it runs"),
+    ("every day at 7", "Say what it should do"), ("every Friday, list PRs", "Say a time of day"), ("every day at 25:00 do x", "Say a time of day"),
+    ("every day at 13pm do x", "Say a time of day"), ("once on 2026-02-30 at 9 do x", "is not a date"),
+])
+def test_what_it_cannot_read_it_refuses_and_says_what_to_say(text, said):
+    with pytest.raises(s.Unclear, match=said):
+        read(text)
+
+
+def test_a_name_is_the_words_of_the_instruction_in_the_grammar_a_task_name_has_and_is_never_cut_inside_a_thought():
+    assert s.slug("List PRs I still owe a review") == "list_prs_i_still_owe_a_review", "four words cut it after 'still'"
+    assert s.slug("list PRs I still owe a review and draft a short note to the team") == "list_prs_i_still_owe_a_review", "it stops where a second thing starts"
+    # An instruction that opens by naming its tool is named for what it does, not cut after the tool ("use_the_filesystem_write_file_tool" read as half a phrase).
+    assert s.slug("use the filesystem write_file tool to write the file /mnt/docs/a.txt with one line") == "write_the_file"
+    assert s.slug("Use the filesystem write file tool to write the notes") == "write_the_notes"
+    assert s.slug("please use the github tool to list my open pull requests") == "list_my_open_pull_requests"
+    assert s.slug("summarise /mnt/docs") == "summarise_mnt_docs", "a path ends a name only after the words that say what it is"
+    assert s.slug("use the shovel to dig") == "use_the_shovel", "without the word tool it is no tool lead: the name is cut as before"
+    assert s.slug("remind me to call Dana") == "remind_me_to_call_dana", "a 'to' that is part of the first thought is not a break"
+    assert s.slug("Check the night-build pool and tell me if it passes ninety percent") == "check_the_night_build_pool"
+    assert not s.slug("email the team about the plan for the quarter and the next one").endswith(("_the", "_a", "_and", "_of"))
+    assert s.slug("  ---  ") == "task"
+    assert s.slug("2 forms by Friday") == "task_2_forms_by_friday"
+    assert authored.NAME_GRAMMAR.match(s.slug("Ünïcode wörds and ¡punctuation! " * 5))
+    assert len(s.slug("a" * 200)) <= 40
+
+
+@pytest.fixture
+def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setenv("OPENASSIST_DATA_DIR", str(tmp_path))
+    return tmp_path / authored.STORE
+
+
+def _fields(**over):
+    return {"name": "brief", "task": "Tell me what needs a reply.", "tz": TZ, "ns": "work", **over}
+
+
+def test_the_owners_words_are_kept_beside_the_task_and_read_back(store):
+    authored.create(**_fields(space="work", deliver=["today"], said="every morning at 7, tell me what needs a reply", made_in="Morning triage · Nov 3"))
+    kept = authored.read()[0]
+    assert (kept["space"], kept["deliver"], kept["made_in"]) == ("work", ["today"], "Morning triage · Nov 3")
+    assert authored.about(kept) == {"space": "work", "deliver": ["today"], "said": "every morning at 7, tell me what needs a reply",
+                                    "made_in": "Morning triage · Nov 3"}
+    assert authored.about(None) == {"space": "", "deliver": [], "said": "", "made_in": ""}
+    assert authored.tasks()[0].name == "brief"                      # and the task still loads: nothing that runs it reads the words
+
+
+def test_a_task_with_none_of_them_carries_none_and_a_blank_is_not_kept(store):
+    authored.create(**_fields(space="  ", deliver=[], said="", made_in=""))
+    kept = authored.read()[0]
+    assert not {"space", "deliver", "said", "made_in"} & set(kept)
+
+
+@pytest.mark.parametrize("over, said", [
+    ({"deliver": ["push"]}, "this build delivers to today"), ({"deliver": "today"}, "must be a list"), ({"deliver": [3]}, "must be a list"),
+    ({"space": "Not A Name!"}, "is not a space's name"), ({"said": "x" * 601}, "the most is 600"), ({"made_in": 7}, "must be text"),
+])
+def test_a_word_the_build_cannot_keep_is_refused_with_a_sentence(store, over, said):
+    with pytest.raises(authored.TaskRefused, match=said):
+        authored.create(**_fields(**over))
+    assert authored.read() == []
+
+
+def test_deliver_lists_each_place_once(store):
+    authored.create(**_fields(deliver=["today", "today"]))
+    assert authored.read()[0]["deliver"] == ["today"]
+
+
+def test_a_task_that_names_no_place_is_delivered_to_today_and_one_that_asks_for_none_is_kept_so(store):
+    authored.create(**_fields())
+    assert authored.read()[0]["deliver"] == ["today"]
+    authored.create(**_fields(name="quiet", deliver=[]))
+    assert "deliver" not in next(t for t in authored.read() if t["name"] == "quiet")
+
+
+def test_check_writes_nothing_and_refuses_a_name_that_is_taken(store):
+    got = authored.check(**_fields())
+    assert got["name"] == "brief" and not store.exists()
+    authored.create(**_fields())
+    with pytest.raises(authored.TaskRefused, match="already have a task called 'brief'"):
+        authored.check(**_fields())
+
+
+def test_the_schedule_read_carries_the_words_of_an_authored_task_and_none_for_a_shipped_job(store):
+    from core.views import reads
+
+    authored.create(**_fields(space="work", deliver=["today"], said="every day at 7, x", made_in="here"))
+    conn = fresh_db(store.parent / "openassist.db")
+    jobs = {j["name"]: j for j in reads.schedule_dict(conn)["jobs"]}
+    assert (jobs["brief"]["space"], jobs["brief"]["deliver"], jobs["brief"]["said"], jobs["brief"]["made_in"]) == ("work", ["today"], "every day at 7, x", "here")
+    shipped = next(j for j in jobs.values() if not j["authored"])
+    assert (shipped["space"], shipped["deliver"], shipped["said"], shipped["made_in"]) == ("", [], "", "")
+    assert all(len(j["recent"]) <= 12 for j in jobs.values())
+
+
+def _api(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from core.api import create_app
+
+    monkeypatch.setenv("OPENASSIST_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("OPENASSIST_API_TOKEN", "test-token-abc")
+    monkeypatch.setenv("OPENASSIST_SCHEDULER", "1")
+    db = tmp_path / "openassist.db"
+    fresh_db(db).close()
+    client = TestClient(create_app(db))
+    client.headers.update({"Authorization": "Bearer test-token-abc"})
+    return client
+
+
+def test_the_route_reads_a_sentence_into_the_fields_a_save_takes_and_writes_nothing(tmp_path, monkeypatch):
+    api = _api(tmp_path, monkeypatch)
+    got = api.post("/api/v1/schedule/tasks/understand", json={"sentence": "every Friday at 17:00, list PRs I still owe a review", "tz": TZ})
+    assert got.status_code == 200, got.text
+    body = got.json()
+    assert body["when"] == "Fridays at 17:00 America/Los_Angeles"
+    assert body["fields"] == {"name": "list_prs_i_still_owe_a_review", "task": "List PRs I still owe a review", "every": "week", "on": "fri", "at": "17:00",
+                              "tz": TZ, "said": "every Friday at 17:00, list PRs I still owe a review", "deliver": ["today"]}
+    assert not (tmp_path / authored.STORE).exists()
+    # what it returned is what a save accepts, and the task is born off
+    made = api.post("/api/v1/schedule/tasks", json=body["fields"])
+    assert made.status_code == 201 and made.json()["enabled"] is False
+    # the same sentence again finds its name taken and takes the next
+    again = api.post("/api/v1/schedule/tasks/understand", json={"sentence": "every Friday at 17:00, list PRs I still owe a review", "tz": TZ})
+    assert again.json()["fields"]["name"] == "list_prs_i_still_owe_a_review_2"
+
+
+@pytest.mark.parametrize("body, status, error", [
+    ({"sentence": "check the backup", "tz": TZ}, 400, "unclear"), ({"sentence": "every day at 7 x", "tz": ""}, 400, "bad_value"),
+    ({"sentence": "every day at 7 do x", "tz": "Mars/Olympus"}, 400, "bad_value"), ({"sentence": "x" * 601, "tz": TZ}, 400, "too_long"),
+    ({"tz": TZ}, 400, "unclear"),
+])
+def test_the_route_refuses_what_it_cannot_read_in_one_shape(tmp_path, monkeypatch, body, status, error):
+    got = _api(tmp_path, monkeypatch).post("/api/v1/schedule/tasks/understand", json=body)
+    assert got.status_code == status and got.json()["error"] == error and got.json()["detail"]
+
+
+def test_a_runs_read_can_ask_for_one_jobs_runs(tmp_path, monkeypatch):
+    import sqlite3
+
+    api = _api(tmp_path, monkeypatch)
+    conn = sqlite3.connect(tmp_path / "openassist.db")
+    for i, job in enumerate(["brief", "brief", "other", None]):
+        conn.execute("INSERT INTO runs (trace_id, task, ns, tier, adapter, started_ts, status, job) VALUES (?,?,?,?,?,?,?,?)",
+                     (f"t{i}", "x", "work", "cheap", "test", 1000 + i, "ok", job))
+    conn.commit()
+    conn.close()
+    got = api.get("/api/v1/runs", params={"job": "brief"}).json()["items"]
+    assert [r["trace_id"] for r in got] == ["t1", "t0"]
+    assert len(api.get("/api/v1/runs").json()["items"]) == 4
+
+
+def test_a_quoted_phrase_is_in_a_name_whole_or_not_at_all_and_a_clause_ends_a_name():
+    """'write the line "note park a" to /mnt/...' was named `write_the_line_note_park`, which ends inside what was quoted."""
+    assert s.slug('use the filesystem write_file tool to write the line "note park a" to /mnt/docs/note-park-a.txt') == "write_the_line_note_park_a"
+    assert s.slug('send the "quarterly numbers for the whole of the team this time" to Dana') == "send_the", "a quote that does not fit is left out, not halved"
+    assert s.slug("check the backup pool, then tell me if it fails") == "check_the_backup_pool", "a clause that ends in a comma is a thought of its own"
+    assert s.slug("remind me, to call Dana") == "remind_me_to_call_dana", "a comma inside the first two words says nothing yet"
+    assert authored.NAME_GRAMMAR.match(s.slug('say "Ünïcode wörds" and ¡punctuation! ' * 4))
+
+
+def test_a_name_another_task_has_is_told_apart_by_what_the_instruction_goes_on_to_say_and_only_the_same_instruction_is_numbered():
+    taken = s.slug("write the file /mnt/docs/a.txt with one line")
+    assert taken == "write_the_file"
+    other = s.names("write the file /mnt/docs/b.txt with one line")
+    assert other[:2] == ["write_the_file", "write_the_file_b_txt_with_one_line"], "a path is its last part, and the words after it follow"
+    assert [n for n in other if n.endswith("_2")] == ["write_the_file_2"]
+    again = s.names("write the file /mnt/docs/a.txt with one line", distinct=False)
+    assert again[:2] == ["write_the_file", "write_the_file_2"], "the same instruction filed again is a second copy, so it is numbered"
+    assert s.names("list the open parity pull requests for me")[1] == "list_the_open_parity_pull_requests_2", "no longer name exists, so the number is all there is"
+    assert all(authored.NAME_GRAMMAR.match(n) and len(n) <= 40 for n in other)

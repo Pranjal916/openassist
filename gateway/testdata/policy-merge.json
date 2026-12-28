@@ -1,0 +1,65 @@
+{
+  "why": [
+    "One merge, two languages \u2014 with a deliberate scope. The GATEWAY's loader",
+    "(`gateway/internal/policy/load.go`) merges a runtime overlay over the shipped",
+    "policy, and the merge is WHOLE-BLOCK: an overlay `ask` block REPLACES the base's",
+    "block, a namespace REPLACES its whole namespace block. A reader that deep-merged",
+    "would hand a runtime brain the base's leftover `deny`, or the base's leftover ask",
+    "entry \u2014 a quiet privilege answer nobody asked for. The `work` namespace is the",
+    "sharp edge: the base gives it `extra_roots: [\"/private\"]` and the overlay's `work`",
+    "says nothing about extra roots, so the merged block must have NONE.",
+    "Both loaders go further for `ask`: the shipped file may not carry an ask block at",
+    "all (Go: `Policy.Ask` is `json:\"-\"`; Python: `rails.BASE_ASK_REFUSED`), so both",
+    "tests read the base with that block taken out and separately assert that a base",
+    "carrying it is refused, naming \"ask\". `base_json` keeps it because those are the",
+    "bytes both digests are pinned over.",
+    "",
+    "The PYTHON side (`core/security/rails.py`) does not consume merged namespaces at",
+    "all \u2014 its merge surface is the digest only. What it does consume is the ask block,",
+    "per family, through `ask_posture`. So the lockstep pins the whole-block contract on",
+    "both sides where they touch it: the Go test merges the fixture's base+overlay and",
+    "asserts the merged result equals `want` exactly; the Python test points rails at the",
+    "same two files and asserts `ask_posture` answers from the overlay's block alone, so",
+    "`write`, which the overlay's block does not name, answers the DEFAULT `ask`.",
+    "",
+    "`base_json`/`overlay_json` are the exact bytes both suites hash: the tests write",
+    "them verbatim, so no encoder can drift between the two languages. `want_digest` is",
+    "sha256(hex(base)+\":\"+hex(overlay)) \u2014 the `EffectiveSHA256` / `_sha_of` rule both",
+    "sides already claim in their comments, pinned here against one shared value. If this",
+    "fixture ever changes, recompute it with: python3 -c \"import json,hashlib; f=json.load",
+    "(open('gateway/testdata/policy-merge.json')); b=f['base_json'].encode(); o=f['overlay_json']",
+    ".encode(); h=lambda x:hashlib.sha256(x).hexdigest(); print(hashlib.sha256((h(b)+':'+h(o))",
+    ".encode()).hexdigest())\"",
+    "",
+    "`skills` in the overlay is the owner's accepted skills, each an exact `<name>@sha256:<hex>` pin",
+    "(`core/skills/grants.py`). It is kept apart from the base's `skills` on both sides: Go reads it into",
+    "`Policy.AcceptedSkills` and leaves `Policy.Skills` the shipped list, Python answers it from",
+    "`rails.accepted_skills()` and leaves `granted_skills()` the shipped list, so an overlay pin can never",
+    "read as a bundled skill's pin. `want.accepted_skills` is what both must answer."
+  ],
+  "base_json": "{\n  \"ask\": {\n    \"read\": \"ask\",\n    \"write\": \"deny\"\n  },\n  \"namespaces\": {\n    \"home\": {\n      \"brain_root\": \"/brains/home\"\n    },\n    \"work\": {\n      \"brain_root\": \"/brains/work\",\n      \"extra_roots\": [\n        \"/private\"\n      ]\n    }\n  }\n}\n",
+  "overlay_json": "{\n  \"ask\": {\n    \"read\": \"deny\"\n  },\n  \"namespaces\": {\n    \"scratch\": {\n      \"brain_root\": \"/brains/scratch\"\n    },\n    \"work\": {\n      \"brain_root\": \"/brains/work2\"\n    }\n  },\n  \"skills\": [\n    \"tidy-inbox@sha256:abababababababababababababababababababababababababababababababab\"\n  ]\n}\n",
+  "want": {
+    "ask": {
+      "read": "deny"
+    },
+    "namespaces": {
+      "work": {
+        "brain_root": "/brains/work2",
+        "extra_roots": []
+      },
+      "scratch": {
+        "brain_root": "/brains/scratch",
+        "extra_roots": []
+      },
+      "home": {
+        "brain_root": "/brains/home",
+        "extra_roots": []
+      }
+    },
+    "accepted_skills": [
+      "tidy-inbox@sha256:abababababababababababababababababababababababababababababababab"
+    ]
+  },
+  "want_digest": "a429574b9c7cad5cd171f63b766592cd69225b573a82b525e44df5a51cdaeeeb"
+}

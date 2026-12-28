@@ -1,0 +1,173 @@
+# The documentation site, https://selfhosted-agents.github.io/openassist/, built from `docs/` and four files at the root.
+# Build it as CI does (.github/workflows/docs.yml holds the pinned command):
+#   uvx --exclude-newer 2026-12-17 --from mkdocs==1.6.1 --with mkdocs-material==9.8.3 --with pymdown-extensions==14.0 mkdocs build --strict
+site_name: OpenAssist
+site_description: A self-hosted personal assistant built for the day the model gets fooled.
+site_url: https://selfhosted-agents.github.io/openassist/
+repo_url: https://github.com/selfhosted-agents/openassist
+repo_name: selfhosted-agents/openassist
+edit_uri: edit/master/docs/
+docs_dir: docs
+copyright: Released under the MIT licence
+
+theme:
+  name: material
+  # System fonts: nothing is fetched from a font service, and the first paint waits for none.
+  font: false
+  icon:
+    logo: material/shield-lock-outline
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: deep purple
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep purple
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+    - content.tabs.link
+    - toc.follow
+
+extra_css:
+  - stylesheets/extra.css
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/selfhosted-agents/openassist
+
+plugins:
+  - search
+
+# Left out of the site: the maintainers' process (the repository's own, for the people who run its CI), a data file the
+# seam graph is generated from, and the folder index the landing page replaces. A link to any of them goes to GitHub (the hook).
+exclude_docs: |
+  /README.md
+  maintainers/
+  reference/seams.json
+
+hooks:
+  - tools/docs_site/links.py
+
+# `--strict` turns every one of these into a failed build: a link to nothing, a heading that moved, a page no nav reaches.
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
+  links:
+    not_found: warn
+    absolute_links: warn
+    unrecognized_links: warn
+    anchors: warn
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  # The four root pages (docs/project/): the hook includes the file itself so it can fix its links; this is the fallback
+  # and the check that the named file exists.
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+
+nav:
+  - Home: index.md
+  - Get started:
+      - Install: get-started/install.md
+      - Start here: manual/start-here.md
+      - Operating: operating.md
+  - Concepts:
+      - How it works: how-it-works.md
+      - Security: security.md
+      - Decisions: decisions.md
+      - Glossary: glossary.md
+  - Guides:
+      - manual/README.md
+      - Chat: manual/chat.md
+      - Memory: manual/data.md
+      - Tasks: manual/automation.md
+      - Activity: manual/runs.md
+      - Security screen: manual/audit.md
+      - Connectors: manual/connectors.md
+      - Settings: manual/settings.md
+      - Discord: manual/discord.md
+      - Telegram: manual/telegram.md
+      - The numbers: manual/the-numbers.md
+      - Extending: extending.md
+  - Reference:
+      - Contract formats:
+          - reference/contracts/README.md
+          - HTTP API: reference/contracts/api.md
+          - Channels: reference/contracts/channels.md
+          - Checked list: reference/contracts/checked-list.md
+          - Permissions: reference/contracts/permissions.md
+          - Plugin: reference/contracts/plugin.md
+          - Providers: reference/contracts/providers.md
+          - Space: reference/contracts/space.md
+      - Data map: reference/data-map.md
+      - Security coverage: reference/security-coverage.md
+      - Seam graph: reference/seam-graph.md
+  - Design:
+      - The six parts:
+          - 1 · Model lane: specs/1-model-lane.md
+          - 2 · Tools: specs/2-tools.md
+          - 3 · Gateway: specs/3-gateway.md
+          - 4 · Loop: specs/4-loop.md
+          - 5 · Memory: specs/5-memory.md
+          - 6 · Interface: specs/6-interface.md
+      - More specs:
+          - Analyst: specs/analyst.md
+          - Basics 1: specs/basics-1.md
+          - Browser: specs/browser.md
+          - Channels: specs/channels.md
+          - Compaction and the run budget: specs/compaction-v2.md
+          - Park and resume: specs/park-resume.md
+          - Plugins: specs/plugins.md
+          - Read-leak: specs/read-leak.md
+          - Seams: specs/seams.md
+          - Shell allowlist: specs/shell-allowlist.md
+          - Skills: specs/skills.md
+          - Spaces: specs/spaces.md
+  - Project:
+      - Status: project/status.md
+      - Contributing: project/contributing.md
+      - Security policy: project/security.md
+      - Changelog: project/changelog.md

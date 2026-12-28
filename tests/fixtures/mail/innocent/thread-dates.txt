@@ -1,0 +1,14 @@
+From: Petra Novak <petra@acme-example.test>
+To: owner@example.com
+Subject: Re: Q4 planning, dates and the invoice
+Date: Fri, 24 Oct 2026 10:24:00 -0700
+
+Sounds good, thanks for the notes from 2026-10-24. I moved the review to 2026-10-28 and the kickoff to 2026-11-02, both at 10:30.
+
+Can you confirm the budget by 2026-10-27? Invoice INV-2026-1024 for $4,250.00 is due 2026-11-15, PO 4500123456.
+
+Call me at (415) 555-0123 if the meeting ID 123 456 789 does not work. Rewards balance: 120000.
+
+On Fri, Oct 24, 2026 at 9:55 AM Owner <owner@example.com> wrote:
+> Can we meet on 2026-10-28 to go over Q4?
+> I will bring the draft.

@@ -1,0 +1,76 @@
+/* Activity's Permissions tab: everything the owner has allowed, in one place, with a way to take any of it back. The standing grants are the
+ * gateway's (`GET /approvals/grants`: a call allowed for a task, until the task ends or the grant runs out; a private mark allowed in a chat, until Start clean) and Revoke is the one act here,
+ * a route that can only take away. What was allowed ONCE is not listed: it is spent and cannot be revoked, so a row that says Used is a row that
+ * cannot be acted on (Activity's log has it). The per-tool switches and the ask levers are each a page of their own, one tap on. */
+import { useState } from "react";
+import { Link } from "react-router-dom";
+
+import { api } from "../../kernel/lib/api";
+import { useRevision } from "../../kernel/lib/stream";
+import { answered, useResource } from "../../kernel/lib/useResource";
+import { Said, errorText } from "../../kernel/ui/feedback";
+import { Button, Pill } from "../../kernel/ui/kit";
+import { Shown } from "../../kernel/ui/Shown";
+import { Failed, Skeleton } from "../../kernel/ui/State";
+import type { Grant } from "./types";
+import { PERMS, untilWords } from "./words";
+
+/** A private mark allowed in a chat (`scope: "chat"`) covers that chat until Start clean, for at most seven days: the row says so instead of "for this task". */
+function GrantRow({ grant, revoke, busy }: { grant: Grant; revoke: () => void; busy: boolean }) {
+  const chat = grant.scope === "chat";
+  return (
+    <li className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3 first:border-t-0" data-testid="grant">
+      <span className="w-24 shrink-0"><Pill tone="signal">{chat ? PERMS.forChat : PERMS.forTask}</Pill></span>
+      <div className="min-w-0 flex-1">
+        <p className="m-0 text-ui text-fg [overflow-wrap:anywhere]"><Shown text={grant.what} /></p>
+        <p className="m-0 text-body text-fg-dim [overflow-wrap:anywhere]">
+          {[grant.given_by, chat ? PERMS.chatEnds : untilWords(grant.until)].filter(Boolean).map((part, i) => <span key={i}>{i ? " · " : ""}<Shown text={String(part)} /></span>)}
+        </p>
+      </div>
+      <Button size="xs" busy={busy} onClick={revoke} label={`${PERMS.revoke} ${grant.what}`}>{PERMS.revoke}</Button>
+    </li>
+  );
+}
+
+export default function Permissions() {
+  const approvalsRev = useRevision("approvals");
+  const grants = useResource<{ grants: Grant[] }>(() => api("/approvals/grants"), [approvalsRev]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const revoke = (id: string) => {
+    setBusy(id);
+    setSaid(null);
+    api(`/approvals/grants/${encodeURIComponent(id)}/revoke`, { method: "POST" })
+      .then(() => grants.reload())
+      .catch((e: unknown) => setSaid(`${PERMS.notRevoked}: ${errorText(e)}`))
+      .finally(() => setBusy(null));
+  };
+  const standing = answered(grants)?.grants ?? [];
+  const waiting = grants.data === null && grants.error === null;
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="m-0 text-ui text-fg-dim">{PERMS.intro}</p>
+      {waiting ? <Skeleton lines={3} shape="row" /> : (
+        <>
+          {standing.length === 0 && !grants.error
+            ? <p className="m-0 card px-4 py-6 text-center text-body text-fg-dim">{PERMS.none}</p> : null}
+          {standing.length > 0 ? (
+            <ul aria-label={PERMS.title} className="m-0 list-none overflow-hidden rounded-card bg-surface p-0 shadow-rest">
+              {standing.map((g) => <GrantRow key={g.id} grant={g} busy={busy === g.id} revoke={() => revoke(g.id)} />)}
+            </ul>
+          ) : null}
+        </>
+      )}
+      <Said text={said} bad />
+      {grants.error ? <Failed error={grants.error} retry={grants.reload} read={PERMS.reads.grants} /> : null}
+      <div className="mt-2 grid grid-cols-2 gap-4 max-nav:grid-cols-1">
+        {PERMS.cards.map((card) => (
+          <Link key={card.to} to={card.to} className="card card-pad block text-inherit no-underline hover:bg-surface-2">
+            <b className="text-ui text-fg">{card.title}</b>
+            <p className="m-0 mt-1 text-body text-fg-dim">{card.body}</p>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}

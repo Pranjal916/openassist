@@ -1,0 +1,430 @@
+[
+ {
+  "id": "documents",
+  "name": "Documents / My Mac",
+  "icon": "laptop",
+  "blurb": "Ask across folders on this computer and an Obsidian vault.",
+  "widgets": "Index, file types, recent, ask across docs",
+  "picks": [
+   {
+    "name": "Files (filesystem)",
+    "kind": "checked",
+    "source": "checked:filesystem"
+   },
+   {
+    "name": "Obsidian",
+    "kind": "checked",
+    "source": "checked:obsidian"
+   }
+  ],
+  "reads": {
+   "label": "Folders on this Mac",
+   "value": "You choose them",
+   "folders": true
+  },
+  "space": {
+   "name": "documents",
+   "title": "My Mac",
+   "icon": "laptop",
+   "memory": {
+    "area": "documents"
+   },
+   "plugins": [
+    "checked:filesystem",
+    "checked:obsidian"
+   ],
+   "watch": [
+    {
+     "id": "vault",
+     "plugin": "obsidian",
+     "tool": "get_vault_stats",
+     "args": {
+      "recentCount": 5
+     },
+     "every": "1h"
+    }
+   ],
+   "blocks": [
+    {
+     "id": "files-ask",
+     "feed": "files-ask",
+     "today": false,
+     "title": "Ask across your documents"
+    },
+    {
+     "id": "files-folders",
+     "feed": "files-folders",
+     "today": false,
+     "title": "Folders"
+    },
+    {
+     "id": "files-types",
+     "feed": "files-types",
+     "today": false,
+     "title": "File types"
+    },
+    {
+     "id": "files-never",
+     "feed": "files-never",
+     "today": false,
+     "title": "Never indexed"
+    },
+    {
+     "id": "files-attention",
+     "feed": "files-attention",
+     "today": false,
+     "title": "Needs attention"
+    },
+    {
+     "id": "files-recent",
+     "feed": "files-recent",
+     "today": false,
+     "title": "Recently changed"
+    },
+    {
+     "id": "obsidian-vault",
+     "from": "vault",
+     "kind": "stats",
+     "columns": [
+      "notes",
+      "folders",
+      "size"
+     ],
+     "today": false,
+     "title": "Obsidian vault"
+    }
+   ],
+   "asks": [
+    "Where is my library card?",
+    "Find the receipt for my last hardware purchase",
+    "What did the bike shop agree to in writing?"
+   ],
+   "hue": "c6",
+   "files": "filesystem"
+  },
+  "pack": null
+ },
+ {
+  "id": "work",
+  "name": "Work",
+  "icon": "briefcase",
+  "blurb": "A work account, its calendar and code review.",
+  "widgets": "Agenda, needs a reply, reviews",
+  "picks": [
+   {
+    "name": "Google Workspace",
+    "kind": "checked",
+    "source": "checked:google-workspace"
+   },
+   {
+    "name": "GitHub",
+    "kind": "checked",
+    "source": "checked:github"
+   },
+   {
+    "name": "Linear",
+    "kind": "registry",
+    "source": ""
+   }
+  ],
+  "reads": {
+   "label": "Work account",
+   "value": "Sign in with Google",
+   "folders": false
+  },
+  "space": {
+   "name": "work",
+   "title": "Work",
+   "icon": "briefcase",
+   "memory": {
+    "area": "work"
+   },
+   "plugins": [
+    "checked:google-workspace",
+    "checked:github"
+   ],
+   "watch": [
+    {
+     "id": "agenda",
+     "plugin": "google-workspace",
+     "tool": "get_events",
+     "args": {
+      "calendar_id": "primary",
+      "max_results": 6
+     },
+     "every": "15m"
+    },
+    {
+     "id": "unread",
+     "plugin": "google-workspace",
+     "tool": "search_gmail_messages",
+     "args": {
+      "query": "is:unread in:inbox newer_than:3d",
+      "page_size": 6
+     },
+     "every": "15m"
+    },
+    {
+     "id": "prs",
+     "plugin": "github",
+     "tool": "search_pull_requests",
+     "args": {
+      "query": "is:open is:pr review-requested:@me",
+      "perPage": 6
+     },
+     "every": "15m"
+    },
+    {
+     "id": "assigned",
+     "plugin": "github",
+     "tool": "search_issues",
+     "args": {
+      "query": "is:open is:issue assignee:@me",
+      "perPage": 6
+     },
+     "every": "15m"
+    }
+   ],
+   "blocks": [
+    {
+     "id": "agenda",
+     "from": "agenda",
+     "kind": "list",
+     "columns": [
+      "text"
+     ],
+     "today": false,
+     "title": "Agenda"
+    },
+    {
+     "id": "unread",
+     "from": "unread",
+     "kind": "list",
+     "columns": [
+      "text"
+     ],
+     "today": false,
+     "title": "Unread mail"
+    },
+    {
+     "id": "prs",
+     "from": "prs",
+     "kind": "list",
+     "columns": [
+      "title",
+      "number",
+      "state"
+     ],
+     "today": false,
+     "title": "Pull requests to review"
+    },
+    {
+     "id": "assigned",
+     "from": "assigned",
+     "kind": "list",
+     "columns": [
+      "title",
+      "number",
+      "state"
+     ],
+     "today": false,
+     "title": "Assigned to you"
+    },
+    {
+     "id": "tasks",
+     "feed": "tasks",
+     "kind": "status",
+     "columns": [
+      "name",
+      "state",
+      "when",
+      "last_said"
+     ],
+     "today": false,
+     "title": "Tasks"
+    },
+    {
+     "id": "chats",
+     "feed": "chats",
+     "kind": "list",
+     "columns": [
+      "title",
+      "when"
+     ],
+     "today": false,
+     "title": "Recent chats"
+    }
+   ],
+   "asks": [
+    "What is on my calendar this week?",
+    "Which mail needs a reply?",
+    "Which pull requests need my review?"
+   ],
+   "hue": "c1"
+  },
+  "pack": null
+ },
+ {
+  "id": "personal",
+  "name": "Personal",
+  "icon": "user",
+  "blurb": "Personal mail, calendar, notes and reminders.",
+  "widgets": "Agenda, replies, bills",
+  "picks": [
+   {
+    "name": "Google Workspace",
+    "kind": "checked",
+    "source": "checked:google-workspace"
+   },
+   {
+    "name": "Obsidian",
+    "kind": "checked",
+    "source": "checked:obsidian"
+   }
+  ],
+  "reads": {
+   "label": "Personal account",
+   "value": "Sign in with Google",
+   "folders": false
+  },
+  "space": {
+   "name": "personal",
+   "title": "Personal",
+   "icon": "user",
+   "memory": {
+    "area": "personal"
+   },
+   "plugins": [
+    "checked:google-workspace",
+    "checked:obsidian"
+   ],
+   "watch": [
+    {
+     "id": "agenda",
+     "plugin": "google-workspace",
+     "tool": "get_events",
+     "args": {
+      "calendar_id": "primary",
+      "max_results": 6
+     },
+     "every": "15m"
+    },
+    {
+     "id": "unread",
+     "plugin": "google-workspace",
+     "tool": "search_gmail_messages",
+     "args": {
+      "query": "is:unread in:inbox newer_than:3d",
+      "page_size": 6
+     },
+     "every": "15m"
+    },
+    {
+     "id": "journal",
+     "plugin": "obsidian",
+     "tool": "list_directory",
+     "args": {
+      "path": "Journal"
+     },
+     "every": "1h"
+    },
+    {
+     "id": "bills",
+     "plugin": "google-workspace",
+     "tool": "search_gmail_messages",
+     "args": {
+      "query": "(bill OR invoice OR statement OR \"payment due\") in:inbox newer_than:30d",
+      "page_size": 6
+     },
+     "every": "1h"
+    }
+   ],
+   "blocks": [
+    {
+     "id": "agenda",
+     "from": "agenda",
+     "kind": "list",
+     "columns": [
+      "text"
+     ],
+     "today": false,
+     "title": "Agenda"
+    },
+    {
+     "id": "unread",
+     "from": "unread",
+     "kind": "list",
+     "columns": [
+      "text"
+     ],
+     "today": false,
+     "title": "Unread mail"
+    },
+    {
+     "id": "journal",
+     "from": "journal",
+     "kind": "list",
+     "columns": [
+      "files"
+     ],
+     "today": false,
+     "title": "Journal"
+    },
+    {
+     "id": "bills",
+     "from": "bills",
+     "kind": "list",
+     "columns": [
+      "text"
+     ],
+     "today": false,
+     "title": "Bills"
+    },
+    {
+     "id": "memory",
+     "feed": "memory",
+     "kind": "list",
+     "columns": [
+      "text",
+      "day"
+     ],
+     "today": false,
+     "title": "What it remembers"
+    }
+   ],
+   "asks": [
+    "What is on my calendar today?",
+    "Which bills are due?"
+   ],
+   "hue": "c5"
+  },
+  "pack": null
+ },
+ {
+  "id": "custom",
+  "name": "Custom",
+  "icon": "settings",
+  "blurb": "Pick any plugins and sources yourself.",
+  "widgets": "Whatever your plugins provide",
+  "picks": [],
+  "reads": {
+   "label": "Sources",
+   "value": "Added with each plugin",
+   "folders": false
+  },
+  "space": {
+   "name": "custom",
+   "title": "Custom",
+   "icon": "settings",
+   "memory": {
+    "area": "custom"
+   },
+   "plugins": [],
+   "watch": [],
+   "blocks": [],
+   "asks": [],
+   "hue": "c6"
+  },
+  "pack": null
+ }
+]

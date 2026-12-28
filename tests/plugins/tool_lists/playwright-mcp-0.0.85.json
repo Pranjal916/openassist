@@ -1,0 +1,506 @@
+{
+ "from": "the 25 tools mcr.microsoft.com/playwright/mcp (sha256:8ca417ff2a36..., @playwright/mcp 0.0.85 on Playwright 1.66.0-alpha-2026-11-09) lists on stdio with the entry's flags (`--isolated --no-webmcp --image-responses omit --codegen none`), read from a `tools/list` of that image: names, annotations and argument names as the server sends them, the arguments each tool requires, and a description cut to its first sentence. Not a live tools/list in CI.",
+ "tools": [
+  {
+   "name": "browser_click",
+   "description": "Perform click on a web page",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "button": {},
+     "doubleClick": {},
+     "element": {},
+     "modifiers": {},
+     "target": {}
+    },
+    "required": [
+     "target"
+    ]
+   },
+   "annotations": {
+    "title": "Click",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_close",
+   "description": "Close the page",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "title": "Close browser",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_console_messages",
+   "description": "Returns all console messages",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "all": {},
+     "filename": {},
+     "level": {}
+    },
+    "required": [
+     "level"
+    ]
+   },
+   "annotations": {
+    "title": "Get console messages",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_drag",
+   "description": "Perform drag and drop between two elements",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "endElement": {},
+     "endTarget": {},
+     "startElement": {},
+     "startTarget": {}
+    },
+    "required": [
+     "startTarget",
+     "endTarget"
+    ]
+   },
+   "annotations": {
+    "title": "Drag mouse",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_drop",
+   "description": "Drop files or MIME-typed data onto an element, as if dragged from outside the page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "data": {},
+     "element": {},
+     "paths": {},
+     "target": {}
+    },
+    "required": [
+     "target"
+    ]
+   },
+   "annotations": {
+    "title": "Drop files or data onto an element",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_emulate_media",
+   "description": "Emulate CSS media features for the page, for example switch between the light and dark color scheme.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "colorScheme": {},
+     "contrast": {},
+     "forcedColors": {},
+     "media": {},
+     "reducedMotion": {}
+    }
+   },
+   "annotations": {
+    "title": "Emulate media features",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_evaluate",
+   "description": "Evaluate JavaScript expression on page or element",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "element": {},
+     "filename": {},
+     "function": {},
+     "target": {}
+    },
+    "required": [
+     "function"
+    ]
+   },
+   "annotations": {
+    "title": "Evaluate JavaScript",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_file_upload",
+   "description": "Upload one or multiple files",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "paths": {}
+    }
+   },
+   "annotations": {
+    "title": "Upload files",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_fill_form",
+   "description": "Fill multiple form fields",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fields": {}
+    },
+    "required": [
+     "fields"
+    ]
+   },
+   "annotations": {
+    "title": "Fill form",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_find",
+   "description": "Search the accessibility snapshot of the current page for text or a regular expression.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filename": {},
+     "maxResults": {},
+     "regex": {},
+     "text": {}
+    }
+   },
+   "annotations": {
+    "title": "Find in page snapshot",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_handle_dialog",
+   "description": "Handle a dialog",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "accept": {},
+     "promptText": {}
+    },
+    "required": [
+     "accept"
+    ]
+   },
+   "annotations": {
+    "title": "Handle a dialog",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_hover",
+   "description": "Hover over element on page",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "element": {},
+     "target": {}
+    },
+    "required": [
+     "target"
+    ]
+   },
+   "annotations": {
+    "title": "Hover mouse",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_navigate",
+   "description": "Navigate to a URL",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {}
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "title": "Navigate to a URL",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_navigate_back",
+   "description": "Go back to the previous page in the history",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "title": "Go back",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_network_request",
+   "description": "Returns full details (headers and body) of a single network request, or a single part if `part` is set.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filename": {},
+     "index": {},
+     "part": {}
+    },
+    "required": [
+     "index"
+    ]
+   },
+   "annotations": {
+    "title": "Show network request details",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_network_requests",
+   "description": "Returns a numbered list of network requests since loading the page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "all": {},
+     "filename": {},
+     "filter": {},
+     "static": {}
+    },
+    "required": [
+     "static"
+    ]
+   },
+   "annotations": {
+    "title": "List network requests",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_press_key",
+   "description": "Press a key on the keyboard",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "key": {}
+    },
+    "required": [
+     "key"
+    ]
+   },
+   "annotations": {
+    "title": "Press a key",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_resize",
+   "description": "Resize the browser window",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "height": {},
+     "width": {}
+    },
+    "required": [
+     "width",
+     "height"
+    ]
+   },
+   "annotations": {
+    "title": "Resize browser window",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_run_code_unsafe",
+   "description": "Run a Playwright code snippet.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "code": {},
+     "filename": {}
+    }
+   },
+   "annotations": {
+    "title": "Run Playwright code (unsafe)",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_select_option",
+   "description": "Select an option in a dropdown",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "element": {},
+     "target": {},
+     "values": {}
+    },
+    "required": [
+     "target",
+     "values"
+    ]
+   },
+   "annotations": {
+    "title": "Select option",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_snapshot",
+   "description": "Capture accessibility snapshot of the current page, this is better than screenshot",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "boxes": {},
+     "depth": {},
+     "filename": {},
+     "target": {}
+    }
+   },
+   "annotations": {
+    "title": "Page snapshot",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_tabs",
+   "description": "List, create, close, or select a browser tab.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {},
+     "index": {},
+     "isolatedContext": {},
+     "url": {}
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "title": "Manage tabs",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_take_screenshot",
+   "description": "Take a screenshot of the current page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "element": {},
+     "filename": {},
+     "fullPage": {},
+     "scale": {},
+     "target": {},
+     "type": {}
+    },
+    "required": [
+     "scale"
+    ]
+   },
+   "annotations": {
+    "title": "Take a screenshot",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_type",
+   "description": "Type text into editable element",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "element": {},
+     "slowly": {},
+     "submit": {},
+     "target": {},
+     "text": {}
+    },
+    "required": [
+     "target",
+     "text"
+    ]
+   },
+   "annotations": {
+    "title": "Type text",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "browser_wait_for",
+   "description": "Wait for text to appear or disappear or a specified time to pass.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {},
+     "textGone": {},
+     "time": {}
+    }
+   },
+   "annotations": {
+    "title": "Wait for",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

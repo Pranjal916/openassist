@@ -1,0 +1,600 @@
+{
+  "live": {
+    "model": {
+      "allowed": 1,
+      "cache_read": 0,
+      "cost": 0.0,
+      "kind": "model_call",
+      "latency_ms": 30,
+      "local": true,
+      "model": "qwen2.5:7b-instruct",
+      "parent_id": null,
+      "provider": "ollama-local",
+      "span_id": "m-parent",
+      "status": "ok",
+      "tier": null,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "tool": null,
+      "trace_id": "t-parent",
+      "ts": 1000010
+    },
+    "model_repointed": {
+      "allowed": 1,
+      "cache_read": 0,
+      "cost": 0.0,
+      "kind": "model_call",
+      "latency_ms": 30,
+      "local": false,
+      "model": "qwen2.5:7b-instruct",
+      "parent_id": null,
+      "provider": "ollama-local",
+      "span_id": "m-repointed",
+      "status": "ok",
+      "tier": null,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "tool": null,
+      "trace_id": "t-parent",
+      "ts": 1000011
+    },
+    "spawn": {
+      "allowed": 1,
+      "cache_read": 0,
+      "cost": 0.0,
+      "input": {
+        "task": "read",
+        "title": "read"
+      },
+      "kind": "tool_call",
+      "latency_ms": 4,
+      "model": null,
+      "parent_id": null,
+      "provider": null,
+      "says": "{\"subagent\": \"t-child\", \"title\": \"read\", \"status\": \"queued\", \"model\": \"openai/gpt-5\", \"why\": \"the model you picked for this chat: gpt-5 on openai\", \"note\": \"n\"}",
+      "span_id": "call-spawn",
+      "status": "ok",
+      "tier": null,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "tool": "spawn",
+      "trace_id": "t-parent",
+      "ts": 1000020
+    }
+  },
+  "node": {
+    "box": null,
+    "cost": 0.0,
+    "depth": 1,
+    "effort": "standard",
+    "ended": 1000900,
+    "escalated_from": null,
+    "local": false,
+    "model": "gpt-5",
+    "outside": true,
+    "parent_span_id": "call-spawn",
+    "parent_trace_id": "t-parent",
+    "pending_card": null,
+    "provider": "openai",
+    "scope": null,
+    "started": 1000500,
+    "status": "ok",
+    "title": "read",
+    "tokens_in": 10,
+    "tokens_out": 3,
+    "trace_id": "t-child",
+    "why": "the model you picked for this chat: gpt-5 on openai"
+  },
+  "spawn_step": {
+    "allowed": 1,
+    "kind": "tool_call",
+    "reach": [
+      {
+        "allowed": 1,
+        "cache_read": 0,
+        "cost": 0.0,
+        "kind": "model_call",
+        "local": true,
+        "model": "qwen2.5:7b-instruct",
+        "provider": "ollama-local",
+        "span_id": "m0",
+        "status": "ok",
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "tool": null
+      },
+      {
+        "allowed": 1,
+        "cache_read": 0,
+        "cost": 0.0,
+        "kind": "model_call",
+        "local": false,
+        "model": "gpt-5",
+        "provider": "openai",
+        "span_id": "m1",
+        "status": "ok",
+        "tokens_in": 10,
+        "tokens_out": 3,
+        "tool": null
+      },
+      {
+        "allowed": 1,
+        "cache_read": 0,
+        "cost": 0.0,
+        "hosts": [
+          "api.github.com"
+        ],
+        "kind": "tool_call",
+        "model": null,
+        "provider": null,
+        "span_id": "t1",
+        "status": "ok",
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "tool": "mcp__github__get_file"
+      },
+      {
+        "allowed": 1,
+        "cache_read": 0,
+        "cost": 0.0,
+        "kind": "tool_call",
+        "model": null,
+        "provider": null,
+        "span_id": "t2",
+        "status": "ok",
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "tool": "web_fetch"
+      },
+      {
+        "allowed": 1,
+        "cache_read": 0,
+        "cost": 0.0,
+        "hosts": [],
+        "kind": "tool_call",
+        "model": null,
+        "provider": null,
+        "span_id": "t3",
+        "status": "ok",
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "tool": "mcp__files__read_file"
+      }
+    ],
+    "span_id": "call-spawn",
+    "status": "ok",
+    "tool": "spawn",
+    "unfinished": 1
+  },
+  "stages": {
+    "ended": {
+      "spawn_step": {
+        "allowed": 1,
+        "kind": "tool_call",
+        "reach": [
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "kind": "model_call",
+            "local": true,
+            "model": "qwen2.5:7b-instruct",
+            "provider": "ollama-local",
+            "span_id": "m0",
+            "status": "ok",
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "tool": null
+          },
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "kind": "model_call",
+            "local": false,
+            "model": "gpt-5",
+            "provider": "openai",
+            "span_id": "m1",
+            "status": "ok",
+            "tokens_in": 10,
+            "tokens_out": 3,
+            "tool": null
+          },
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "hosts": [
+              "api.github.com"
+            ],
+            "kind": "tool_call",
+            "model": null,
+            "provider": null,
+            "span_id": "t1",
+            "status": "ok",
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "tool": "mcp__github__get_file"
+          },
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "kind": "tool_call",
+            "model": null,
+            "provider": null,
+            "span_id": "t2",
+            "status": "ok",
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "tool": "web_fetch"
+          },
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "hosts": [],
+            "kind": "tool_call",
+            "model": null,
+            "provider": null,
+            "span_id": "t3",
+            "status": "ok",
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "tool": "mcp__files__read_file"
+          }
+        ],
+        "span_id": "call-spawn",
+        "status": "ok",
+        "tool": "spawn",
+        "unfinished": 0
+      },
+      "work_line": {
+        "allowed": 1,
+        "kind": "tool_call",
+        "reach": [
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "kind": "model_call",
+            "local": true,
+            "model": "qwen2.5:7b-instruct",
+            "provider": "ollama-local",
+            "span_id": "m0",
+            "status": "ok",
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "tool": null
+          },
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "kind": "model_call",
+            "local": false,
+            "model": "gpt-5",
+            "provider": "openai",
+            "span_id": "m1",
+            "status": "ok",
+            "tokens_in": 10,
+            "tokens_out": 3,
+            "tool": null
+          },
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "hosts": [
+              "api.github.com"
+            ],
+            "kind": "tool_call",
+            "model": null,
+            "provider": null,
+            "span_id": "t1",
+            "status": "ok",
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "tool": "mcp__github__get_file"
+          },
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "kind": "tool_call",
+            "model": null,
+            "provider": null,
+            "span_id": "t2",
+            "status": "ok",
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "tool": "web_fetch"
+          },
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "hosts": [],
+            "kind": "tool_call",
+            "model": null,
+            "provider": null,
+            "span_id": "t3",
+            "status": "ok",
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "tool": "mcp__files__read_file"
+          }
+        ],
+        "span_id": "call-spawn",
+        "status": "ok",
+        "tool": "spawn",
+        "unfinished": 0
+      }
+    },
+    "queued": {
+      "spawn_step": {
+        "allowed": 1,
+        "kind": "tool_call",
+        "reach": [],
+        "span_id": "call-spawn",
+        "status": "ok",
+        "tool": "spawn",
+        "unfinished": 1
+      },
+      "work_line": {
+        "allowed": 1,
+        "kind": "tool_call",
+        "reach": [],
+        "span_id": "call-spawn",
+        "status": "ok",
+        "tool": "spawn",
+        "unfinished": 1
+      }
+    },
+    "running": {
+      "spawn_step": {
+        "allowed": 1,
+        "kind": "tool_call",
+        "reach": [
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "kind": "model_call",
+            "local": true,
+            "model": "qwen2.5:7b-instruct",
+            "provider": "ollama-local",
+            "span_id": "m0",
+            "status": "ok",
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "tool": null
+          },
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "kind": "model_call",
+            "local": false,
+            "model": "gpt-5",
+            "provider": "openai",
+            "span_id": "m1",
+            "status": "ok",
+            "tokens_in": 10,
+            "tokens_out": 3,
+            "tool": null
+          },
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "hosts": [
+              "api.github.com"
+            ],
+            "kind": "tool_call",
+            "model": null,
+            "provider": null,
+            "span_id": "t1",
+            "status": "ok",
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "tool": "mcp__github__get_file"
+          },
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "kind": "tool_call",
+            "model": null,
+            "provider": null,
+            "span_id": "t2",
+            "status": "ok",
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "tool": "web_fetch"
+          },
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "hosts": [],
+            "kind": "tool_call",
+            "model": null,
+            "provider": null,
+            "span_id": "t3",
+            "status": "ok",
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "tool": "mcp__files__read_file"
+          }
+        ],
+        "span_id": "call-spawn",
+        "status": "ok",
+        "tool": "spawn",
+        "unfinished": 1
+      },
+      "work_line": {
+        "allowed": 1,
+        "kind": "tool_call",
+        "reach": [
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "kind": "model_call",
+            "local": true,
+            "model": "qwen2.5:7b-instruct",
+            "provider": "ollama-local",
+            "span_id": "m0",
+            "status": "ok",
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "tool": null
+          },
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "kind": "model_call",
+            "local": false,
+            "model": "gpt-5",
+            "provider": "openai",
+            "span_id": "m1",
+            "status": "ok",
+            "tokens_in": 10,
+            "tokens_out": 3,
+            "tool": null
+          },
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "hosts": [
+              "api.github.com"
+            ],
+            "kind": "tool_call",
+            "model": null,
+            "provider": null,
+            "span_id": "t1",
+            "status": "ok",
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "tool": "mcp__github__get_file"
+          },
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "kind": "tool_call",
+            "model": null,
+            "provider": null,
+            "span_id": "t2",
+            "status": "ok",
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "tool": "web_fetch"
+          },
+          {
+            "allowed": 1,
+            "cache_read": 0,
+            "cost": 0.0,
+            "hosts": [],
+            "kind": "tool_call",
+            "model": null,
+            "provider": null,
+            "span_id": "t3",
+            "status": "ok",
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "tool": "mcp__files__read_file"
+          }
+        ],
+        "span_id": "call-spawn",
+        "status": "ok",
+        "tool": "spawn",
+        "unfinished": 1
+      }
+    }
+  },
+  "work_line": {
+    "allowed": 1,
+    "kind": "tool_call",
+    "reach": [
+      {
+        "allowed": 1,
+        "cache_read": 0,
+        "cost": 0.0,
+        "kind": "model_call",
+        "local": true,
+        "model": "qwen2.5:7b-instruct",
+        "provider": "ollama-local",
+        "span_id": "m0",
+        "status": "ok",
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "tool": null
+      },
+      {
+        "allowed": 1,
+        "cache_read": 0,
+        "cost": 0.0,
+        "kind": "model_call",
+        "local": false,
+        "model": "gpt-5",
+        "provider": "openai",
+        "span_id": "m1",
+        "status": "ok",
+        "tokens_in": 10,
+        "tokens_out": 3,
+        "tool": null
+      },
+      {
+        "allowed": 1,
+        "cache_read": 0,
+        "cost": 0.0,
+        "hosts": [
+          "api.github.com"
+        ],
+        "kind": "tool_call",
+        "model": null,
+        "provider": null,
+        "span_id": "t1",
+        "status": "ok",
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "tool": "mcp__github__get_file"
+      },
+      {
+        "allowed": 1,
+        "cache_read": 0,
+        "cost": 0.0,
+        "kind": "tool_call",
+        "model": null,
+        "provider": null,
+        "span_id": "t2",
+        "status": "ok",
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "tool": "web_fetch"
+      },
+      {
+        "allowed": 1,
+        "cache_read": 0,
+        "cost": 0.0,
+        "hosts": [],
+        "kind": "tool_call",
+        "model": null,
+        "provider": null,
+        "span_id": "t3",
+        "status": "ok",
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "tool": "mcp__files__read_file"
+      }
+    ],
+    "span_id": "call-spawn",
+    "status": "ok",
+    "tool": "spawn",
+    "unfinished": 1
+  }
+}

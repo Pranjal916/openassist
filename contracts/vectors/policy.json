@@ -1,0 +1,787 @@
+{
+  "$comment": "config/policy.json documents for gateway/internal/policy/schema_test.go (the reader: strict decoding and validate()) and tests/contract/test_policy_schema.py (the schema). Each accept document passes both; each refuse document fails the reader, and the schema too unless `parser_only`. `stricter` holds documents the reader accepts and the schema refuses, the schema being the stricter side: Go's decoder matches a key in any case.",
+  "accept": [
+    {
+      "name": "the smallest policy",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {}
+      }
+    },
+    {
+      "name": "every common block",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read",
+          "recall_output"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {},
+          "work": {
+            "brain_root": "/data/brains/work",
+            "extra_roots": [
+              "/data/shared"
+            ]
+          }
+        },
+        "agent": {},
+        "network_tools": [
+          "web_fetch"
+        ],
+        "tool_hosts": {
+          "ntfy_post": "ntfy.example.com"
+        },
+        "irreversible_tools": [
+          "Write"
+        ],
+        "irreversible_bash_patterns": [
+          "!git push --dry-run",
+          "git push"
+        ],
+        "audited_bash_patterns": [
+          "mv"
+        ],
+        "network_bash_patterns": [
+          "curl"
+        ],
+        "deny": [],
+        "model_provider_hosts": [
+          "api.example.com"
+        ],
+        "pause_irreversible": true,
+        "approval_max_age_secs": 3600,
+        "skills": [
+          "*"
+        ],
+        "scopes": {
+          "notify": {
+            "tools": [
+              "recall_output",
+              "ntfy_post"
+            ]
+          },
+          "plugin-reader": {
+            "tools": [],
+            "plugin_reads": true
+          }
+        },
+        "jobs": {
+          "verify-chain": {
+            "scope": "notify",
+            "ttl_secs_max": 1860,
+            "root_only": true,
+            "outbound": [
+              {
+                "tool": "ntfy_post",
+                "method": "POST"
+              }
+            ]
+          }
+        },
+        "turn_ttl_secs_max": 3600,
+        "max_bash_seconds": 600,
+        "boxes": {
+          "turn_grace_secs_max": 30
+        },
+        "edge": {
+          "body_bytes_max": 1048576
+        },
+        "services": {},
+        "egress": {},
+        "security": {},
+        "analyst": {},
+        "handles": {
+          "mode": "ask",
+          "urls_per_body_max": 64,
+          "urls_per_begin_max": 16,
+          "per_trace_max": 512
+        },
+        "shell_reader": "shadow",
+        "recipient_from_outside": "ask",
+        "outside_spans": {
+          "memory_write": "label",
+          "web": "observe"
+        },
+        "task_terms": {
+          "path": "/policy/task-terms.json"
+        },
+        "ranges": {
+          "agent.max_answer_tokens": [
+            256,
+            65536
+          ]
+        }
+      }
+    }
+  ],
+  "refuse": [
+    {
+      "name": "an unknown top-level key",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {},
+        "_comment": "x"
+      }
+    },
+    {
+      "name": "an unknown key in a namespace",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {
+            "cloud": true
+          }
+        },
+        "agent": {}
+      }
+    },
+    {
+      "name": "an unknown key in a scope",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {},
+        "scopes": {
+          "s": {
+            "tools": [
+              "Read"
+            ],
+            "also": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "an unknown key in handles",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {},
+        "handles": {
+          "mode": "ask",
+          "urls_per_body_max": 1,
+          "urls_per_begin_max": 1,
+          "per_trace_max": 1,
+          "extra": 1
+        }
+      }
+    },
+    {
+      "name": "a version before 6",
+      "document": {
+        "version": 5,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {}
+      }
+    },
+    {
+      "name": "no agent block",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        }
+      }
+    },
+    {
+      "name": "no namespace",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {},
+        "agent": {}
+      }
+    },
+    {
+      "name": "no max_action_len",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {}
+      }
+    },
+    {
+      "name": "a max_action_len under the floor",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 100,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {}
+      }
+    },
+    {
+      "name": "a run grant longer than a day",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 86401,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {}
+      }
+    },
+    {
+      "name": "a shell reader that enforces",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {},
+        "shell_reader": "enforce"
+      }
+    },
+    {
+      "name": "a recipient_from_outside that allows",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {},
+        "recipient_from_outside": "allow"
+      }
+    },
+    {
+      "name": "a handles mode that is neither",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {},
+        "handles": {
+          "mode": "deny",
+          "urls_per_body_max": 1,
+          "urls_per_begin_max": 1,
+          "per_trace_max": 1
+        }
+      }
+    },
+    {
+      "name": "a read check of three words",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {},
+        "private_check": {
+          "path": "/policy/marks.bin",
+          "mode": "observe"
+        },
+        "private_arguments": {
+          "web_search": {
+            "query": "query"
+          }
+        },
+        "read_check": {
+          "words": 3,
+          "mode": "observe"
+        }
+      }
+    },
+    {
+      "name": "an outbound method the gateway does not take",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {},
+        "tool_hosts": {
+          "t": "h.example.com"
+        },
+        "scopes": {
+          "s": {
+            "tools": [
+              "t"
+            ]
+          }
+        },
+        "jobs": {
+          "j": {
+            "scope": "s",
+            "ttl_secs_max": 60,
+            "outbound": [
+              {
+                "tool": "t",
+                "method": "DELETE"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a job name in capitals",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {},
+        "scopes": {
+          "s": {
+            "tools": [
+              "Read"
+            ]
+          }
+        },
+        "jobs": {
+          "Nightly": {
+            "scope": "s",
+            "ttl_secs_max": 60
+          }
+        }
+      }
+    },
+    {
+      "name": "a pause flag that is a string",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {},
+        "pause_irreversible": "yes"
+      }
+    },
+    {
+      "name": "an allow list that is a string",
+      "document": {
+        "version": 6,
+        "allow": "Read",
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {}
+      }
+    },
+    {
+      "name": "a job whose scope does not exist",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {},
+        "jobs": {
+          "j": {
+            "scope": "missing",
+            "ttl_secs_max": 60
+          }
+        }
+      },
+      "parser_only": true
+    },
+    {
+      "name": "a provider host the allowlist does not admit",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {},
+        "model_provider_hosts": [
+          "other.example.com"
+        ]
+      },
+      "parser_only": true
+    },
+    {
+      "name": "a bare-suffix allowlist entry",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          ".com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {}
+      },
+      "parser_only": true
+    },
+    {
+      "name": "max_live_caller_keys within the reserved places",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 2,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {}
+      },
+      "parser_only": true
+    },
+    {
+      "name": "a namespace named by spaces alone",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          " ": {}
+        },
+        "agent": {}
+      },
+      "parser_only": true
+    },
+    {
+      "name": "a scope named by spaces alone",
+      "document": {
+        "version": 6,
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {},
+        "scopes": {
+          " ": {
+            "tools": [
+              "Read"
+            ]
+          }
+        }
+      },
+      "parser_only": true
+    }
+  ],
+  "stricter": [
+    {
+      "name": "a key in another case, which Go's decoder matches and the schema does not",
+      "document": {
+        "allow": [
+          "Read"
+        ],
+        "egress_allowlist": [
+          "api.example.com"
+        ],
+        "max_live_caller_keys": 64,
+        "per_caller_queue_depth": 4,
+        "max_subagent_depth": 1,
+        "max_subagent_slots": 2,
+        "max_action_len": 16384,
+        "run_grant_ttl_secs": 1200,
+        "namespaces": {
+          "memory": {}
+        },
+        "agent": {},
+        "Version": 6
+      }
+    }
+  ]
+}

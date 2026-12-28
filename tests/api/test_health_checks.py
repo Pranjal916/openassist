@@ -1,0 +1,133 @@
+"""`GET /api/v1/health/checks`: one row per thing the owner relies on, each from its own source, and `unknown` where a source cannot be asked."""
+
+from __future__ import annotations
+
+import sys
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+from core.api import create_app
+from core.api.v1 import ops
+from core.clients.hostd import HostdUnavailable
+from tests.doubles import fresh_db
+
+pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
+
+
+def _member(model="ollama-local/qwen", *, available=True, last_ok_ms=None, last_failed=None, reason=None, last_error=None):
+    return {"model": model, "available": available, "last_ok_ms": last_ok_ms, "last_failed": last_failed, "reason": reason, "last_error": last_error}
+
+
+def test_a_service_that_does_not_answer_is_a_fail_with_the_command_that_restarts_it():
+    rows = ops.service_checks({"sentinel": True, "agent": False})
+    assert [(r["id"], r["state"]) for r in rows] == [("service:sentinel", "ok"), ("service:agent", "fail")]
+    assert "fix" not in rows[0] and "docker compose up -d --wait agent" in rows[1]["fix"]
+    assert ops.service_checks({"channels": False})[0]["name"] == "Chat channels service"
+
+
+def test_failed_ticks_are_a_fail_even_while_the_clock_beats():
+    row = ops.scheduler_check({"alive": True, "detail": "the scheduler checked in 3s ago", "failed_ticks": 4, "tick_error": "OperationalError: locked"})
+    assert row["state"] == "fail" and "4 ticks failed" in row["sentence"] and "locked" in row["sentence"] and row["fix"]
+    assert ops.scheduler_check({"alive": None, "detail": "no pulse table"})["state"] == "unknown"
+    assert ops.scheduler_check({"alive": False, "by_design": True, "detail": "off"})["state"] == "ok"
+
+
+def test_a_model_nobody_asked_is_unknown_never_ok():
+    assert ops.model_check("chat", "Chat", [_member()])["state"] == "unknown"
+    assert ops.model_check("chat", "Chat", [_member(last_ok_ms=5)])["state"] == "ok"
+    failed = ops.model_check("chat", "Chat", [_member(available=False, reason="unreachable", last_error="connection refused")])
+    assert failed["state"] == "fail" and "unreachable" in failed["sentence"] and "connection refused" in failed["sentence"] and failed["fix"]
+    assert ops.model_check("utility", "Utility", [])["sentence"] == "no model is chosen"
+
+
+def test_the_embedder_row_reads_the_meaning_arms_own_health():
+    assert ops.embedder_check({"on": True, "model": "nomic-embed-text", "present": False})["fix"] == "ollama pull nomic-embed-text"
+    assert ops.embedder_check({"on": True, "model": "m", "present": None, "done": 0, "total": 0, "last_error": None})["state"] == "unknown"
+    assert ops.embedder_check({"on": True, "model": "m", "present": True, "last_error": {"reason": "did not embed"}})["state"] == "warn"
+    assert ops.embedder_check({"on": True, "model": "m", "present": True, "done": 3, "total": 4, "last_error": None})["sentence"].startswith("3 of 4")
+
+
+def test_a_plugin_says_why_it_cannot_run_in_plain_words():
+    page = {"name": "files", "title": "Files", "state": "installed", "tools": []}
+    assert ops.plugin_check({**page, "sentinel": "unreachable"}, {})["state"] == "unknown"
+    off = ops.plugin_check({**page, "state": "off", "code": "host_not_admitted"}, {})
+    assert off["state"] == "fail" and "host this machine does not admit" in off["sentence"]
+    refused = ops.plugin_check({**page, "last_refusal": {"at": 20, "code": "x", "sentence": "the image is gone"}}, {"ok": 10})
+    assert refused["state"] == "fail" and "the image is gone" in refused["sentence"]
+    on_but_stuck = ops.plugin_check({**page, "tools": [{"name": "write", "posture": "allow", "refused_by": "send"}]}, {"ok": 30})
+    assert on_but_stuck["state"] == "warn" and "write" in on_but_stuck["sentence"]
+    assert ops.plugin_check(page, {"ok": 10, "error": 20})["state"] == "warn"
+    assert ops.plugin_check(page, {"ok": 30, "error": 20})["state"] == "ok"
+
+
+def test_a_channel_that_is_not_connected_says_why():
+    rows = ops.channel_checks({"channels": [{"binding": {"platform": "discord"}, "connected": False, "closed": "token refused"}]})
+    assert rows[0]["state"] == "fail" and "token refused" in rows[0]["sentence"]
+
+
+def test_the_route_answers_every_row_and_a_source_it_cannot_ask_is_unknown(tmp_path, monkeypatch):
+    fresh_db(tmp_path / "h.db").close()
+    monkeypatch.setenv("OPENASSIST_API_TOKEN", "test-token-abc")
+    monkeypatch.setattr(ops.ready_mod, "boundary", lambda: {"sentinel": True, "vault": False})
+    monkeypatch.setenv("OPENASSIST_CHANNELS_URL", "http://channels")
+
+    def away(*_a, **_kw):
+        raise HostdUnavailable("no socket")
+    monkeypatch.setattr(sys.modules["core.api.v1.channels"], "fetch", away)
+    client = TestClient(create_app(tmp_path / "h.db"))
+    client.headers.update({"Authorization": "Bearer test-token-abc"})
+    rows = {row["id"]: row for row in client.get("/api/v1/health/checks").json()["rows"]}
+    assert rows["service:vault"]["state"] == "fail" and rows["scheduler"]["state"] in ("fail", "ok")
+    assert rows["channels"]["state"] == "unknown" and "docker compose restart channels" in rows["channels"]["sentence"]
+    assert "model:chat" in rows and rows["model:chat"]["state"] != "ok", "no model has answered on a fresh database"
+    assert all(row["state"] in ("ok", "warn", "fail", "unknown") for row in rows.values())
+
+
+def test_a_plugins_last_good_and_last_failed_call_are_read_by_plugin(tmp_path):
+    from core.views import reads
+
+    conn = fresh_db(tmp_path / "e.db")
+    for ts, tool, status in ((10, "mcp__files__list", "ok"), (30, "mcp__files__read", "ok"), (20, "mcp__files__read", "error"),
+                             (40, "mcp__mail__send", "needs_approval"), (50, "bash", "error")):
+        conn.execute("INSERT INTO events (ts, kind, tool, status) VALUES (?, 'tool_call', ?, ?)", (ts, tool, status))
+    assert reads.plugin_tool_outcomes(conn) == {"files": {"ok": 30, "error": 20}}
+    conn.close()
+
+
+def test_the_disk_row_warns_and_then_fails_as_the_data_folders_disk_fills():
+    assert ops.disk_check(ops.DISK_WARN_BYTES)["state"] == "ok"
+    warn = ops.disk_check(ops.DISK_WARN_BYTES - 1)
+    assert warn["state"] == "warn" and "GiB free" in warn["sentence"] and "never add --volumes" in warn["fix"]
+    assert ops.disk_check(ops.DISK_FAIL_BYTES - 1)["state"] == "fail"
+
+
+def test_the_backup_row_says_no_backup_yet_and_warns_once_the_newest_is_a_week_old():
+    day, now = 86_400, 1_793_000_000.0
+    never = ops.backup_check(None, now)
+    assert (never["state"], never["sentence"]) == ("warn", "no backup yet") and "make backup" in never["fix"]
+    assert ops.backup_check(now - 3600, now) == {"id": "backup", "name": "Last backup", "state": "ok", "sentence": "made today"}
+    assert ops.backup_check(now - 2 * day, now)["sentence"] == "made 2 days ago"
+    stale = ops.backup_check(now - (ops.BACKUP_WARN_DAYS + 1) * day, now)
+    assert stale["state"] == "warn" and stale["sentence"] == f"made {ops.BACKUP_WARN_DAYS + 1} days ago"
+    assert ops.backup_check(now - ops.BACKUP_WARN_DAYS * day, now)["state"] == "warn", "a week old is a week old"
+    assert ops.backup_check(now - (ops.BACKUP_WARN_DAYS - 1) * day, now)["state"] == "ok"
+
+
+def test_the_route_reads_the_disk_and_the_stamp_make_backup_leaves_in_the_data_folder(tmp_path, monkeypatch):
+    from core.db.backup.archive import LAST
+
+    fresh_db(tmp_path / "h.db").close()
+    monkeypatch.setenv("OPENASSIST_API_TOKEN", "test-token-abc")
+    monkeypatch.setenv("OPENASSIST_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("OPENASSIST_BACKUP_DIR", raising=False)
+    monkeypatch.setattr(ops.ready_mod, "boundary", lambda: {"sentinel": True})
+    client = TestClient(create_app(tmp_path / "h.db"))
+    client.headers.update({"Authorization": "Bearer test-token-abc"})
+
+    def rows():
+        return {row["id"]: row for row in client.get("/api/v1/health/checks").json()["rows"]}
+    assert rows()["backup"]["sentence"] == "no backup yet" and rows()["disk"]["state"] in ("ok", "warn", "fail")
+    (tmp_path / LAST).write_text(f"{int(time.time()) - 60}\n")
+    assert rows()["backup"] == {"id": "backup", "name": "Last backup", "state": "ok", "sentence": "made today"}

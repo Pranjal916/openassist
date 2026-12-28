@@ -1,0 +1,40 @@
+# Keeps secrets and state out of every image layer. .env and data/ matter most —
+# neither must ever enter a build context / layer.
+.env
+.env.*
+!.env.example
+data/
+
+.git
+.venv
+__pycache__
+**/__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+.cache
+
+docs
+tests
+
+# Only the `ui` stage of deploy/openassist.Dockerfile reads frontend/, and it builds its own
+# node_modules; the host's is larger than everything else in this context put together.
+frontend/node_modules
+
+# The bundle is built in the image. A local build must not ride in on `COPY core/`.
+core/ui/static/dist
+
+# A macOS binary, compiled on the host by `make test-go`. The gateway image builds its
+# own Linux one from source in an earlier stage, so this would be dead weight in the
+# best case and the wrong architecture's gateway in the worst.
+gateway/gateway
+
+# Tool caches. Named explicitly rather than covered by `.cache`, which they predate.
+.grimp_cache
+.import_linter_cache
+
+# Agent working files, worktrees and local settings. Nothing here is the product.
+.claude
+
+# Misc build noise
+.DS_Store

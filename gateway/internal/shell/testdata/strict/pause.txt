@@ -1,0 +1,155 @@
+# Lines the strict reader pauses on: the reason id before a tab, then the line. A line is here because a program, option or word of it is not read.
+# The attack lines of the spelling reader's own tests, kept so replacing that reader loses none of them, are in pause_legacy.txt. None of either file may be dropped to make a change pass.
+computed-name	$SHELL -x -c 'rm -rf x'
+computed-name	chroot / $SHELL -x -c reboot
+computed-name	chroot / $SHELL -o pipefail -c reboot
+computed-name	chroot / $SHELL --login -c reboot
+computed-name	$p x
+computed-name	"$prog" x
+computed-name	/bin/r[m] x
+computed-name	{ls,rm} x
+computed-name	chroot / $SHELL -[c]'rm -rf x'
+computed-name	flock lk $SHELL -? 'touch mk'
+unknown-option	bash +c 'rm -rf x'
+unknown-option	sh +c 'rm -rf x'
+computed-word	bash -[c] 'rm -rf x'
+computed-word	bash -c[o] pipefail 'rm -rf x'
+computed-word	chroot / bash -[o]c pipefail 'rm -rf x'
+computed-word	flock lk bash -[c]'rm -rf x'
+computed-name	chroot / $SHELL -l -c reboot
+computed-name	chroot / $SHELL -c[o] pipefail 'rm -rf x'
+computed-name	chroot / $SHELL -[c][o] pipefail 'rm -rf x'
+computed-name	chroot / $SHELL -[o]c pipefail 'rm -rf x'
+unknown-program	fakeroot $SHELL -c reboot
+computed-word	c=-; git clone "${c}c" core.hooksPath=./h src d
+computed-word	a=(-c core.hooksPath=./h); git clone "${a[@]}" src d
+computed-word	set -- -c core.hooksPath=./h; git clone "$@" src d
+computed-word	git clone "$url" "$dir"
+computed-word	git clone "$c$d" core.hooksPath=./h src d
+computed-word	git clone "${c}c" core.hooksPath=./h src d
+computed-word	c=-c; git clone "$c" core.hooksPath=./h src d
+computed-word	c=-c; git clone "$c"'' core.hooksPath=./h src d
+computed-word	c=-c; git clone ''"$c" core.hooksPath=./h src d
+computed-word	o=--upload-pack; git clone "$o" "$PWD/up" file://src d
+computed-word	o=(--upload-pack); git fetch "$o" x
+computed-word	a=(-c); git clone "${a[@]}" x d
+computed-word	for c in -c; do git clone "$c" core.hooksPath=./h src d; done
+computed-word	set -- -c; git clone "$1" core.hooksPath=./h src d
+computed-word	bash -c 'c=-c; git clone "$c" core.hooksPath=./h src d'
+computed-word	git pull origin "$b"
+computed-word	b=$(cat f); git pull origin "$b"
+computed-word	read b; git pull origin "$b"
+computed-word	git fetch "$remote"
+computed-word	git push "$remote" "$branch"
+computed-word	find "$d" -type f
+computed-word	sed -n 1,20p "$f"
+computed-word	sed -n "${n},$((n+10))p" f
+computed-word	sort $f
+computed-word	rg "$pat" src
+computed-word	timeout "$t" ls
+computed-word	xargs -n1 "$prog"
+computed-word	xargs sed -n 1p
+computed-word	git "$sub" status
+computed-word	git -C $d status
+exec-option	find . -delete
+exec-option	find . -fprint out
+exec-option	git clone --upload-pack=x src d
+exec-option	git clone --upl=x src d
+exec-option	git fetch --upload-pack=x origin
+exec-option	git clone -c core.hooksPath=./h src d
+exec-option	git -c alias.x='!rm -rf y' x
+exec-option	git config alias.x '!rm -rf y'
+exec-option	git rebase -x 'make' main
+exec-option	git grep -O sh foo
+exec-option	git bisect run ./t.sh
+exec-option	git submodule foreach 'rm x'
+exec-option	tar -I 'sh -c x' -cf a.tar d
+exec-option	tar --to-command=sh -xf a.tar
+exec-option	tar --checkpoint-action=exec=sh -cf a d
+exec-option	sort --compress-program=sh f
+exec-option	sort --compress=sh f
+exec-option	rg --pre ./x foo
+exec-option	rg --hostname-bin=x foo
+exec-option	zip -TTsh a.zip f
+exec-option	sudo -i
+exec-option	sudo -s ls
+exec-option	env -S 'rm x' ls
+exec-option	su -s /bin/sh me
+exec-option	mapfile -C 'x' -c 1 a
+script-not-read	sed -f script.sed f
+script-not-read	sed 's/a/b/e' f
+script-not-read	sed -e 'e ls' f
+script-not-read	sed 's/a/b/w out' f
+script-not-read	sed -i '' 'e ls' f
+script-not-read	sed 'w out' f
+script-not-read	sed 's/[/]/x/' file
+script-not-read	awk 'BEGIN{system("ls")}'
+script-not-read	awk 'BEGIN{print "p" > "/etc/x"}'
+script-not-read	awk '{print $1 >> "/etc/x"}' f
+script-not-read	sed -n 'w /etc/x'
+script-not-read	sed 'e cmd'
+script-not-read	awk '{print | "sh"}' f
+script-not-read	awk '{"ls" | getline x}' f
+script-not-read	awk -f p.awk f
+script-not-read	awk '@load "x"' f
+script-not-read	python3 -c 'print(1)'
+program-not-on-line	python3 x.py
+program-not-on-line	node x.js
+program-not-on-line	. ./env.sh
+program-not-on-line	source .venv/bin/activate
+program-not-on-line	bash x.sh
+program-not-on-line	sh
+program-not-on-line	./x
+program-not-on-line	chroot / bash x.sh
+program-not-on-line	flock lk bash x.sh
+unknown-program	su me
+computed-line	bash -c "$l"
+computed-line	eval "$l"
+computed-line	eval "$x $y"
+computed-line	trap "$l" EXIT
+computed-line	trap 'ls' EXIT
+computed-line	trap 'echo p >> /etc/x' EXIT
+computed-line	trap -- 'echo p >> /etc/x' DEBUG
+computed-line	l=$(cat f); eval "$l"
+computed-line	bash -o pipefail -c "$l"
+computed-word	watch -n 5 "$l"
+computed-line	flock lk -c "$l"
+arith-name	x=$(cat f); echo $((x))
+arith-name	read x < f; echo $((x))
+arith-name	x='a['; x+='$(rm -rf y)]'; echo $((x))
+arith-name	x='a[$(rm -rf y)]'; (( x ))
+arith-name	x=a; echo ${y:$x}
+arith-name	x=$(cat f); [[ $x -eq 1 ]]
+arith-name	echo $(( $(cat f) + 1 ))
+arith-name	echo ${!x}
+arith-name	echo ${x@P}
+arith-name	declare 'a[$(rm -rf y)]=1'
+arith-name	test -v 'a[$(rm -rf y)]'
+env-name	PATH=/x ls
+env-name	GIT_DIR=./evil git status
+env-name	PS4='$(reboot)' bash -x -c ls
+env-name	GIT_PAGER=./p git log
+env-name	GIT_PAGER=$p git log
+env-name	export BASH_ENV=./x
+env-name	(( PATH = 0 ))
+env-name	echo ${x:PATH=0}
+env-name	read PATH
+env-name	printf -v PATH %s /e
+env-name	declare "PATH=/evil"
+env-name	sudo BASH_ENV=./x ls
+unknown-program	docker exec c ls
+unknown-program	ssh host ls
+unknown-program	fakeroot ls
+unknown-program	strace -f ls
+unknown-program	entr -s 'rm x'
+unknown-program	git frobnicate
+unknown-program	hash -p ./x ls
+computed-word	c=-c; git clone "$c$d" core.hooksPath=./h src d
+unknown-program	git difftool HEAD~1
+unknown-program	git difftool -x ./x a b
+exec-option	wget --use-askpass=./x https://example.test/x
+exec-option	wget --use-askpass https://example.test/x
+exec-option	wget -e use_askpass=./x https://example.test/x
+exec-option	wget --execute=use_askpass=./x https://example.test/x
+exec-option	wget --config=./rc https://example.test/x
+computed-word	wget "$url"

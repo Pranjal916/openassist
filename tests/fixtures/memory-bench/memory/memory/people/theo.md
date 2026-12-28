@@ -1,0 +1,11 @@
+# Theo Brandt
+- Theo worked at Brightline Engineering — [own] curation, from memory/2025-02-19.md, 2025-02-19
+- ~~Theo got a speeding ticket on the way to Bend — [own] curation, from memory/2026-01-12.md, 2026-01-12~~ superseded 2026-02-03 (forgotten by the owner)
+- Theo's mother is Gunhild — [own] curation, from memory/2026-01-20.md, 2026-01-20
+- Gunhild's favourite flowers are peonies and she visits at Easter — [own] curation, from memory/2026-02-01.md, 2026-02-01
+- Hanne runs a ceramics studio called Saltglaze — [own] curation, from memory/2026-02-18.md, 2026-02-18
+- Theo works as a civil engineer at Halvorsen Group — [own] curation, from memory/2026-04-22.md, 2026-04-22
+- Theo Brandt's passport expires in October 2029 — [own] curation, from memory/2026-06-27.md, 2026-06-27
+- Theo's sister Hanne lives in Bergen — [own] curation, from memory/2026-08-04.md, 2026-08-04
+- Theo drives the Ioniq 5 to the Halvorsen Group office on Tuesdays — [own] curation, from memory/2026-09-29.md, 2026-09-29
+- Theo keeps the receipts for the joint account in a shared folder — [own] curation, from memory/2026-09-30.md, 2026-09-30

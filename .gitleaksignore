@@ -1,0 +1,2 @@
+# Reviewed findings that are test fixtures, not credentials. Each entry pins one finding's fingerprint
+# (commit:file:rule:line), never a whole rule, so a real secret anywhere else still fails the scan.

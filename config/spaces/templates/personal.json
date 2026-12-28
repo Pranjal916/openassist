@@ -1,0 +1,135 @@
+{
+  "id": "personal",
+  "name": "Personal",
+  "icon": "user",
+  "blurb": "Personal mail, calendar, notes and reminders.",
+  "picks": [
+    {
+      "name": "Google Workspace",
+      "kind": "checked",
+      "source": "checked:google-workspace"
+    },
+    {
+      "name": "Obsidian",
+      "kind": "checked",
+      "source": "checked:obsidian"
+    }
+  ],
+  "widgets": "Agenda, replies, bills",
+  "reads": {
+    "label": "Personal account",
+    "value": "Sign in with Google"
+  },
+  "space": {
+    "name": "personal",
+    "title": "Personal",
+    "icon": "user",
+    "hue": "c5",
+    "memory": {
+      "area": "personal"
+    },
+    "plugins": [
+      "checked:google-workspace",
+      "checked:obsidian"
+    ],
+    "asks": [
+      "What is on my calendar today?",
+      "Which bills are due?"
+    ],
+    "watch": [
+      {
+        "id": "agenda",
+        "plugin": "google-workspace",
+        "tool": "get_events",
+        "args": {
+          "calendar_id": "primary",
+          "max_results": 6
+        },
+        "every": "15m"
+      },
+      {
+        "id": "unread",
+        "plugin": "google-workspace",
+        "tool": "search_gmail_messages",
+        "args": {
+          "query": "is:unread in:inbox newer_than:3d",
+          "page_size": 6
+        },
+        "every": "15m"
+      },
+      {
+        "id": "journal",
+        "plugin": "obsidian",
+        "tool": "list_directory",
+        "args": {
+          "path": "Journal"
+        },
+        "every": "1h"
+      },
+      {
+        "id": "bills",
+        "plugin": "google-workspace",
+        "tool": "search_gmail_messages",
+        "args": {
+          "query": "(bill OR invoice OR statement OR \"payment due\") in:inbox newer_than:30d",
+          "page_size": 6
+        },
+        "every": "1h"
+      }
+    ],
+    "blocks": [
+      {
+        "id": "agenda",
+        "kind": "list",
+        "from": "agenda",
+        "columns": [
+          "text"
+        ],
+        "today": false,
+        "title": "Agenda"
+      },
+      {
+        "id": "unread",
+        "kind": "list",
+        "from": "unread",
+        "columns": [
+          "text"
+        ],
+        "today": false,
+        "title": "Unread mail"
+      },
+      {
+        "id": "journal",
+        "kind": "list",
+        "from": "journal",
+        "columns": [
+          "files"
+        ],
+        "today": false,
+        "title": "Journal"
+      },
+      {
+        "id": "bills",
+        "kind": "list",
+        "from": "bills",
+        "columns": [
+          "text"
+        ],
+        "today": false,
+        "title": "Bills"
+      },
+      {
+        "id": "memory",
+        "feed": "memory",
+        "kind": "list",
+        "columns": [
+          "text",
+          "day"
+        ],
+        "title": "What it remembers",
+        "today": false
+      }
+    ]
+  },
+  "order": 4
+}

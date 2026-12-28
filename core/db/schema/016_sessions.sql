@@ -1,0 +1,22 @@
+-- A conversation can be named by a model without overwriting your name for it.
+--
+-- `sessions.title` has existed since 007_sessions_and_messages, and `append()` has always fallen back to the
+-- first thing you said — "hello, whats up. what can you do for me?" is already a better
+-- label than `9e0ea8ef`. What it could not do is IMPROVE that label later, because there
+-- was no way to tell three states apart:
+--
+--   derived  the first message, used as a stand-in
+--   model    a local model read the turn and named the conversation
+--   human    you typed this name
+--
+-- Without the distinction, a background retitle either never runs (safe, useless) or
+-- silently overwrites a name you chose (useful, infuriating). One column makes "never
+-- touch a human's title" a WHERE clause instead of a convention.
+--
+-- Nullable with no default on purpose: every existing row keeps a NULL, which reads as
+-- "nobody recorded how this was named" and is treated exactly like `derived` — improvable.
+-- Backfilling a guess would assert something about rows written before the question existed.
+--
+-- Additive only. `events` is untouched and still has exactly 20 columns.
+
+ALTER TABLE sessions ADD COLUMN title_source TEXT;

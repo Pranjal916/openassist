@@ -1,0 +1,29 @@
+-- After the fact -- which names the review has actually looked at.
+--
+-- THE TRAP THIS CLOSES. The seed
+-- shipped the nightly filing pass AND the vocabulary review, and made the review a MANUAL command.
+-- So a machine where nobody typed `openassist memory categories --audit --force` would file notes
+-- every night from a vocabulary that is roughly 70% code leftovers and proper nouns (042's
+-- header) -- the exact outcome the review exists to prevent, arriving on a clock instead of
+-- by accident. It shows up right after a release whose shipped vocabulary is still
+-- unreviewed.
+--
+-- RUNNING IT UNATTENDED IS THE SAFER OF THE TWO, which is the whole argument for doing it at
+-- all rather than printing a warning. The review touches no notes, changes nothing the
+-- retriever reads, and every retirement is one `--restore` away. Skipping it lets an
+-- unattended job write junk labels into the owner's frontmatter, which is a change to their
+-- files. Between "a reversible change to a table" and "an irreversible-feeling change to their
+-- notes", the unattended one should be the first.
+--
+-- PER ROW RATHER THAN ONE GLOBAL FLAG, and that is the part worth keeping. A global "the
+-- vocabulary has been reviewed" marker is wrong the moment the vocabulary GROWS: re-seeding
+-- after an import, or a night that graduates four new candidates, would leave fresh names
+-- permanently unexamined behind a flag still saying the job was done. Keyed per name, the
+-- question `needs_review` asks is "is there a seeded name nothing has looked at yet", which
+-- stays true as the list changes.
+--
+-- ONLY `seed` ROWS ARE EVER MARKED BY THE REVIEW, because only seed rows are ever its to
+-- judge (`categories.retire` refuses the rest independently). A name the owner wrote and a
+-- name a night earned are not awaiting anyone's opinion.
+
+ALTER TABLE categories ADD COLUMN reviewed_ms INTEGER;

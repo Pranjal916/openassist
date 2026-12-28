@@ -1,0 +1,30 @@
+# The security paths: a change to any of these needs a second review pass and a rollback note (CONTRIBUTING.md,
+# "Review"). They are the critical set the reviewer reads (tools/repo_sets.py) plus the workload broker, the attack
+# catalogue, the workflows and the API contract; tests/repo/test_codeowners.py keeps the two lists in step.
+#
+# The owner is the organisation's maintainers team, which the organisation's settings code creates with write access;
+# the repository's ruleset requires a code-owner review on these paths. A team rather than a person, so the file
+# names no one and outlives any one maintainer.
+
+/gateway/                      @selfhosted-agents/maintainers
+/hostd/                        @selfhosted-agents/maintainers
+/core/rooms/                   @selfhosted-agents/maintainers
+/core/workload/                @selfhosted-agents/maintainers
+/core/security/                @selfhosted-agents/maintainers
+/core/sandbox/                 @selfhosted-agents/maintainers
+/core/rooms/bridge/            @selfhosted-agents/maintainers
+/core/plugins/                 @selfhosted-agents/maintainers
+/core/spaces/                  @selfhosted-agents/maintainers
+/core/db/schema/               @selfhosted-agents/maintainers
+/config/plugins/               @selfhosted-agents/maintainers
+/config/policy.json            @selfhosted-agents/maintainers
+/config/risk-profile.json      @selfhosted-agents/maintainers
+/core/api/v1/plugins*.py       @selfhosted-agents/maintainers
+/core/api/v1/spaces.py         @selfhosted-agents/maintainers
+/core/api/v1/roomdoor*.py      @selfhosted-agents/maintainers
+/core/memory/adapters/remote.py  @selfhosted-agents/maintainers
+*docker-compose*               @selfhosted-agents/maintainers
+*Dockerfile*                   @selfhosted-agents/maintainers
+/security/                     @selfhosted-agents/maintainers
+/.github/                      @selfhosted-agents/maintainers
+/contracts/                    @selfhosted-agents/maintainers

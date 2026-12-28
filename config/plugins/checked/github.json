@@ -1,0 +1,172 @@
+{
+  "name": "github",
+  "tier": "medium",
+  "blurb": "Repos, issues and pull requests.",
+  "digest": "sha256:f6056fc10bfffcc8c81a6417a2e9ca12808647e8dd6049642a4feaadee0e0f8a",
+  "block": {
+    "version": 1,
+    "servers": {
+      "github": {
+        "image": {
+          "kind": "oci",
+          "ref": "ghcr.io/github/github-mcp-server",
+          "digest": "sha256:f6056fc10bfffcc8c81a6417a2e9ca12808647e8dd6049642a4feaadee0e0f8a"
+        },
+        "hosts": [
+          "api.github.com"
+        ],
+        "secrets": [
+          {
+            "name": "github-token",
+            "kind": "token",
+            "var": "GITHUB_PERSONAL_ACCESS_TOKEN"
+          }
+        ],
+        "tools": {
+          "add_comment_to_pending_review": {
+            "direction": "send",
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          },
+          "add_issue_comment": {
+            "direction": "send",
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          },
+          "add_reply_to_pull_request_comment": {
+            "direction": "send",
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          },
+          "assign_copilot_to_issue": {
+            "direction": "send",
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          },
+          "create_branch": {
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          },
+          "create_or_update_file": {
+            "direction": "send",
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          },
+          "create_pull_request": {
+            "direction": "send",
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          },
+          "create_repository": {
+            "direction": "send",
+            "card_requires": [
+              "name",
+              "private"
+            ]
+          },
+          "delete_file": {
+            "direction": "send",
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          },
+          "fork_repository": {
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          },
+          "issue_write": {
+            "direction": "send",
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          },
+          "merge_pull_request": {
+            "direction": "send",
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          },
+          "pull_request_review_write": {
+            "direction": "send",
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          },
+          "push_files": {
+            "direction": "send",
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          },
+          "request_copilot_review": {
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          },
+          "sub_issue_write": {
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          },
+          "update_issue_comment": {
+            "direction": "send",
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          },
+          "update_pull_request": {
+            "direction": "send",
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          },
+          "update_pull_request_branch": {
+            "card_requires": [
+              "owner",
+              "repo"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "launch": {
+    "mcpServers": {
+      "github": {
+        "type": "stdio",
+        "command": "stdio",
+        "args": [],
+        "env": {}
+      }
+    }
+  },
+  "upstream": {
+    "repository": "github/github-mcp-server",
+    "last_release": "2026-11-03"
+  }
+}

@@ -1,0 +1,170 @@
+# WHO EACH TRUSTED SERVICE IS, AND WHAT EACH VOLUME BELONGS TO.
+#
+# THE ONE SOURCE. `docker-compose.yml` (`user:` per service, the three initializers),
+# `deploy/volume-init.py` (which applies the volume lines to a volume), the static wall
+# `tests/deploy/test_uid_table.py` and the journey wall `assert_every_trusted_container_runs_as_its_own_uid`
+# all read THIS file or are checked against it. A change here without the matching change in
+# compose fails `make check`.
+#
+# A distinct uid per trusted service is what makes SO_PEERCRED name one caller. Never 0, never
+# 65534 (nobody). The gid is shared: the `openassist` group is how one service reads what
+# another wrote.
+#
+#   group   <gid>
+#   service <name> <uid>                               compose `user: "<uid>:<gid>"`
+#   initializer <name> <volume>...                     a root one-shot that applies those volume lines,
+#                                                      and mounts exactly those volumes
+#   volume  <name> <owner service> <dir mode> <file mode>
+#           file mode `-` leaves file modes as they are (a socket, a database's own files).
+#   closed  <volume> <file>...                         files at the top of a shared volume that no service reads in
+#                                                      a container (their value comes from the environment): made
+#                                                      root's and 0600 so the agent, which shares the volume, cannot
+#                                                      read or rewrite them. Never moved or deleted.
+#   host    <name> <uid>                               a party on the machine that is NOT a compose service:
+#                                                      a host service (systemd) that holds a uid of its own so
+#                                                      a hop can name it. Distinct from every `service` uid,
+#                                                      never 0 or 65534; compose has no `user:` for it.
+#   hop     <caller> <callee> unix|tcp [reason...]     one call path between two parties on this host
+#           THE ONE HOP TABLE (see the HOPS block below).
+#
+# Single-writer volumes belong to their writer. The one volume with two writers (state: the console and the agent
+# share the database) is group-writable and setgid, and both run with umask 0007 (`core/cli/entry.py`) so a new file,
+# a SQLite -wal/-shm and a lock stay group-writable.
+
+group 65532
+
+service console   65541
+service sentinel  65542
+service vault     65543
+service agent     65544
+service runner    65533
+service edge      65547
+# The rooms broker: the one service that holds the Docker socket (compose mounts it here and nowhere else,
+# `tests/deploy/test_rooms_service.py`).
+service rooms     65550
+# The bridge: the process that speaks MCP to a room's server. It has no network, no port and no socket but the hop below
+# (`tests/deploy/test_bridge_service.py`); the broker hands it a room's stream as a descriptor.
+service bridge    65552
+# The channels service: the chat platforms' clients, holding only the channel tokens hostd lends it (`hostd/routes/channels.py`).
+service channels  65553
+# The smokescreen instances (docker-compose.yml): the egress proxy for the vault, the edge and the channels service. They have no
+# volume and no unix hop; the `tcp` rows at the end say who dials them.
+service smokescreen      65548
+service smokescreen-edge 65549
+service smokescreen-channels 65554
+
+# The uid every room runs as (`ROOM_USER` in `core/rooms/adapters/recipe.py`, held to this row by `tests/rooms`): a
+# party that is no compose service, so what a room writes to a mount it may write is owned by no service.
+host room 65520
+# The uid each room's smokescreen runs as (`PROXY_USER` in the same file, held to this row by `tests/rooms`): not the
+# room's, so the two share nothing even where the engine puts them side by side.
+host roomproxy 65521
+
+initializer volume-init-room    state memory memwrite runner hops roomslog
+initializer volume-init-rails   audit policy anchor fileindex skills documents secrets proxylist
+
+# multi-writer: console and agent both write (the database; what else the agent writes there is the caches)
+volume state     console   2770 0660
+# the notes: the console writes them (a change the agent asks for goes through `POST /courier/memory`), the agent (same group) reads them. Mounted in the console (read-write), the agent (read-only), the
+# sentinel (read-only) and the init.
+volume memory    console   2750 0640
+# a note's write trail, its retained diffs and its locks: the console writes them and nothing else mounts the volume, so the agent, which asks the console for a change, has no name here at all
+volume memwrite  console   0700 0600
+# single writer, the group reads
+volume audit     sentinel  2750 0640
+volume policy    console   2750 0640
+# single writer, nobody else
+volume anchor    console   0700 0600
+# the file index (`core.datadir.fileindex_dir`): the text of files in the owner's folders and the owner's exclusions. Nothing but the console mounts it,
+# so the agent, which writes `state`, cannot read the one or edit the other.
+volume fileindex console   0700 0600
+# the installed skill bundles (`core.datadir.skills_dir`): the console writes them, the agent (same group) reads them, so a name there is not one the agent can turn into a link
+# or swap under the console. Mounted in the console (read-write) and the agent (read-only) and nowhere else.
+volume skills    console   2750 0640
+# the documents the console writes for the owner to read (`core.datadir.documents_dir`: proposals and reports). Nothing but the console mounts it, so the agent, which writes `state`, has no name here to turn into a link.
+volume documents console   0700 0600
+volume secrets   vault     0700 0600
+# the vault's copy of the owner's model hosts for its proxy (`hostd/proxylist.py`): the vault writes it, its smokescreen (same group) reads it, and nothing else mounts it.
+volume proxylist vault     2750 0640
+# the runner's socket directory: the runner owns it and makes the socket, the agent (same group)
+# traverses it and connects. 2750: the group cannot create or remove a name here, so the room cannot
+# plant runner.sock before the runner starts. connect(2) needs write on the socket, not on the dir.
+volume runner    runner    2750 -
+# the hop directories' parent, owned by the guard (which makes no calls of its own) and closed to
+# the group. `volume-init.py` makes `<callee>/` inside it for every callee of a `unix` hop row
+# below (a callee with a volume of its name above excepted), owned by that callee, 2750, so only the
+# callee can create its socket and callers in the group can traverse and connect.
+volume hops      sentinel  2750 -
+# the rooms broker's audit log (`core/rooms/adapters/journal.py`): one sqlite file nothing else mounts, so the room that
+# asked for a container cannot rewrite the record of it. Named apart from `rooms` on purpose: a volume named for a
+# callee is read above as that callee's own socket volume.
+volume roomslog  rooms     0700 0600
+# LEFTOVER TOKEN FILES IN THE VOLUME THE AGENT ALSO WRITES. `state` is group-writable so the agent can keep its
+# database there, which let it read and replace these two as well. The container lane takes both tokens from the
+# environment and never opens the files, so they are closed to root, 0600, where they stand.
+closed state gateway_token api_token
+
+# HOPS: WHO CALLS WHOM, AND WHO CHECKS THE CALLER.
+#
+# A hop between two services on this host is a unix socket, and the callee reads the peer's uid
+# off the connection (SO_PEERCRED) and refuses any uid that is not a `unix` caller listed for it
+# here, before it reads a byte of the request. The caller names the uids from the `service`
+# lines above, so a hop here is exactly a pair of uids. Each service reads this file at start
+# (compose mounts it as the config `uid_table`; `core/util/hops.py`, `gateway/internal/hops`).
+# `tests/deploy/test_hops.py` holds compose against it: every service-to-service URL in compose
+# is a row here, every `unix` row is a socket in compose, and a `tcp` row carries its reason.
+#
+# A callee's socket is `<OPENASSIST_HOP_DIR>/<callee>/<callee>.sock` on the `hops` volume, in a
+# directory only that callee can write (see the `hops` volume above): the room cannot create the
+# name first, so it cannot stop the callee starting. The runner is the exception,
+# in its own volume of its name: it has no network, and may not see the others' sockets.
+#
+# A callee lists itself as a caller (`sentinel sentinel`) where its own healthcheck dials it.
+#
+#   caller   callee    transport
+hop agent    runner    unix
+# The agent asks the rooms broker for a container and stops it; the broker admits that uid and its own (healthcheck).
+hop agent    rooms     unix
+# The console asks the broker for images and install rooms. The table admits its uid to the socket and no more: which routes each caller
+# reaches is `core/rooms/domain/grants.py`, which the broker checks against these rows at start. The image routes are the console's alone.
+hop console  rooms     unix
+hop rooms    rooms     unix
+# The broker hands the bridge a room's stream, over the bridge's socket with the descriptor attached (`socket.send_fds`), and asks
+# it for the room's tools and calls. The bridge admits that uid and its own (healthcheck), and calls nobody.
+hop rooms    bridge    unix
+hop bridge   bridge    unix
+hop agent    sentinel  unix
+hop console  sentinel  unix
+hop vault    sentinel  unix
+hop agent    vault     unix
+hop console  vault     unix
+hop agent    console   unix
+hop console  agent     unix
+hop sentinel sentinel  unix
+hop agent    agent     unix
+hop runner   runner    unix
+# The edge is the process that fetches from the open web, through its smokescreen. Its web routes answer the sentinel alone (a fetch or
+# search under a one-shot ticket) and calls the sentinel back to spend that ticket and to ask about
+# each redirect; the sentinel admits its uid onto its own routes and no others. It is its own caller for
+# its healthcheck.
+hop sentinel edge     unix
+hop edge     sentinel unix
+hop edge     edge     unix
+# The rooms broker asks the vault for the secrets a room's spec names, under the sentinel's ticket for that start. The
+# vault's route for it opens to the broker's uid alone (hostd/routes/roomsecrets.py), so this row admits the broker to the
+# socket and to nothing else on it.
+hop rooms    vault    unix
+# The console reaches the chat channels through the channels service, which asks the vault for a channel's entry: hostd opens those
+# routes to its uid alone (`hostd/identity.py`, scope `channels`). It is its own caller for its healthcheck.
+hop console  channels unix
+hop channels channels unix
+hop channels vault    unix
+# What stays TCP, and why. `console` keeps a TCP listener beside the socket for exactly this caller;
+# every other caller above is on the socket. Only it can reach it: compose puts two services on one
+# network only where a `tcp` row joins them (`tests/deploy/test_network_reach.py`).
+hop browser   console  tcp the owner's browser is not on this host's socket namespace
+# The only way off the machine for a credentialed process or the edge is a smokescreen on a network the
+# caller shares with it and nothing else (`egress-vault`, `egress`), so each caller dials its own over TCP.
+hop vault    smokescreen      tcp the credentials process reaches the internet only through its egress proxy
+hop edge     smokescreen-edge tcp the edge reaches the open web only through its egress proxy
+hop channels smokescreen-channels tcp the channels service reaches the chat platforms only through its egress proxy

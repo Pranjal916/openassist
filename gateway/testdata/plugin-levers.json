@@ -1,0 +1,11 @@
+{
+  "why": "The class levers (what asks first: read, write, send, shell, spend) a plugin tool answers to, by the direction its spec gives it and whether its plugin has a host. A deny on any lever listed refuses the tool whatever its Allow, Ask or Off; the first one set to deny is the one the refusal names. Pinned to by gateway/internal/policy/pluginrule_test.go against pluginLevers, and by tests/contract/test_plugin_levers.py against the console's core/plugins/domain/levers.py (its refused_by); neither side reads this file at run time, so the two cannot disagree.",
+  "rows": [
+    {"direction": "read",  "hosted": true,  "levers": []},
+    {"direction": "read",  "hosted": false, "levers": []},
+    {"direction": "write", "hosted": true,  "levers": ["write", "send"]},
+    {"direction": "write", "hosted": false, "levers": ["write"]},
+    {"direction": "send",  "hosted": true,  "levers": ["send"]},
+    {"direction": "send",  "hosted": false, "levers": ["send"]}
+  ]
+}

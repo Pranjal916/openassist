@@ -1,0 +1,26 @@
+-- The second, durable copy of a detected ledger break .
+--
+-- `ledger_anchor`'s own file is the trusted copy — the agent has no mount on it — but
+-- `write_anchors` is best-effort and logs-and-swallows on failure, so a break caught on a
+-- fold whose anchor write fails left NOTHING durable: the cursor still advanced past the
+-- doctored head and the next fold agreed with it. These two columns are the SQLite twin of
+-- `anchor.json`'s own `broken` note, written by `audit._advance` in the SAME transaction as
+-- the cursor's own advance — not a replacement for the file copy, a second one that cannot
+-- be lost to a write that never reaches disk.
+--
+-- `broken_at` is the line the break was first caught at (mirroring the file anchor's
+-- `at_line`) ON A GATEWAY FILE'S ROW ONLY. `broken_kind` is `prev-mismatch` or
+-- `anchor-disagreement` there, the same two this module already names, OR
+-- `replaced_unreadable` on the one row keyed by the literal `anchor.json` name rather than a
+-- real gateway file's path — the durable twin of `ledger_anchor.load_or_recover`'s own
+-- note, for exactly the same reason: the replacement write that would carry it into the file
+-- can fail too. THAT ROW LEAVES `broken_at` NULL: it has no line to give it,
+-- and writing a millisecond timestamp into a column that means "line number" everywhere else
+-- would make `broken_at` mean two different units depending which row you read. Its own
+-- "when" is `updated_at`, which every row already carries.
+--
+-- Neither column is ever cleared once set (`COALESCE` on write, never overwritten with
+-- NULL) — the same "once broken, stays broken until `make reset`" rule `ledger_anchor.stamp`
+-- already holds the file copy to.
+ALTER TABLE audit_cursor ADD COLUMN broken_at INTEGER;
+ALTER TABLE audit_cursor ADD COLUMN broken_kind TEXT;

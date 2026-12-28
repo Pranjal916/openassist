@@ -1,0 +1,27 @@
+{
+  "_": "Rows the vault's proxy may and may not carry for the owner. Held to hostd/proxylist.check_row (tests/hostd/test_proxylist.py) and to the proxy's launcher (gateway/cmd/proxylist): both refuse every row whose `why` is set, before any name is resolved.",
+  "vectors": [
+    {"scheme": "https", "host": "llm.example.com", "port": 443, "why": null},
+    {"scheme": "https", "host": "api.openrouter.ai", "port": 8443, "why": null},
+    {"scheme": "http", "host": "host.docker.internal", "port": 1234, "why": null},
+    {"scheme": "http", "host": "ollama.lan", "port": 11434, "why": null},
+    {"scheme": "http", "host": "172.20.1.10", "port": 8000, "why": null},
+    {"scheme": "http", "host": "10.255.255.7", "port": 8080, "why": null},
+    {"scheme": "http", "host": "100.101.102.103", "port": 11434, "why": null},
+    {"scheme": "https", "host": "203.0.113.9", "port": 443, "why": null},
+    {"scheme": "http", "host": "203.0.113.9", "port": 80, "why": "plain-http"},
+    {"scheme": "http", "host": "127.0.0.1", "port": 8080, "why": "loopback"},
+    {"scheme": "http", "host": "localhost", "port": 8080, "why": "loopback"},
+    {"scheme": "http", "host": "models.localhost", "port": 8080, "why": "loopback"},
+    {"scheme": "http", "host": "169.254.169.254", "port": 80, "why": "link-local"},
+    {"scheme": "http", "host": "224.0.0.1", "port": 80, "why": "special"},
+    {"scheme": "http", "host": "0.0.0.0", "port": 80, "why": "special"},
+    {"scheme": "http", "host": "255.255.255.255", "port": 80, "why": "special"},
+    {"scheme": "https", "host": "*.example.com", "port": 443, "why": "wildcard"},
+    {"scheme": "https", "host": "fd00::1", "port": 443, "why": "ipv6"},
+    {"scheme": "https", "host": "Bad_Name.example", "port": 443, "why": "name"},
+    {"scheme": "https", "host": "999.1.1.1", "port": 443, "why": "name"},
+    {"scheme": "ftp", "host": "llm.example.com", "port": 21, "why": "scheme"},
+    {"scheme": "https", "host": "llm.example.com", "port": 0, "why": "scheme"}
+  ]
+}

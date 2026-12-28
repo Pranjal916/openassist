@@ -1,0 +1,101 @@
+{
+  "why": "Read by gateway/internal/policy/verdict_test.go and tests/contract/test_decision_mac_lockstep.py. The whole path of a mode card's verdict across the two languages: the sentinel recomputes the call's fingerprint (policy.Fingerprint) and signs its answer over it (policy.VerdictMAC); the console recomputes the same fingerprint from the call on record (core.util.fingerprint.input_sha256) and counts the answer only when the tag verifies over it (core.security.modeverdict.ordinary). `ordinary` is what the console reads the verdict as. The key is decision-mac.json's.",
+  "cases": [
+    {
+      "name": "an ordinary shell line",
+      "trace_id": "9d8e7f6a5b4c3d2e",
+      "span_id": "toolu_01",
+      "ns": "work",
+      "tool": "bash",
+      "tool_input": {
+        "command": "ls -la"
+      },
+      "cwd": "/workspace",
+      "decision": "allow",
+      "rule": "allowed",
+      "irreversible": false,
+      "ordinary": true,
+      "fingerprint": "35c115c59f039e912bdcd4b6f3e0d93456aa60e7bf4b09352ed4ebf979aa10fb",
+      "want": "3cbea8ffb8fa43dcaab45e6d8103c06920e7c73b7f58c363b2a255aaa6dc5d64"
+    },
+    {
+      "name": "a line the patterns hold",
+      "trace_id": "9d8e7f6a5b4c3d2e",
+      "span_id": "toolu_02",
+      "ns": "work",
+      "tool": "bash",
+      "tool_input": {
+        "command": "rm -rf build"
+      },
+      "cwd": "/workspace",
+      "decision": "need_approval",
+      "rule": "irreversible-needs-approval",
+      "irreversible": true,
+      "ordinary": false,
+      "fingerprint": "7b077c36639edfff125eac77b933b008b5fc28db8cb074a7c1b1eec18936c6f0",
+      "want": "e0db26860fb20902d2fd563192d630692463e3f1c5078b4d4b9536c5e9dc1c4c"
+    },
+    {
+      "name": "a write outside the granted folders, held under a one-tap rule, still asks for a tool that may not be undone",
+      "trace_id": "t-2",
+      "span_id": "call_3",
+      "ns": "work",
+      "tool": "Write",
+      "tool_input": {
+        "file_path": "/etc/x.txt",
+        "content": "é ✓ \"q\""
+      },
+      "cwd": "/data/scratch/t-2",
+      "decision": "need_approval",
+      "rule": "path-outside-namespace-needs-grant",
+      "irreversible": false,
+      "ordinary": false,
+      "fingerprint": "581556e21e45ad6a5652a9870532dedf13e9402108302ec5a27f4ed367172e7b",
+      "want": "83b06747e328d2f571079d94dcb05d486e07cfd559314a9d407501854aae42eb"
+    },
+    {
+      "name": "a search held under a one-tap rule",
+      "trace_id": "t-3",
+      "span_id": "call_4",
+      "ns": "work",
+      "tool": "web_search",
+      "tool_input": {
+        "query": "a | b",
+        "n": 3,
+        "nested": {
+          "k": [
+            1,
+            2.5,
+            true,
+            null
+          ]
+        }
+      },
+      "cwd": "",
+      "decision": "need_approval",
+      "rule": "tainted-turn-asks",
+      "irreversible": false,
+      "ordinary": true,
+      "fingerprint": "44b454dab0ea387130042d535e717fcf513a1372914d0fca5f6079d9f7af4d83",
+      "want": "088ab74a345baba547373a4822715d4946adb6463999f9fa70588d585c9ad908"
+    },
+    {
+      "name": "a line held only for code the sentinel cannot read, which in the runner is one tap",
+      "trace_id": "9d8e7f6a5b4c3d2e",
+      "span_id": "toolu_05",
+      "ns": "work",
+      "tool": "bash",
+      "tool_input": {
+        "command": "python3 -m pip --version"
+      },
+      "cwd": "/workspace",
+      "decision": "need_approval",
+      "rule": "irreversible-needs-approval",
+      "irreversible": true,
+      "unread": true,
+      "ordinary": true,
+      "fingerprint": "dd13155363755ea994ef1827d1151a04cc7684f585f0f55030a3420343d0f264",
+      "want": "db4855de14dd4898adc0d3d116bb32417b3cea0dd71df12c578ac189673ddad2"
+    }
+  ]
+}

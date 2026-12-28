@@ -1,0 +1,15 @@
+# Petra Novak
+- ~~Petra lives in Portland — [own] curation, from memory/2025-02-19.md, 2025-02-19~~ superseded 2026-04-22 (replaced by a newer claim)
+- ~~Petra gave Mara a bottle of whisky for her birthday — [own] curation, from memory/2026-03-14.md, 2026-03-14~~ superseded 2026-03-20 (forgotten by the owner)
+- Petra called to say she got the job interview in Vancouver — [own] curation, from memory/2026-03-14.md, 2026-03-14
+- Petra's partner is Dan Mercer — [own] curation, from memory/2026-04-05.md, 2026-04-05
+- Petra moved to Vancouver for a new job — [own] curation, from memory/2026-04-22.md, 2026-04-22
+- ~~Petra is going through a divorce and prefers not to discuss it — [own] curation, from memory/2026-04-22.md, 2026-04-22~~ superseded 2026-09-14 (forgotten by the owner)
+- Petra and Mara are planning the Lisbon weekend together with Theo — [own] curation, from memory/2026-04-23.md, 2026-04-23
+- Petra works at a hospital in Vancouver — [own] curation, from memory/2026-04-27.md, 2026-04-27
+- Petra's birthday is on the 14th of June — [own] curation, from memory/2026-05-21.md, 2026-05-21
+- The hospital Petra works at has a staff discount at the Granville Island market — [own] curation, from memory/2026-06-19.md, 2026-06-19
+- Dan Mercer is a paediatric nurse at Vancouver General — [own] curation, from memory/2026-07-02.md, 2026-07-02
+- Petra is vegetarian and allergic to shellfish — [own] curation, from memory/2026-07-02.md, 2026-07-02
+- Petra's grandmother lives in Bergen and turns 90 in December — [own] curation, from memory/2026-07-04.md, 2026-07-04
+- Petra called to say she got the apartment in Vancouver — [own] curation, from memory/2026-11-06.md, 2026-11-06

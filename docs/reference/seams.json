@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "seams": [
+    {
+      "name": "Outbound",
+      "language": "go",
+      "declaration": "gateway/internal/outbound/outbound.go",
+      "implementations": [
+        "gateway/internal/outbound/client.go",
+        "gateway/internal/outbound/outboundtest/fake.go",
+        "gateway/internal/outbound/outboundtest/inprocess.go"
+      ],
+      "composition_root": "gateway/cmd/gateway/edge.go"
+    },
+    {
+      "name": "MemoryService",
+      "language": "python",
+      "declaration": "core/memory/ports.py",
+      "implementations": [
+        "core/memory/adapters/inprocess.py",
+        "tests/memory/fakes.py"
+      ],
+      "composition_root": "core/memory/adapters/inprocess.py"
+    },
+    {
+      "name": "Sandbox",
+      "language": "python",
+      "declaration": "core/sandbox/contract.py",
+      "implementations": [
+        "core/sandbox/compose.py",
+        "core/sandbox/host.py",
+        "tests/sandbox/fake.py"
+      ],
+      "composition_root": "core/sandbox/registry.py"
+    }
+  ]
+}

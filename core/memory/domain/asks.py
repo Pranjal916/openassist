@@ -1,0 +1,68 @@
+"""What the owner's words ask of memory besides remember and forget: a tidy-up, or MEMORY.md as a fact's home.
+
+Neither is a turn's to do, so the turn is told the truth first (`told`): tidy-up is the owner's tap, and
+MEMORY.md is the owner's file. A turn that rewrites a block of MEMORY.md is refused before any card
+(`BLOCK_EDIT`). High precision: a false hit adds one sentence.
+"""
+
+from __future__ import annotations
+
+import re
+
+__all__ = ["TIDY_TOLD", "HEAD_TOLD", "BLOCK_EDIT", "UNASKED", "tidy_asked", "head_named", "told", "block_edit", "keep_asked"]
+
+#: "tidy up my memory", "clean up memory", "dedupe my memories", "consolidate the memory"; never a memory card or a memory leak.
+_TIDY = re.compile(
+    r"\b(?:(?:tidy|clean|sort)(?:\s+up)?|declutter|de-?dup(?:e|licate)|consolidate)\s+(?:up\s+)?(?:my\s+|the\s+|your\s+)?"
+    r"memor(?:y|ies)\b(?!\s*(?:card|stick|chip|module|leak|usage|use|footprint)s?\b)", re.IGNORECASE)
+#: A verb of keeping, then `MEMORY.md` as where it goes, in one sentence: "save one fact from it to my MEMORY.md".
+_HEAD = re.compile(
+    r"\b(?:save|add|put|write|store|keep|remember|note|record|pin|file|copy|move)\b[^.!?\n]*?"
+    r"\b(?:to|in|into|on)\s+(?:my\s+|the\s+|your\s+)?memory\.md\b", re.IGNORECASE)
+
+TIDY_TOLD = ("(The owner asked to tidy memory. That is their tap, not an edit in this turn: Tidy memory now, under this "
+             "answer and on the Memory page, merges repeats and retires what is out of date, and History undoes any change "
+             "it makes. Say that in one or two sentences, and change nothing in memory yourself.)")
+HEAD_TOLD = ("(MEMORY.md is the owner's own file: do not call memory_edit_head for it in this turn. Keep the fact with "
+             "memory_write, which puts it in today's note, and say plainly that MEMORY.md is theirs to edit on the Memory page, "
+             "and that Add to MEMORY.md under this answer copies the line there when they tap it.)")
+#: Words asking for something to be kept, anywhere in the message. High recall: a miss refuses a wanted
+#: save. A verb needs an object, so a log line's "saved" is no ask.
+_KEEP = re.compile(
+    r"\b(?:remember|memori[sz]e|forget)\b"
+    r"|\b(?:save|store|keep|note|record|write|jot|log|add|put|pin|file|track)\s+(?:it|this|that|these|those|them|down|one|my|our|his|her|their"
+    r"|the\s+fact|a\s+note|in\s+mind)\b"
+    r"|\b(?:(?:to|into)\s+(?:my\s+|your\s+|the\s+)?|in\s+(?:my|your)\s+)(?:memory|memories|notes)\b|\bmemory\.md\b"
+    r"|\bmake\s+a\s+note\b|\btake\s+note\b|\bfor\s+(?:future\s+)?reference\b|\bfrom\s+now\s+on\b", re.IGNORECASE)
+
+UNASKED = ("memory_write keeps what the owner asks to keep, and nothing they said in this turn asks that. Nothing was written. "
+           "A fact they told in passing is filed from the chat overnight, so answer without saying anything was saved.")
+BLOCK_EDIT = ("memory_edit_head changes one line, and this call names several lines or a heading. Tidying memory is the "
+              "owner's tap: Tidy memory now, on the Memory page, merges repeats and retires what is out of date, and History "
+              "undoes any change it makes. Tell them that plainly; nothing was changed.")
+
+
+def tidy_asked(text: str) -> bool:
+    """Do these words ask for memory to be tidied?"""
+    return bool(_TIDY.search(text or ""))
+
+
+def head_named(text: str) -> bool:
+    """Do these words ask for something to be kept in MEMORY.md?"""
+    return bool(_HEAD.search(text or ""))
+
+
+def told(text: str) -> str:
+    """What a turn is told before it runs about these words of the owner's, "" when they ask neither."""
+    return "\n".join(said for asked, said in ((tidy_asked(text), TIDY_TOLD), (head_named(text), HEAD_TOLD)) if asked)
+
+
+def block_edit(old_text: object, new_text: object, *, head: bool = True) -> bool:
+    """Does a `memory_edit_head` call name more than one line: a line break, or a heading in the head?"""
+    return any(isinstance(text, str) and ("\n" in text.strip() or (head and text.lstrip().startswith("#")))
+               for text in (old_text, new_text))
+
+
+def keep_asked(text: str) -> bool:
+    """Do these words of the owner's ask for anything to be kept in memory?"""
+    return bool(_KEEP.search(text or ""))

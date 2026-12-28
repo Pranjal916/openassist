@@ -1,0 +1,12 @@
+# What the channels service may reach: each chat channel row's hosts and globs (core/channels/registry.py CHANNELS):
+# Discord's API, and its gateway, whose resume goes to a regional *.discord.gg host; Telegram's Bot API. No private address.
+# tests/deploy/test_smokescreen.py holds this list to the rows.
+version: v1
+services: []
+default:
+  project: channels
+  action: enforce
+  allowed_domains:
+    - discord.com
+    - "*.discord.gg"
+    - api.telegram.org

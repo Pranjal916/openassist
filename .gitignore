@@ -1,0 +1,85 @@
+# State + data: never committed.
+# Anchored to the repo root ON PURPOSE: a bare `data/` also matched
+# frontend/src/views/data/, so source files went missing from git while a clean
+# `git status` hid it, and a fresh clone could not rebuild the tree.
+#
+# Nothing defaults here any more (`core.datadir.default_data_dir()` is `~/.openassist/data`),
+# and the line stays anyway: an older checkout may still hold a `./data` with a vault and an
+# audit chain, and losing this line would hand the next `git add -A` every credential in it.
+/data/
+
+*.db
+*.db-wal
+*.db-shm
+
+# Python
+.venv
+__pycache__/
+*.py[cod]
+
+# ruff's and pytest's own caches (pyproject.toml's `cache-dir` / `cache_dir`) still write
+# here. Python's bytecode does not: `PYTHONPYCACHEPREFIX` (core/__init__.py, the
+# Makefile) points at `~/.openassist/data/.cache/pycache`, off the checkout, so a fresh
+# clone's first `make check` does not leave bytecode behind it.
+/.cache/
+# Still named, though nothing writes them here any more: an older checkout may carry both,
+# and a deploy refuses a worktree `git status` calls dirty.
+.pytest_cache/
+.ruff_cache/
+
+# The documentation site, built from `docs/` by mkdocs.yml (.github/workflows/docs.yml).
+/site/
+
+# Env / secrets: never commit a secret
+.env
+.env.*
+!.env.example
+
+# Go build artefacts. `go build -o gateway ./cmd/gateway` inside gateway/ drops a binary
+# next to the source, which is easy to commit by accident. The fuzz corpus is generated.
+gateway/gateway
+gateway/**/testdata/fuzz/
+
+# OS
+.DS_Store
+
+# Node is a build-time dependency. The UI bundle is built by `make build` and by the image's
+# `ui` stage (deploy/openassist.Dockerfile), never committed.
+frontend/node_modules/
+core/ui/static/dist/
+core/ui/static/dist.lock
+
+# A Vite cache has appeared at the repo root, outside frontend/ — anchored like every
+# other entry here rather than matching every node_modules/ a tool scatters under the tree.
+/node_modules/
+
+# tsc's incremental cache — stamped by every typecheck, meaningful to nobody else
+frontend/tsconfig.tsbuildinfo
+
+# vitest's run reports. `npx vitest run --reporter=json` writes here, and a report carries
+# this machine's absolute paths and a wall-clock start time. Measuring the suite must not
+# dirty the tree.
+frontend/.vitest/
+# `.claude/settings.json` is project config, the same way `.editorconfig` and `.vscode/` are.
+# Only the per-machine parts are ignored. `settings.local.json` is named here on purpose, so a clone
+# anywhere does not commit one person's permission grants and absolute paths.
+.claude/worktrees/
+.claude/.cc-writes/
+.claude/settings.local.json
+
+# The identity denylist (a maintainer's own list of names that must not appear in the tree) is
+# untracked: at the repo root, or wherever OPENASSIST_SCRUB_DENYLIST points.
+# `deploy/no-identity.py` reads it and refuses a tracked copy.
+scrub-denylist.txt
+
+# `make ui-journeys`: screenshots and Playwright's report. Regenerated every run; failures are copied beside the nightly log.
+/ui-journeys/
+
+# A local network file (core/lab.py): addresses of your own network, never committed
+lab.json
+
+# `make coverage` output (report-only)
+/coverage/
+/.coverage
+/.coverage.*
+/frontend/coverage/

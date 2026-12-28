@@ -1,0 +1,85 @@
+{
+ "actionable": true,
+ "chat_offer": {
+  "class": "workspace-write",
+  "prefixes": [
+   "mkdir"
+  ],
+  "words": "workspace edits"
+ },
+ "chat_title": "clone itsdangerous",
+ "content_sha256": "<volatile>",
+ "critic_model": null,
+ "critic_reason": null,
+ "critic_verdict": null,
+ "destructive": false,
+ "effect": null,
+ "expires_at": "<volatile>",
+ "id": "<volatile>",
+ "input_digest": "mkdir -p itsdangerous-HEAD/notes",
+ "kind": "other",
+ "lines": {
+  "recommends": "Fine to allow",
+  "risk": "Stays in the sandbox; no network",
+  "what": "Create folder notes in itsdangerous-HEAD",
+  "why": "This chat is in Manual: edits and commands ask first"
+ },
+ "ns": "work",
+ "parent_trace_id": null,
+ "parked": null,
+ "password_acts": {
+  "chat": "Allow bash for this task to run mkdir -p itsdangerous-HEAD/notes",
+  "chat-prefix": "Allow bash for this task to run mkdir -p itsdangerous-HEAD/notes",
+  "run": "Allow bash for this task to run mkdir -p itsdangerous-HEAD/notes"
+ },
+ "password_for": [
+  "run",
+  "chat",
+  "chat-prefix"
+ ],
+ "plain": "This chat is in Manual, which asks before every edit and command; read-only commands run. \"Allow for this chat\" stops asking for this kind.",
+ "plugin": null,
+ "preview": {
+  "action": "mkdir -p itsdangerous-HEAD/notes\n\nworking directory: /workspace",
+  "arguments": "{\"command\": \"mkdir -p itsdangerous-HEAD/notes\"}",
+  "created_ms": "<volatile>",
+  "cwd": "/workspace",
+  "diff": "",
+  "expected_sha256": null,
+  "kind": "tool_call",
+  "ns": "work",
+  "path": null,
+  "preview_mac": "<volatile>",
+  "private": null,
+  "span_id": "<volatile>",
+  "tool": "bash",
+  "trace_id": "<volatile>",
+  "why": null
+ },
+ "preview_verified": true,
+ "reason": "this chat is in Manual, which asks before every edit and command; read-only commands run",
+ "recommendation": {
+  "source": "guard",
+  "text": "low risk"
+ },
+ "requested_at": "<volatile>",
+ "reviewer": null,
+ "risk": "contained",
+ "rule": "manual-asks",
+ "run_status": "needs_approval",
+ "run_title": null,
+ "scopes": [
+  "once",
+  "run",
+  "chat",
+  "chat-prefix"
+ ],
+ "sentence": "Create folder notes in itsdangerous-HEAD",
+ "sentence_source": "action",
+ "session_id": "<volatile>",
+ "span_id": "<volatile>",
+ "task": null,
+ "tool": "bash",
+ "trace_id": "<volatile>",
+ "unreadable": null
+}

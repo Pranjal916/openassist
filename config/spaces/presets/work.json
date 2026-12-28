@@ -1,0 +1,16 @@
+{
+  "id": "work",
+  "name": "Work",
+  "icon": "briefcase",
+  "blurb": "Mail, calendar and code review. Nothing sent without you.",
+  "spaces": [
+    "work",
+    "documents"
+  ],
+  "picks": [
+    "checked:google-workspace",
+    "checked:github",
+    "checked:filesystem"
+  ],
+  "order": 3
+}

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "plugin.schema.json",
+  "title": "plugin.json",
+  "description": "The manifest at the root of an OpenAssist plugin package. It is a closed profile of Agent Plugins 1.0: only the keys listed here are read, and a key that is not listed makes the whole package refuse to install. OpenAssist's own parser (`core/plugins/domain/package.py`) is the authority; this schema describes it so an editor can check your file as you type. A few rules only the parser can check are named in the descriptions below. Run `openassist plugins lint` for the full check.",
+  "type": "object",
+  "required": ["name"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "description": "The plugin's name: lowercase letters, digits and hyphens, starting with a letter or digit, at most 64 characters. It names the plugin everywhere, and each server's sandbox is called `<name>-<server>`. A few names are taken by the app's own pages and cannot be used.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+      "not": {"enum": ["add", "checked", "discover", "install", "registry", "resolve", "vault"]}
+    },
+    "version": {
+      "description": "The plugin's version: one to six whole numbers joined by dots, such as `1.4.0`. No `v` prefix and no pre-release suffix. Leave it out and the install card shows no version.",
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+){0,5}$"
+    },
+    "description": {
+      "description": "What the plugin does, in up to 1000 characters. The install card shows only its first line, so put the one sentence that matters first.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "author": {
+      "description": "Who made the plugin. It is checked and kept with the package, but the install card does not show it.",
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"description": "The author's or organisation's name, on one line of at most 200 characters.", "$ref": "#/$defs/line"},
+        "email": {"description": "A contact address, on one line of at most 200 characters.", "$ref": "#/$defs/line"},
+        "url": {"description": "The author's web page, on one line of at most 200 characters.", "$ref": "#/$defs/line"}
+      }
+    },
+    "homepage": {"description": "The plugin's home page. It must be an `https://` address of at most 208 characters with no spaces.", "$ref": "#/$defs/url"},
+    "repository": {"description": "Where the plugin's source lives. It must be an `https://` address of at most 208 characters with no spaces.", "$ref": "#/$defs/url"},
+    "license": {
+      "description": "The licence the plugin is released under, as an SPDX identifier or expression such as `MIT` or `Apache-2.0 OR MIT`.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9.+() -]{1,64}$"
+    },
+    "keywords": {
+      "description": "Up to 20 words or short phrases that help someone find the plugin, each on one line of at most 200 characters.",
+      "type": "array",
+      "maxItems": 20,
+      "items": {"$ref": "#/$defs/line"}
+    },
+    "commands": {"description": "Agent Plugins 1.0 slash commands. OpenAssist does not load them: the key is accepted so a plugin made for other hosts still installs, and the install card lists it as not loaded."},
+    "agents": {"description": "Agent Plugins 1.0 subagents. OpenAssist does not load them: the key is accepted so a plugin made for other hosts still installs, and the install card lists it as not loaded."},
+    "hooks": {"description": "Agent Plugins 1.0 hooks. OpenAssist does not load them, and never runs a package's code outside its sandbox: the key is accepted so a plugin made for other hosts still installs, and the install card lists it as not loaded."}
+  },
+  "$defs": {
+    "line": {
+      "description": "One line of text: 1 to 200 characters, with no control character and no line break.",
+      "type": "string",
+      "pattern": "^[^\\x00-\\x1f\\x7f]{1,200}$"
+    },
+    "url": {
+      "description": "An `https://` address followed by 1 to 200 characters with no space, control character or other blank.",
+      "type": "string",
+      "pattern": "^https://[^\\x00-\\x20\\x7f\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]{1,200}$"
+    }
+  }
+}

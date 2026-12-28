@@ -1,0 +1,7 @@
+{
+  "json.schemas": [
+    {"fileMatch": ["/plugin.json"], "url": "../../contracts/plugin.schema.json"},
+    {"fileMatch": ["/io.openassist/permissions.json"], "url": "../../contracts/permissions.schema.json"},
+    {"fileMatch": ["/io.openassist/space.json"], "url": "../../contracts/space.schema.json"}
+  ]
+}

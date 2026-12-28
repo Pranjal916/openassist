@@ -1,0 +1,319 @@
+{
+  "why": [
+    "Hostile policy overlays for the `skills` key, one list driving both readers: the gateway's `readOverlay`",
+    "(gateway/internal/policy/overlay_skills_test.go) and core/security/rails.py's `accepted_skills`",
+    "(tests/contract/test_policy_merge_lockstep.py). `want` is \"refused\" (the gateway does not load the overlay, and Python grants",
+    "nothing) or the set of pins granted. `python` overrides `want` for Python only, and only ever in the closed direction: an",
+    "overlay Python cannot decode as UTF-8 grants nothing there, while Go's decoder replaces the bad byte in a note it ignores.",
+    "`overlay_b64` is the overlay's exact bytes."
+  ],
+  "vectors": [
+    {
+      "name": "good",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHktaW5ib3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXX0=",
+      "want": [
+        "tidy-inbox@sha256:abababababababababababababababababababababababababababababababab"
+      ]
+    },
+    {
+      "name": "uppercase hex",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHlAc2hhMjU2OkFCQUJBQkFCQUJBQkFCQUJBQkFCQUJBQkFCQUJBQkFCQUJBQkFCQUJBQkFCQUJBQkFCQUJBQkFCQUJBQkFCQUIiXX0=",
+      "want": "refused"
+    },
+    {
+      "name": "mixed hex",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHlAc2hhMjU2OmFCYUJhQmFCYUJhQmFCYUJhQmFCYUJhQmFCYUJhQmFCYUJhQmFCYUJhQmFCYUJhQmFCYUJhQmFCYUJhQmFCYUIiXX0=",
+      "want": "refused"
+    },
+    {
+      "name": "short 63",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHlAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYSJdfQ==",
+      "want": "refused"
+    },
+    {
+      "name": "long 65",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHlAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhIl19",
+      "want": "refused"
+    },
+    {
+      "name": "lead space",
+      "overlay_b64": "eyJza2lsbHMiOiBbIiB0aWR5LWluYm94QHNoYTI1NjphYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiIl19",
+      "want": "refused"
+    },
+    {
+      "name": "trail space",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHktaW5ib3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIgIl19",
+      "want": "refused"
+    },
+    {
+      "name": "trail newline",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHktaW5ib3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJcbiJdfQ==",
+      "want": "refused"
+    },
+    {
+      "name": "trail CR",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHktaW5ib3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJcciJdfQ==",
+      "want": "refused"
+    },
+    {
+      "name": "trail NUL",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHktaW5ib3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJcdTAwMDAiXX0=",
+      "want": "refused"
+    },
+    {
+      "name": "cyrillic a",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHktXHUwNDMwQHNoYTI1NjphYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiIl19",
+      "want": "refused"
+    },
+    {
+      "name": "fullwidth digit name",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHlcdWZmMTFAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXX0=",
+      "want": "refused"
+    },
+    {
+      "name": "arabic digit hex",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHlAc2hhMjU2Olx1MDY2MWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYiJdfQ==",
+      "want": "refused"
+    },
+    {
+      "name": "fullwidth hex",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHlAc2hhMjU2Olx1ZmY0MWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYiJdfQ==",
+      "want": "refused"
+    },
+    {
+      "name": "zero width in name",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpXHUyMDBiZHlAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXX0=",
+      "want": "refused"
+    },
+    {
+      "name": "dup name two digests",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHktaW5ib3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiLCAidGlkeS1pbmJveEBzaGEyNTY6Y2RjZGNkY2RjZGNkY2RjZGNkY2RjZGNkY2RjZGNkY2RjZGNkY2RjZGNkY2RjZGNkY2RjZGNkY2RjZGNkY2RjZCJdfQ==",
+      "want": [
+        "tidy-inbox@sha256:abababababababababababababababababababababababababababababababab",
+        "tidy-inbox@sha256:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+      ]
+    },
+    {
+      "name": "dup identical",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHktaW5ib3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiLCAidGlkeS1pbmJveEBzaGEyNTY6YWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYiJdfQ==",
+      "want": [
+        "tidy-inbox@sha256:abababababababababababababababababababababababababababababababab"
+      ]
+    },
+    {
+      "name": "name 64",
+      "overlay_b64": "eyJza2lsbHMiOiBbImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXX0=",
+      "want": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@sha256:abababababababababababababababababababababababababababababababab"
+      ]
+    },
+    {
+      "name": "name 65",
+      "overlay_b64": "eyJza2lsbHMiOiBbImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhQHNoYTI1NjphYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiIl19",
+      "want": "refused"
+    },
+    {
+      "name": "double hyphen",
+      "overlay_b64": "eyJza2lsbHMiOiBbImEtLWJAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXX0=",
+      "want": "refused"
+    },
+    {
+      "name": "lead hyphen",
+      "overlay_b64": "eyJza2lsbHMiOiBbIi1hQHNoYTI1NjphYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiIl19",
+      "want": "refused"
+    },
+    {
+      "name": "trail hyphen",
+      "overlay_b64": "eyJza2lsbHMiOiBbImEtQHNoYTI1NjphYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiIl19",
+      "want": "refused"
+    },
+    {
+      "name": "empty name",
+      "overlay_b64": "eyJza2lsbHMiOiBbIkBzaGEyNTY6YWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYiJdfQ==",
+      "want": "refused"
+    },
+    {
+      "name": "upper SHA256",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHlAU0hBMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXX0=",
+      "want": "refused"
+    },
+    {
+      "name": "sha512 label",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHlAc2hhNTEyOmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXX0=",
+      "want": "refused"
+    },
+    {
+      "name": "two pins in one",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHktaW5ib3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXX0=",
+      "want": "refused"
+    },
+    {
+      "name": "star",
+      "overlay_b64": "eyJza2lsbHMiOiBbIioiXX0=",
+      "want": "refused"
+    },
+    {
+      "name": "plain",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHktaW5ib3giXX0=",
+      "want": "refused"
+    },
+    {
+      "name": "star pin",
+      "overlay_b64": "eyJza2lsbHMiOiBbIipAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXX0=",
+      "want": "refused"
+    },
+    {
+      "name": "glob",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHktKkBzaGEyNTY6YWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYiJdfQ==",
+      "want": "refused"
+    },
+    {
+      "name": "dotdot",
+      "overlay_b64": "eyJza2lsbHMiOiBbIi4uL3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXX0=",
+      "want": "refused"
+    },
+    {
+      "name": "slash",
+      "overlay_b64": "eyJza2lsbHMiOiBbImEvYkBzaGEyNTY6YWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYiJdfQ==",
+      "want": "refused"
+    },
+    {
+      "name": "null list",
+      "overlay_b64": "eyJza2lsbHMiOiBudWxsfQ==",
+      "want": []
+    },
+    {
+      "name": "list of null",
+      "overlay_b64": "eyJza2lsbHMiOiBbbnVsbF19",
+      "want": "refused"
+    },
+    {
+      "name": "list of int",
+      "overlay_b64": "eyJza2lsbHMiOiBbN119",
+      "want": "refused"
+    },
+    {
+      "name": "list of list",
+      "overlay_b64": "eyJza2lsbHMiOiBbWyJ0aWR5LWluYm94QHNoYTI1NjphYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiIl1dfQ==",
+      "want": "refused"
+    },
+    {
+      "name": "object",
+      "overlay_b64": "eyJza2lsbHMiOiB7InRpZHktaW5ib3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiOiB0cnVlfX0=",
+      "want": "refused"
+    },
+    {
+      "name": "string",
+      "overlay_b64": "eyJza2lsbHMiOiAidGlkeS1pbmJveEBzaGEyNTY6YWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYiJ9",
+      "want": "refused"
+    },
+    {
+      "name": "empty list",
+      "overlay_b64": "eyJza2lsbHMiOiBbXX0=",
+      "want": []
+    },
+    {
+      "name": "good plus star",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHktaW5ib3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiLCAiKiJdfQ==",
+      "want": "refused"
+    },
+    {
+      "name": "cap key",
+      "overlay_b64": "eyJTa2lsbHMiOiBbInRpZHktaW5ib3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXX0=",
+      "want": "refused"
+    },
+    {
+      "name": "dup key bad then good",
+      "overlay_b64": "eyJza2lsbHMiOiBbIioiXSwgInNraWxscyI6IFsidGlkeS1pbmJveEBzaGEyNTY6YWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYiJdfQ==",
+      "want": [
+        "tidy-inbox@sha256:abababababababababababababababababababababababababababababababab"
+      ]
+    },
+    {
+      "name": "dup key good then bad",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHktaW5ib3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXSwgInNraWxscyI6IFsiKiJdfQ==",
+      "want": "refused"
+    },
+    {
+      "name": "json escape in name",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHktaW5ib1x1MDA3OEBzaGEyNTY6YWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYiJdfQ==",
+      "want": [
+        "tidy-inbox@sha256:abababababababababababababababababababababababababababababababab"
+      ]
+    },
+    {
+      "name": "lone surrogate",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHlcdWQ4MDBAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXX0=",
+      "want": "refused"
+    },
+    {
+      "name": "bom",
+      "overlay_b64": "77u/eyJza2lsbHMiOiBbInRpZHktaW5ib3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXX0=",
+      "want": "refused"
+    },
+    {
+      "name": "trailing garbage",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHktaW5ib3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXX0geA==",
+      "want": "refused"
+    },
+    {
+      "name": "bad utf8 in note",
+      "overlay_b64": "eyJfbm90ZSI6ICL/IiwgInNraWxscyI6IFsidGlkeS1pbmJveEBzaGEyNTY6YWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYiJdfQ==",
+      "want": [
+        "tidy-inbox@sha256:abababababababababababababababababababababababababababababababab"
+      ],
+      "python": []
+    },
+    {
+      "name": "bad utf8 in pin",
+      "overlay_b64": "eyJza2lsbHMiOiBbInRpZHn/QHNoYTI1NjphYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiIl19",
+      "want": "refused"
+    },
+    {
+      "name": "NaN in note",
+      "overlay_b64": "eyJfbiI6IE5hTiwgInNraWxscyI6IFsidGlkeS1pbmJveEBzaGEyNTY6YWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYiJdfQ==",
+      "want": "refused"
+    },
+    {
+      "name": "unknown key beside",
+      "overlay_b64": "eyJlZ3Jlc3NfYWxsb3dsaXN0IjogWyJ4Il0sICJza2lsbHMiOiBbInRpZHktaW5ib3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXX0=",
+      "want": "refused"
+    },
+    {
+      "name": "bad ask beside",
+      "overlay_b64": "eyJhc2siOiB7InJlYWQiOiAiYWxsb3cifSwgInNraWxscyI6IFsidGlkeS1pbmJveEBzaGEyNTY6YWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYiJdfQ==",
+      "want": [
+        "tidy-inbox@sha256:abababababababababababababababababababababababababababababababab"
+      ]
+    },
+    {
+      "name": "retired ns key beside",
+      "overlay_b64": "eyJuYW1lc3BhY2VzIjogeyJ3b3JrIjogeyJhbGxvdyI6IFsieCJdfX0sICJza2lsbHMiOiBbInRpZHktaW5ib3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXX0=",
+      "want": [
+        "tidy-inbox@sha256:abababababababababababababababababababababababababababababababab"
+      ]
+    },
+    {
+      "name": "note beside",
+      "overlay_b64": "eyJfbm90ZSI6ICJoaSIsICJza2lsbHMiOiBbInRpZHktaW5ib3hAc2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiXX0=",
+      "want": [
+        "tidy-inbox@sha256:abababababababababababababababababababababababababababababababab"
+      ]
+    },
+    {
+      "name": "top-level list",
+      "overlay_b64": "WyJ0aWR5LWluYm94QHNoYTI1NjphYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiIl0=",
+      "want": "refused"
+    },
+    {
+      "name": "empty file",
+      "overlay_b64": "",
+      "want": []
+    },
+    {
+      "name": "whitespace file",
+      "overlay_b64": "ICAK",
+      "want": "refused"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+# Release notes written by GitHub, grouped by the labels on merged pull requests. A pull request lands in the first
+# category whose label it carries, so a security fix reads as Security, not as a fix.
+changelog:
+  categories:
+    - title: Security
+      labels:
+        - security
+    - title: Features
+      labels:
+        - enhancement
+    - title: Fixes
+      labels:
+        - bug
+    - title: Documentation
+      labels:
+        - documentation
+    - title: Dependencies
+      labels:
+        - dependencies
+    - title: Other
+      labels:
+        - "*"

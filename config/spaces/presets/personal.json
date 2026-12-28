@@ -1,0 +1,13 @@
+{
+  "id": "personal",
+  "name": "Personal",
+  "icon": "user",
+  "blurb": "Mail, calendar and notes, in one calm Today.",
+  "spaces": [
+    "personal"
+  ],
+  "picks": [
+    "checked:google-workspace"
+  ],
+  "order": 4
+}

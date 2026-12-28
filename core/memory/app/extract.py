@@ -1,0 +1,282 @@
+"""Extraction: turning a day's conversation into claims without being asked.
+
+Nightly, for yesterday, this proposes the facts said as new lines in that day's note; curation then
+takes them to `MEMORY.md` through its usual checks. This never writes `MEMORY.md`.
+
+It applies curation's checks (secret shape, grounding, echo, forget, cap), with grounding per message so
+a model cannot borrow a quote from another one; it also drops claims about the box
+(`dropped-trivia`) and quotes that were only asked (`dropped-question`).
+
+The transcript is untrusted and these checks are not a wall: it is framed as data, the output is only
+proposals, and an assistant message restating a page was "said". What stands against injection is the
+closed schema, the audited revertible write, the local model, and the owner reading the decisions.
+
+Sessions with `overhead = 1` (smoke and probe buckets) are skipped; everything else is read, since
+`attribution == 'owner'` is reached only by a manual claim. A failed call, unusable JSON or an exception
+mid-write sets `failed`; decisions already made stand.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import sqlite3
+from dataclasses import dataclass, field
+
+from core.memory import ports
+from core.memory.domain import caps as caps_mod
+from core.memory.adapters import clock
+from core.memory.app import curate as curate_mod
+from core.memory.adapters import folder
+from core.memory.domain import lineage as lineage_mod
+from core.memory.app import proposal, spacescope
+from core.memory.domain import claimtext, ownerfacts
+from core.memory.adapters import safe_write as sw
+from core.security import provenance as provenance_mod
+from core.sessions import store as sessions_mod
+
+__all__ = ["Extracted", "extract", "transcript", "cut_listing", "MAX_EXTRACTED", "MAX_TRANSCRIPT_CHARS",
+           "NO_MODEL", "UNUSABLE"]
+
+log = logging.getLogger(__name__)
+
+#: A day yielding more is one to read by hand; the rest get `dropped-beyond-cap`. `caps.caps()["facts_per_day"]` overrides.
+MAX_EXTRACTED = 12
+
+#: The transcript handed to the model is capped here, earliest messages kept; `caps.caps()["extract_chars"]` overrides.
+MAX_TRANSCRIPT_CHARS = 24_000
+
+#: What a run says when there is no local model to extract with (mirrors `curate.NO_MODEL`).
+NO_MODEL = "nothing extracted: no local model"
+#: What a run says when the local model answered with something that is not the JSON asked for.
+UNUSABLE = proposal.UNUSABLE["extract"]
+
+_WS = re.compile(r"\s+")
+
+
+@dataclass
+class Extracted:
+    """What one extraction pass did — mirrors `curate.Curated`'s shape."""
+
+    day: str
+    extracted: list[str] = field(default_factory=list)
+    ungrounded: int = 0
+    echoes: int = 0
+    #: Claims whose quote was only ever asked, never said (`claimtext.asked`, `dropped-question`).
+    asked: int = 0
+    #: Claims kept out because the owner struck them on or after the day (`dropped-struck`).
+    forgotten: int = 0
+    #: Appends a concurrent edit refused past every attempt (`dropped-diverged`).
+    diverged: int = 0
+    #: Refusals an append met before it landed, summed over the run.
+    retried: int = 0
+    #: Claims proposed past `MAX_EXTRACTED`, each a `dropped-beyond-cap` decision.
+    capped: int = 0
+    why: str = ""
+    #: Why the pass failed, in words; decisions made before it stand.
+    failed: str = ""
+    #: One `{"claim", "decision", "audit_id"}` per candidate, shaped like `curate.Curated.decisions`.
+    decisions: list[dict] = field(default_factory=list)
+
+    def summary(self) -> str:
+        if self.why:
+            return self.why
+        parts = [f"extracted {len(self.extracted)} claim(s) from conversation into "
+                 f"{folder.daily_path(self.day)}"]
+        if self.ungrounded or self.echoes:
+            parts.append(f"dropped {self.ungrounded} ungrounded and {self.echoes} already "
+                         f"known")
+        if self.asked:
+            parts.append(f"kept out {self.asked} only asked, never said")
+        if self.forgotten:
+            parts.append(f"kept out {self.forgotten} you had struck")
+        if self.capped:
+            parts.append(f"{self.capped} more claim(s) not extracted, over the cap")
+        if self.diverged:
+            parts.append(f"{self.diverged} write(s) refused: the note kept changing under "
+                         f"them")
+        if self.retried:
+            parts.append(f"retried {self.retried} write(s) a concurrent edit had refused")
+        if self.failed:
+            parts.append(f"stopped early: {self.failed}")
+        return " · ".join(parts)
+
+
+def _vouched(rows: list[dict]) -> list[dict]:
+    """`rows`, with a steered message kept only where the sentinel positively vouches for it (`provenance.vouched`).
+
+    A receipt is a claim until checked, and an unvouched agent row would otherwise read as the owner's."""
+    steered = [r for r in rows if r["kind"] == "steer"]
+    vouched: set[int] = set()
+    for session_id in {r["session_id"] for r in steered}:
+        found = provenance_mod.vouched(session_id, [r for r in steered if r["session_id"] == session_id])
+        if found is None:
+            log.warning("the sentinel could not be asked about the messages the owner steered into a run of conversation %s: they are left out of memory this pass", session_id[:8])
+        vouched |= found or set()
+    # `receipt` is the sentinel's receipt; `prefs` reads it, extraction does not.
+    return [{**{k: v for k, v in r.items() if k not in ("kind", "origin")}, "receipt": r["origin"] is not None}
+            for r in rows if r["kind"] != "steer" or r["id"] in vouched]
+
+
+def _day_messages(conn: sqlite3.Connection, start_ms: int, end_ms: int) -> list[dict]:
+    """The day's own words, oldest first — see the module docstring for the session filter, and `sessions_mod.OWN_WORDS` for which rows are words."""
+    rows = conn.execute(
+        "SELECT m.id, m.session_id, m.role, m.content, m.created_ms, m.kind, m.origin "
+        "FROM messages m JOIN sessions s ON s.id = m.session_id "
+        "WHERE m.created_ms >= ? AND m.created_ms < ? "
+        "AND m.role IN ('user', 'assistant') AND m.content != '' "
+        f"AND {sessions_mod.OWN_WORDS} AND COALESCE(s.overhead, 0) = 0 "
+        "ORDER BY m.created_ms ASC",
+        (start_ms, end_ms)).fetchall()
+    return _vouched([dict(r) for r in rows])
+
+
+def _session_messages(conn: sqlite3.Connection, session_id: str, since_ms: int) -> list[dict]:
+    """One conversation's words newer than `since_ms`, oldest first, filtered as `_day_messages` filters."""
+    rows = conn.execute(
+        "SELECT m.id, m.session_id, m.role, m.content, m.created_ms, m.kind, m.origin "
+        "FROM messages m JOIN sessions s ON s.id = m.session_id "
+        "WHERE m.session_id = ? AND m.created_ms > ? "
+        "AND m.role IN ('user', 'assistant') AND m.content != '' "
+        f"AND {sessions_mod.OWN_WORDS} AND COALESCE(s.overhead, 0) = 0 "
+        "ORDER BY m.created_ms ASC, m.id ASC",
+        (session_id, since_ms)).fetchall()
+    return _vouched([dict(r) for r in rows])
+
+
+def transcript(conn: sqlite3.Connection, *, day: str, session_id: str = "",
+               since_ms: int = 0) -> list[dict]:
+    """The words a pass reads (one conversation after `since_ms`, else `day`'s), oldest first."""
+    if session_id:
+        return _session_messages(conn, session_id, since_ms)
+    return _day_messages(conn, *clock.day_window(day))
+
+
+def _short(session_id: str) -> str:
+    return (session_id or "")[:8] or "unknown"
+
+
+def extract(conn: sqlite3.Connection, *, day: str, trace_id: str,
+            asker: ports.Asker | None = None, session_id: str = "", since_ms: int = 0,
+            tainted: bool = False) -> Extracted:
+    """Extract a day's passing facts into that day's note.
+
+    `asker` None is `NO_MODEL`. `session_id` reads one conversation after `since_ms` instead (the flush);
+    `tainted` means its runs read outside content, so nothing it yields is `[own]`."""
+    report = Extracted(day=day)
+    messages = transcript(conn, day=day, session_id=session_id, since_ms=since_ms)
+    if not messages:
+        report.why = f"nothing said on {day} to extract from"
+        return report
+
+    if asker is None:
+        report.why = NO_MODEL
+        return report
+
+    system, refused = curate_mod.recipe("extract")
+    if refused:
+        report.why = refused
+        return report
+
+    plan, failure = asker.ask("extract", system.replace("{max_claims}", str(caps_mod.caps()["facts_per_day"])),
+                              _listing(messages))
+    claims_list = curate_mod.usable_list(plan.get("claims")) if plan is not None else None
+    if failure or claims_list is None:
+        # A string iterated is characters: the JSON shape was not usable at all.
+        report.why = report.failed = failure or UNUSABLE
+        return report
+
+    by_message = {f"M{i}": m for i, m in enumerate(messages, start=1)}
+    in_day = folder.claims(folder.daily_path(day))
+    in_memory = folder.claims(folder.MEMORY_FILE)
+    standing = [c.text for c in (*in_day, *in_memory) if not c.struck]
+    # A pass-start snapshot: an owner strike landing mid-pass never stops a write in flight.
+    forgotten = [c.text for c in (*in_day, *in_memory)
+                 if c.struck and (c.struck_on or "") >= day]
+
+    facts_per_day = caps_mod.caps()["facts_per_day"]
+    try:
+        for item in claims_list[:facts_per_day]:
+            _decide(conn, item, day=day, trace_id=trace_id, by_message=by_message,
+                    standing=standing, forgotten=forgotten, report=report, tainted=tainted)
+        for item in claims_list[facts_per_day:]:
+            item = item if isinstance(item, dict) else {}
+            claim = _WS.sub(" ", str(item.get("claim") or "")).strip()
+            report.decisions.append({"claim": claim, "decision": "dropped-beyond-cap",
+                                     "audit_id": ""})
+            report.capped += 1
+    except Exception as exc:                                              # noqa: BLE001
+        # A write that raised for another reason fails the pass; earlier decisions stand.
+        report.failed = f"{type(exc).__name__}: {(str(exc).splitlines() or [''])[0][:200]}"
+    return report
+
+
+def _decide(conn, item, *, day: str, trace_id: str, by_message: dict, standing: list[str],
+            forgotten: list[str], report: Extracted, tainted: bool = False) -> None:
+    """One proposed claim through the checks, written when it passes; appends one decision to `report`."""
+    item = item if isinstance(item, dict) else {}
+    origin = by_message.get(str(item.get("message") or ""))
+    claim = _WS.sub(" ", str(item.get("claim") or "")).strip()
+    quote = str(item.get("quote") or "")
+    if curate_mod.is_sensitive(claim):
+        report.decisions.append({"claim": curate_mod.SENSITIVE_PLACEHOLDER,
+                                 "decision": "dropped-sensitive", "audit_id": ""})
+        return
+    if ownerfacts.is_runtime_trivia(claim) or ownerfacts.is_permission_claim(claim):
+        # ABOUT THE BOX, NOT THE OWNER: a pinned line of it is read as something the owner said, and a line on what a tool may do as the policy.
+        report.decisions.append({"claim": claim, "decision": "dropped-trivia", "audit_id": ""})
+        return
+    if origin is None or not claim \
+            or not curate_mod.grounded(quote, str(origin.get("content") or "")) \
+            or not curate_mod.faithful(claim, quote):
+        report.ungrounded += 1
+        report.decisions.append({"claim": claim, "decision": "dropped-ungrounded",
+                                 "audit_id": ""})
+        return
+    if claimtext.asked(quote, str(origin.get("content") or "")):
+        # A question's presupposition is not a fact, whoever asked it.
+        report.asked += 1
+        report.decisions.append({"claim": claim, "decision": "dropped-question", "audit_id": ""})
+        return
+    # An echo either way: the claim is already in a standing line, or a standing line is in the
+    # proposal's own quote (a third-person rewrite would miss the first test).
+    if any(curate_mod.containment(claim, said) >= curate_mod.ECHO_AT
+           or curate_mod.containment(said, quote) >= curate_mod.ECHO_AT
+           for said in standing):
+        report.echoes += 1
+        report.decisions.append({"claim": claim, "decision": "echo", "audit_id": ""})
+        return
+    if any(curate_mod.content_share(claim, gone) >= curate_mod.ECHO_AT for gone in forgotten):
+        report.forgotten += 1
+        report.decisions.append({"claim": claim, "decision": "dropped-struck", "audit_id": ""})
+        return
+    source = spacescope.tagged(conn, f"extracted from conversation {_short(origin.get('session_id') or '')}", session=str(origin.get("session_id") or ""))
+    try:
+        # Only the owner's own message is the owner's word; an assistant's may paraphrase a page.
+        owners_word = origin.get("role") == "user" and not tainted
+        written = folder.append_claim(
+            conn, day, claim, source, actor="curation", trace_id=trace_id,
+            lineage=lineage_mod.OWN if owners_word else lineage_mod.DERIVED)
+    except sw.Diverged:
+        report.diverged += 1
+        report.decisions.append({"claim": claim, "decision": "dropped-diverged",
+                                 "audit_id": ""})
+        return
+    report.retried += written.retries
+    standing.append(claim)
+    report.extracted.append(claim)
+    report.decisions.append({"claim": claim, "decision": "extracted",
+                             "audit_id": written.audit_id})
+
+
+def _listing(messages: list[dict]) -> str:
+    """The numbered transcript the model is handed, cut at `extract_chars`."""
+    return cut_listing("\n".join(f"M{i}: {m['content']}" for i, m in enumerate(messages, start=1)))
+
+
+def cut_listing(listing: str) -> str:
+    """A numbered transcript cut at `extract_chars`, earliest messages kept."""
+    extract_chars = caps_mod.caps()["extract_chars"]
+    if len(listing) > extract_chars:
+        listing = listing[:extract_chars] + "\n[...truncated...]"
+    return listing

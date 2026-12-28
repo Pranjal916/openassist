@@ -1,0 +1,105 @@
+{
+  "id": "documents",
+  "name": "Documents / My Mac",
+  "icon": "laptop",
+  "blurb": "Ask across folders on this computer and an Obsidian vault.",
+  "picks": [
+    {
+      "name": "Files (filesystem)",
+      "kind": "checked",
+      "source": "checked:filesystem"
+    },
+    {
+      "name": "Obsidian",
+      "kind": "checked",
+      "source": "checked:obsidian"
+    }
+  ],
+  "widgets": "Index, file types, recent, ask across docs",
+  "reads": {
+    "label": "Folders on this Mac",
+    "value": "You choose them",
+    "folders": true
+  },
+  "space": {
+    "name": "documents",
+    "title": "My Mac",
+    "icon": "laptop",
+    "hue": "c6",
+    "memory": {
+      "area": "documents"
+    },
+    "plugins": [
+      "checked:filesystem",
+      "checked:obsidian"
+    ],
+    "asks": [
+      "Where is my library card?",
+      "Find the receipt for my last hardware purchase",
+      "What did the bike shop agree to in writing?"
+    ],
+    "files": "filesystem",
+    "watch": [
+      {
+        "id": "vault",
+        "plugin": "obsidian",
+        "tool": "get_vault_stats",
+        "args": {
+          "recentCount": 5
+        },
+        "every": "1h"
+      }
+    ],
+    "blocks": [
+      {
+        "id": "files-ask",
+        "feed": "files-ask",
+        "title": "Ask across your documents",
+        "today": false
+      },
+      {
+        "id": "files-folders",
+        "feed": "files-folders",
+        "title": "Folders",
+        "today": false
+      },
+      {
+        "id": "files-types",
+        "feed": "files-types",
+        "title": "File types",
+        "today": false
+      },
+      {
+        "id": "files-never",
+        "feed": "files-never",
+        "title": "Never indexed",
+        "today": false
+      },
+      {
+        "id": "files-attention",
+        "feed": "files-attention",
+        "title": "Needs attention",
+        "today": false
+      },
+      {
+        "id": "files-recent",
+        "feed": "files-recent",
+        "title": "Recently changed",
+        "today": false
+      },
+      {
+        "id": "obsidian-vault",
+        "kind": "stats",
+        "from": "vault",
+        "columns": [
+          "notes",
+          "folders",
+          "size"
+        ],
+        "today": false,
+        "title": "Obsidian vault"
+      }
+    ]
+  },
+  "order": 2
+}

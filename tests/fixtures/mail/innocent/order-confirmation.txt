@@ -1,0 +1,15 @@
+From: Larkspur Home <orders@larkspur-home.example>
+To: owner@example.com
+Subject: Order confirmation: 1048576
+Date: Fri, 24 Oct 2026 09:41:05 -0700
+
+Thanks for your order!
+
+Order confirmation: 1048576
+Order #1048576 was placed on 2026-10-24 and ships in 3 to 5 business days.
+
+Product code: WH-482913 (Marlowe sofa, oat)
+Tracking number: 1Z999AA10123456784
+Please confirm your order number 1048576 and the delivery address when you call us on 415-555-0199.
+
+Please confirm delivery by 2026-10-26. We will also text you the day before.

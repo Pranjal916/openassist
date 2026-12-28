@@ -1,0 +1,14 @@
+{
+  "name": "OpenAssist",
+  "short_name": "OpenAssist",
+  "start_url": "/app/",
+  "display": "standalone",
+  "background_color": "#F5F5F7",
+  "theme_color": "#2E56E0",
+  "icons": [
+    { "src": "/app/static/brand/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/app/static/brand/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/app/static/brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/app/static/brand/app-icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

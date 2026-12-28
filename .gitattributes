@@ -1,0 +1,27 @@
+# Bash and the compose files are read by Linux containers and Git Bash; a CRLF checkout breaks them, so text is LF on every platform.
+* text=auto eol=lf
+
+*.sh text eol=lf
+*.py text eol=lf
+*.go text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+Makefile text eol=lf
+Dockerfile text eol=lf
+*.Dockerfile text eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.pdf binary
+*.sqlite binary
+gateway/internal/policy/testdata/private-marks/*.bin binary
+
+# The injection grid's run output (`security/attacks/README.md`): committed as a measurement snapshot, rewritten by every run, never edited by hand.
+security/attacks/rates.json linguist-generated=true
+security/attacks/rates.md linguist-generated=true

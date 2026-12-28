@@ -1,0 +1,123 @@
+{
+ "from": "workspace-mcp, workspace_mcp-2.2.1-py3-none-any.whl sha256 d25bd06e78b363794d72a950050676fe639d31f3f3fc49f14b721aea6e511389, read by tools/plugin_scopes.py (ast, nothing imported)",
+ "levels": {
+  "gmail": [
+   [
+    "readonly",
+    [
+     "https://www.googleapis.com/auth/gmail.readonly"
+    ]
+   ],
+   [
+    "organize",
+    [
+     "https://www.googleapis.com/auth/gmail.labels",
+     "https://www.googleapis.com/auth/gmail.modify"
+    ]
+   ],
+   [
+    "drafts",
+    [
+     "https://www.googleapis.com/auth/gmail.compose"
+    ]
+   ],
+   [
+    "send",
+    [
+     "https://www.googleapis.com/auth/gmail.send"
+    ]
+   ],
+   [
+    "full",
+    [
+     "https://www.googleapis.com/auth/gmail.settings.basic"
+    ]
+   ]
+  ],
+  "calendar": [
+   [
+    "readonly",
+    [
+     "https://www.googleapis.com/auth/calendar.readonly"
+    ]
+   ],
+   [
+    "full",
+    [
+     "https://www.googleapis.com/auth/calendar",
+     "https://www.googleapis.com/auth/calendar.events"
+    ]
+   ]
+  ]
+ },
+ "tools": {
+  "gmail": {
+   "search_gmail_messages": [
+    "https://www.googleapis.com/auth/gmail.readonly"
+   ],
+   "get_gmail_message_content": [
+    "https://www.googleapis.com/auth/gmail.readonly"
+   ],
+   "get_gmail_messages_content_batch": [
+    "https://www.googleapis.com/auth/gmail.readonly"
+   ],
+   "get_gmail_attachment_content": [
+    "https://www.googleapis.com/auth/gmail.readonly"
+   ],
+   "send_gmail_message": [
+    "https://www.googleapis.com/auth/gmail.readonly",
+    "https://www.googleapis.com/auth/gmail.send"
+   ],
+   "draft_gmail_message": [
+    "https://www.googleapis.com/auth/gmail.compose"
+   ],
+   "get_gmail_thread_content": [
+    "https://www.googleapis.com/auth/gmail.readonly"
+   ],
+   "get_gmail_threads_content_batch": [
+    "https://www.googleapis.com/auth/gmail.readonly"
+   ],
+   "list_gmail_labels": [
+    "https://www.googleapis.com/auth/gmail.readonly"
+   ],
+   "manage_gmail_label": [
+    "https://www.googleapis.com/auth/gmail.labels"
+   ],
+   "list_gmail_filters": [
+    "https://www.googleapis.com/auth/gmail.settings.basic"
+   ],
+   "manage_gmail_filter": [
+    "https://www.googleapis.com/auth/gmail.settings.basic"
+   ],
+   "modify_gmail_message_labels": [
+    "https://www.googleapis.com/auth/gmail.modify"
+   ],
+   "batch_modify_gmail_message_labels": [
+    "https://www.googleapis.com/auth/gmail.modify"
+   ]
+  },
+  "calendar": {
+   "list_calendars": [
+    "https://www.googleapis.com/auth/calendar.readonly"
+   ],
+   "get_events": [
+    "https://www.googleapis.com/auth/calendar.readonly"
+   ],
+   "manage_event": [
+    "https://www.googleapis.com/auth/calendar.events"
+   ],
+   "manage_out_of_office": [
+    "https://www.googleapis.com/auth/calendar.events"
+   ],
+   "manage_focus_time": [
+    "https://www.googleapis.com/auth/calendar.events"
+   ],
+   "query_freebusy": [
+    "https://www.googleapis.com/auth/calendar.readonly"
+   ],
+   "create_calendar": [
+    "https://www.googleapis.com/auth/calendar"
+   ]
+  }
+ }
+}

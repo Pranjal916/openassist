@@ -1,0 +1,105 @@
+# Secret and code scanning on every pull request, on GitHub-hosted runners only: a fork's PR runs here as any other, with a
+# read-only token and no secret (docs/maintainers/README.md, "Where checks run").
+#
+#   gitleaks  the commits a PR adds (its base..head range) and its net change (merges included), with the release binary checked against the sha256 below
+#             before it runs. BLOCKING from day one: a secret in a new commit fails the check, and a merge needs every
+#             required check green. The finding is redacted in the log.
+#   codeql    Python, Go and JavaScript/TypeScript. REPORT-ONLY: an alert never fails the job. It runs only where code
+#             scanning can take the results, a public repository (`github.event.repository.private == false`); on a private
+#             one the job is skipped, which counts as passing. `security-events: write` on this job alone.
+#
+# The dependency scanners (pip-audit, govulncheck, npm audit) are deps-scan.yml, which a PR that changes a lockfile runs too.
+# NO SECRET OF ANY KIND.
+name: security-scan
+
+on:
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gitleaks:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      # https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1, gitleaks_8.30.1_checksums.txt
+      GITLEAKS_VERSION: "8.30.1"
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0   # the base and the head of the range
+          persist-credentials: false
+
+      - name: the gitleaks release, checked by sha256
+        run: |
+          tgz="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl -fsSL -o "$tgz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $tgz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin" && tar -xzf "$tgz" -C "$RUNNER_TEMP/bin" gitleaks
+
+      - name: no secret in the commits this PR adds
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          "$RUNNER_TEMP/bin/gitleaks" git --no-banner --redact --exit-code 1 --log-opts="--no-merges ${BASE}..${HEAD}" .
+
+      # `git log -p` shows no diff for a merge, so a secret typed while resolving one is missed above. The checkout is the
+      # PR's merge commit with master: its first-parent diff is the PR's whole net change.
+      - name: no secret in the PR's net change, merges included
+        run: |
+          "$RUNNER_TEMP/bin/gitleaks" git --no-banner --redact --exit-code 1 --log-opts="-m --first-parent -1 HEAD" .
+
+  codeql:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write   # the results upload; this job alone
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: python
+            build-mode: none
+          - language: go
+            build-mode: manual
+          - language: javascript-typescript
+            build-mode: none
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - if: matrix.language == 'go'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: gateway/go.mod
+          cache: false
+
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      # gateway/ is the only Go module, and not at the root, so the build is named rather than guessed. It runs from
+      # inside the module: CodeQL's Go tracer did not follow `go -C gateway`, and the database came out empty.
+      - if: matrix.language == 'go'
+        working-directory: gateway
+        run: go build ./...
+
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}

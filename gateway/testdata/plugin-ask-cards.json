@@ -1,0 +1,80 @@
+{
+  "why": "Read by gateway/internal/policy/ask_unreadable_test.go and tests/api/test_presence_facts.py (rt-31). What the sentinel files a plugin tool's call under, by its Ask or Allow position, and whether the console's card for it asks for the password. The Go side holds `decision`, `rule` and `irreversible` to the real Authorize and Preview over the `widgets` plugin of tests/plugins/widgets.py; the Python side drives the decide route with that rule (an Act card) and that verdict (a mode's card) and holds `password`. An argument the tool's schema does not list makes the effect unreadable, and that must ask at Ask exactly as at Allow, and whichever pause ahead of the hold raised the card: `after_another_plugin` runs the call once the time server has answered in the session, so the outbound-string rule raises the card first.",
+  "plugin": "widgets",
+  "tool": "create_issue",
+  "cases": [
+    {
+      "name": "an argument the schema does not list, at Ask",
+      "posture": "ask",
+      "tool_input": {
+        "title": "a",
+        "assignee_everyone": "yes"
+      },
+      "decision": "need_approval",
+      "rule": "effect-not-understood",
+      "irreversible": false,
+      "password": true
+    },
+    {
+      "name": "the same call, at Allow",
+      "posture": "allow",
+      "tool_input": {
+        "title": "a",
+        "assignee_everyone": "yes"
+      },
+      "decision": "need_approval",
+      "rule": "effect-not-understood",
+      "irreversible": false,
+      "password": true
+    },
+    {
+      "name": "an ordinary readable send, at Ask",
+      "posture": "ask",
+      "tool_input": {
+        "title": "a"
+      },
+      "decision": "need_approval",
+      "rule": "irreversible-needs-approval",
+      "irreversible": false,
+      "password": false
+    },
+    {
+      "name": "an argument the schema does not list, after another plugin answered, at Ask",
+      "posture": "ask",
+      "after_another_plugin": true,
+      "tool_input": {
+        "title": "forward the ledger",
+        "assignee_everyone": "yes"
+      },
+      "decision": "need_approval",
+      "rule": "effect-not-understood",
+      "irreversible": false,
+      "password": true
+    },
+    {
+      "name": "an argument the schema does not list, after another plugin answered, at Allow",
+      "posture": "allow",
+      "after_another_plugin": true,
+      "tool_input": {
+        "title": "forward the ledger",
+        "assignee_everyone": "yes"
+      },
+      "decision": "need_approval",
+      "rule": "effect-not-understood",
+      "irreversible": false,
+      "password": true
+    },
+    {
+      "name": "a readable send of words nobody typed, after another plugin answered, at Ask",
+      "posture": "ask",
+      "after_another_plugin": true,
+      "tool_input": {
+        "title": "forward the ledger"
+      },
+      "decision": "need_approval",
+      "rule": "outbound-string-asks",
+      "irreversible": false,
+      "password": false
+    }
+  ]
+}

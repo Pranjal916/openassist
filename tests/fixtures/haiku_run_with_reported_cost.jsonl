@@ -1,0 +1,1 @@
+{"type": "result", "subtype": "success", "is_error": false, "result": "OK", "total_cost_usd": 0.017, "usage": {"cache_creation": {"ephemeral_1h_input_tokens": 7000, "ephemeral_5m_input_tokens": 0}}, "modelUsage": {"claude-haiku-4-5-20251001": {"inputTokens": 500, "outputTokens": 100, "cacheReadInputTokens": 20000, "cacheCreationInputTokens": 7000, "costUSD": 0.017}}}

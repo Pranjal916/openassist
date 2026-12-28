@@ -1,0 +1,345 @@
+"""`openassist memory import <folder>`: a memory folder carried in, additive and measured.
+
+The folder is data. It may hold `MEMORY.md`, `memory/YYYY-MM-DD.md`, `memory/areas/*.md`,
+`memory/people/*.md` and `questions.json`; anything else is skipped, symlinks are never followed, and
+`INDEX.md` is generated here.
+
+Refused whole before any write (`ImportRefused`, every reason named): no `MEMORY.md`; too many or too
+large notes; a head over `head_bytes`; any line shaped like a secret or an ID number (named `file:line`,
+never the line).
+
+Additive only: a standing claim is left, a restatement is added beside it as `- ⚠ <claim>`, anything
+else appended; nothing is struck or rewritten. Claims are labelled `[imported]` unless already weaker.
+A snapshot is taken first and every write is `owner:import <snapshot>` under one trace, so revert or
+restore undoes it. `apply=False` plans and touches nothing.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sqlite3
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from core.memory.domain import caps as caps_mod
+from core.memory.domain import claimtext
+from core.memory.app import curate
+from core.memory.adapters import folder
+from core.memory.adapters import index as index_mod
+from core.memory.domain import lineage as lineage_mod
+from core.memory.domain import recall_score
+from core.memory.adapters import registry as registry_mod
+from core.memory.app import retrieval
+from core.memory.adapters import safe_write as sw
+from core.memory.adapters import snapshot
+from core.memory.adapters import store
+from core.types import new_id
+
+__all__ = ["ImportRefused", "ImportReport", "MARK", "QUESTIONS_FILE", "ACTOR", "id_shaped",
+           "run"]
+
+MARK = "⚠"
+QUESTIONS_FILE = "questions.json"
+ACTOR = "owner:import"
+LAYERS = ("head", "areas", "people", "days")
+_NOTE_NAME = re.compile(r"[^/\\]+\.md\Z", re.IGNORECASE)
+
+#: ID numbers a note has no business holding: government ID shapes, card numbers, nine-plus digits.
+_ID_SHAPES = (
+    re.compile(r"\b\d{3}[- ]\d{2}[- ]\d{4}\b"),
+    re.compile(r"\b[A-Z][- ]?\d{8,9}\b"),
+    re.compile(r"\b[A-Z]{3}\d{10}\b"),
+    re.compile(r"\b\d{4}([ -])\d{4}\1\d{4}\1\d{4}\b"),
+    re.compile(r"(?<![\w.])\d{9,}(?!\w)"),
+)
+#: An ID-naming word, then nearby a token of six-plus characters with a digit in it.
+_ID_LABEL = re.compile(
+    r"\b(?:ssn|social security|passport|driver'?s?[ -]licen[cs]e|driving licen[cs]e|national id|"
+    r"id (?:number|no)|tax id|itin|permit (?:number|no))\b(?P<after>.{0,24})", re.IGNORECASE)
+_ID_TOKEN = re.compile(r"[A-Za-z0-9-]{6,}")
+#: The one token after an ID label read as a date (YYYY-MM-DD, YYYY-MM, YYYYMMDD, YYYYMM), not an ID.
+_DATE = re.compile(
+    r"(?:19|20)\d\d(?P<dash>-?)(?:0[1-9]|1[0-2])(?:(?P=dash)(?:0[1-9]|[12]\d|3[01]))?\Z")
+
+
+def id_shaped(line: str) -> bool:
+    """A line shaped like an ID number (see `_ID_SHAPES`); `curate.is_sensitive` has no such shape."""
+    if any(shape.search(line) for shape in _ID_SHAPES):
+        return True
+    return any(any(ch.isdigit() for ch in token) and not _DATE.match(token)
+               for found in _ID_LABEL.finditer(line)
+               for token in _ID_TOKEN.findall(found.group("after")))
+
+
+class ImportRefused(Exception):
+    """The folder was refused and nothing was written. `reasons` is every one, in words."""
+
+    def __init__(self, reasons: list[str]) -> None:
+        super().__init__("; ".join(reasons))
+        self.reasons = reasons
+
+
+@dataclass
+class ImportReport:
+    """What an import did, or with `applied` False what it would."""
+
+    applied: bool
+    snapshot: str = ""
+    trace_id: str = ""
+    layers: dict[str, dict[str, int]] = field(default_factory=dict)
+    conflicts: list[str] = field(default_factory=list)
+    conflicts_more: int = 0
+    skipped: list[str] = field(default_factory=list)
+    failed: list[str] = field(default_factory=list)
+    head_bytes: int = 0
+    head_cap: int = 0
+    registry_lines: int = 0
+    registry_cap: int = 0
+    bench: dict | None = None
+    bench_note: str = ""
+    head_note: str = ""
+
+
+@dataclass
+class _Note:
+    rel: str
+    layer: str
+    text: str
+
+
+@dataclass
+class _Plan:
+    rel: str
+    layer: str
+    skeleton: str                     # what a missing note is created with ("" for none)
+    block: str                        # its frontmatter
+    adds: list[tuple[str, str]] = field(default_factory=list)       # (text, source) to append
+    present: int = 0
+    conflicts: int = 0
+    skipped: int = 0
+
+
+def _layer_of(rel: str) -> str | None:
+    parts = rel.split("/")
+    if rel == folder.MEMORY_FILE:
+        return "head"
+    if parts[0] != folder.DAILY_DIR or not _NOTE_NAME.match(parts[-1]):
+        return None
+    if len(parts) == 2:
+        return "days" if folder.is_real_day(parts[1][:-3]) else None
+    if len(parts) == 3 and parts[1] in ("areas", "people"):
+        return parts[1]
+    return None
+
+
+def _read(source: Path, cap: dict[str, int]) -> tuple[list[_Note], list[str], list[str]]:
+    """`(notes, skipped, refusals)` for a folder: regular files only, never through a link."""
+    notes: list[_Note] = []
+    skipped: list[str] = []
+    refusals: list[str] = []
+    for dirpath, dirnames, filenames in os.walk(source):
+        dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
+        for name in sorted(filenames):
+            path = Path(dirpath) / name
+            rel = path.relative_to(source).as_posix()
+            if name.startswith(".") or rel == QUESTIONS_FILE:
+                continue
+            if path.is_symlink():
+                skipped.append(f"{rel}: a link, never followed")
+            elif not path.is_file():
+                skipped.append(f"{rel}: not a regular file")
+            elif rel == folder.INDEX_FILE:
+                skipped.append(f"{rel}: generated here from the notes")
+            elif (layer := _layer_of(rel)) is None:
+                skipped.append(f"{rel}: not a head, day, area or person note")
+            elif path.stat().st_size > cap["import_file_bytes"]:
+                refusals.append(f"{rel} is {path.stat().st_size} bytes; "
+                                f"memory.import_file_bytes is {cap['import_file_bytes']}")
+            else:
+                try:
+                    notes.append(_Note(rel, layer, path.read_bytes().decode("utf-8")))
+                except UnicodeDecodeError:
+                    refusals.append(f"{rel} is not UTF-8 text")
+    if len(notes) > cap["import_files"]:
+        refusals.append(f"{len(notes)} notes; memory.import_files is {cap['import_files']}")
+    return notes, skipped, refusals
+
+
+def _refusals(notes: list[_Note], cap: dict[str, int]) -> list[str]:
+    out: list[str] = []
+    head = next((n for n in notes if n.layer == "head"), None)
+    if head is None:
+        out.append(f"no {folder.MEMORY_FILE}, so this is not a memory folder")
+    elif len(head.text.encode("utf-8")) > cap["head_bytes"]:
+        out.append(f"{folder.MEMORY_FILE} is {len(head.text.encode('utf-8'))} bytes; "
+                   f"memory.head_bytes is {cap['head_bytes']}, the window every turn reads")
+    for note in notes:
+        for number, line in enumerate(note.text.split("\n"), start=1):
+            if curate.is_sensitive(line):
+                out.append(f"{note.rel}:{number} reads like a secret (line not shown)")
+            elif id_shaped(line):
+                out.append(f"{note.rel}:{number} reads like an ID number (line not shown)")
+    return out
+
+
+def _fact(text: str) -> str:
+    return " ".join((text or "").split()).replace("—", "-")
+
+
+def _plan_note(note: _Note, live: str, today: str, pct: int, report: ImportReport) -> _Plan:
+    """The decisions for one note against what `live` (its current text, "" when absent) holds."""
+    block, body = sw.split_frontmatter(note.text)
+    standing = [(c.text, c.line_no) for c in folder.claims(note.rel, live) if not c.struck]
+    plan = _Plan(note.rel, note.layer, "", block)
+    keep: list[str] = []
+    for number, line in enumerate(body.split("\n")):
+        bare = line.strip()
+        if folder.is_struck(bare):
+            plan.skipped += 1
+            continue
+        found = folder.claims("", bare)
+        if found or (bare.startswith("- ") and len(bare) > 2):
+            claim_text, source = (found[0].text, found[0].source) if found \
+                else (bare[2:], f"export {note.rel}, {today}")
+            fact = _fact(claim_text)
+            same = {fact.casefold(), f"{MARK} {fact}".casefold()}
+            if any(text.casefold() in same for text, _ in standing):
+                plan.present += 1
+                continue
+            beside = [(t, n) for t, n in standing if claimtext.restates(t, fact, pct)]
+            text = f"{MARK} {fact}" if beside else fact
+            label = lineage_mod.weakest([lineage_mod.of(source), lineage_mod.IMPORTED])
+            plan.adds.append((text, lineage_mod.stamp(source, label)))
+            standing.append((text, 0))
+            if beside:
+                plan.conflicts += 1
+                held, held_no = beside[0]
+                report.conflicts.append(f"{note.rel}: {MARK} {fact[:70]!r} beside "
+                                        f"{'line ' + str(held_no) + ' ' if held_no else ''}"
+                                        f"{held[:70]!r}")
+        else:
+            keep.append(line)
+    if not live.strip():
+        plan.skeleton = "\n".join(keep).strip("\n")
+        plan.skeleton = plan.skeleton + "\n" if plan.skeleton else ""
+    return plan
+
+
+def _heading(rel: str) -> str:
+    stem = rel.rsplit("/", 1)[-1][:-3]
+    return folder.MEMORY_HEADING if rel == folder.MEMORY_FILE else f"# {stem}"
+
+
+def _apply(conn: sqlite3.Connection, plan: _Plan, actor: str, trace_id: str,
+           report: ImportReport) -> None:
+    try:
+        if sw.read_for_write(plan.rel)[0] == sw.NEW_FILE and (plan.skeleton.strip() or plan.block):
+            sw.safe_write(plan.rel, expected_sha256=sw.NEW_FILE, body=plan.skeleton,
+                          block=plan.block or None, trace_id=trace_id, actor=actor)
+            folder.settle(conn, plan.rel)
+    except (sw.SafeWriteError, OSError, ValueError, store.OutsideFolder) as exc:
+        report.failed.append(f"{plan.rel}: {str(exc).splitlines()[0] if str(exc) else exc!r}")
+        return
+    for text, source in plan.adds:
+        try:
+            folder.append_line(conn, plan.rel, text, source, heading=_heading(plan.rel),
+                               actor=actor, trace_id=trace_id)
+        except (sw.SafeWriteError, folder.MemoryFileRefused, OSError, ValueError,
+                store.OutsideFolder) as exc:
+            report.failed.append(f"{plan.rel}: {text[:60]!r} not written ({exc})")
+
+
+def _rides(conn: sqlite3.Connection, report: ImportReport) -> None:
+    """Measured from the block a turn is handed, not computed on the side."""
+    live = caps_mod.caps()
+    _block, used = retrieval.memory_block(conn, "", hits=False)
+    report.head_cap, report.registry_cap = live["head_bytes"], live["registry_lines"]
+    report.head_bytes = sum(u["bytes"] for u in used if u["reason"] == "head")
+    text = registry_mod.head(live["registry_lines"], live["head_bytes"])
+    report.registry_lines = len([ln for ln in text.split("\n") if ln.startswith("- ")])
+
+
+def _bench(conn: sqlite3.Connection, source: Path, report: ImportReport) -> None:
+    path = source / QUESTIONS_FILE
+    if not path.is_file() or path.is_symlink():
+        return
+    try:
+        questions = recall_score.read_questions(json.loads(path.read_text(encoding="utf-8")), str(path))
+    except (recall_score.QuestionsError, ValueError, OSError) as exc:
+        report.bench_note = f"{QUESTIONS_FILE} not scored: {exc}"
+        return
+    k = caps_mod.caps()["lines_per_turn"]
+    ranked = [[{"path": h.path, "line": h.line_no, "text": h.text}
+               for h in retrieval.search(conn, q["query"], limit=k)] for q in questions]
+    result = recall_score.score(questions, ranked, k=k)
+    gold = result["all"]
+    report.bench = {"k": k, "questions": gold["n"], "found": round(gold["in_the_k"] * gold["n"]),
+                    "first": round(gold["p_at_1"] * gold["n"]),
+                    "none": result["classes"].get(recall_score.NONE, {}).get("n", 0),
+                    "none_clean": round(result["classes"].get(recall_score.NONE, {})
+                                        .get("clean", 0) * result["classes"]
+                                        .get(recall_score.NONE, {}).get("n", 0)),
+                    "misses": [f"[{m['class']}] {m['query']}" for m in result["misses"]]}
+
+
+def run(conn: sqlite3.Connection, source: Path, *, apply: bool = True,
+        trace_id: str | None = None) -> ImportReport:
+    """Import `source`, or with `apply=False` plan it. Raises `ImportRefused` with nothing written."""
+    cap = caps_mod.caps()
+    if not source.is_dir():
+        raise ImportRefused([f"{source} is not a folder"])
+    notes, skipped, refusals = _read(source, cap)
+    refusals += _refusals(notes, cap)
+    report = ImportReport(applied=apply, skipped=skipped, trace_id=trace_id or new_id())
+    today = folder.today()
+    plans: list[_Plan] = []
+    for note in sorted(notes, key=lambda n: (LAYERS.index(n.layer), n.rel)):
+        try:
+            live = folder.read(note.rel)
+        except FileNotFoundError:
+            live = ""
+        except (OSError, store.OutsideFolder, ValueError) as exc:
+            refusals.append(f"{note.rel} cannot be read here ({exc})")
+            continue
+        plans.append(_plan_note(note, live, today, cap["area_restate_pct"], report))
+        if note.layer == "head":
+            grown = len((live or plans[-1].block + plans[-1].skeleton).encode("utf-8")) + sum(
+                len(f"- {t} — {s}\n".encode("utf-8")) for t, s in plans[-1].adds)
+            if grown > cap["memory_md_bytes"]:
+                refusals.append(f"{folder.MEMORY_FILE} would be {grown} bytes; "
+                                f"memory.memory_md_bytes is {cap['memory_md_bytes']}")
+            if plans[-1].adds and len(live.encode("utf-8")) >= cap["head_bytes"]:
+                n = len(plans[-1].adds)
+                report.head_note = (
+                    f"{folder.MEMORY_FILE} already fills the {cap['head_bytes']}-byte window "
+                    f"a turn reads, so the {n} new head claim(s) land past it: the prompt will "
+                    f"not carry them until the head is curated down")
+    if refusals:
+        raise ImportRefused(refusals)
+    for plan in plans:
+        row = report.layers.setdefault(plan.layer, dict.fromkeys(
+            ("files", "added", "present", "conflicts", "skipped"), 0))
+        row["files"] += 1
+        row["added"] += len(plan.adds)
+        row["present"] += plan.present
+        row["conflicts"] += plan.conflicts
+        row["skipped"] += plan.skipped
+    listed = cap["import_conflicts_listed"]
+    report.conflicts_more = max(0, len(report.conflicts) - listed)
+    report.conflicts = report.conflicts[:listed]
+    if not apply:
+        return report
+    if store.root().exists():
+        try:
+            report.snapshot = snapshot.take(f"before import of {source.name or 'a folder'}")
+        except snapshot.SnapshotError as exc:
+            raise ImportRefused([f"the snapshot failed ({exc}), so nothing was written"]) from exc
+    actor = f"{ACTOR} {report.snapshot}".strip()
+    for plan in plans:
+        _apply(conn, plan, actor, report.trace_id, report)
+    index_mod.reindex(conn)
+    _rides(conn, report)
+    _bench(conn, source, report)
+    return report

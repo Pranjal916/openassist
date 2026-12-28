@@ -1,0 +1,14 @@
+{
+  "from": "Docker Hub's mcp/filesystem as a catalog describes it: no network, no variable, no annotation on any tool",
+  "described": {
+    "identity": "mcp/filesystem",
+    "variables": [],
+    "allow_hosts": [],
+    "secret_variables": []
+  },
+  "expect": {
+    "hosts": [], "hosts_from": "catalog", "open_hosts": false,
+    "secrets": [],
+    "marks": ["directions", "hosts", "scopes", "secrets"]
+  }
+}

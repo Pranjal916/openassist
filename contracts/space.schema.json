@@ -1,0 +1,449 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "space.schema.json",
+  "title": "io.openassist/space.json",
+  "description": "A space: a page in OpenAssist that gathers what one part of the owner's life needs at a glance, such as a hobby, a project or work. A space is data and runs no code. It names the plugins it suggests, the read-only tool calls it repeats on a clock (`watch`), the blocks that draw their results from a fixed kit, and a few questions to ask about it. Every list has a ceiling and unknown keys are refused. OpenAssist's own parser (`core/spaces/domain/manifest.py`) is the authority; this schema describes it, and the rules it cannot say are named below.",
+  "type": "object",
+  "required": [
+    "name",
+    "title",
+    "icon",
+    "memory"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "description": "The space's id: lowercase letters, digits and hyphens, starting with a letter or digit, at most 64 characters.",
+      "$ref": "#/$defs/name"
+    },
+    "title": {
+      "description": "The space's name as the owner sees it. One printable line of at most 40 characters, with no space at either end.",
+      "$ref": "#/$defs/title"
+    },
+    "icon": {
+      "description": "An icon from OpenAssist's own set, by name (such as `server`, `chart` or `briefcase`). Never a path, a URL or markup.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,31}$"
+    },
+    "memory": {
+      "description": "Where what the assistant learns in this space is kept.",
+      "type": "object",
+      "required": [
+        "area"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "area": {
+          "description": "The memory area's name: a lowercase letter, then lowercase letters, digits and hyphens, at most 32 characters. Usually the same as the space's name.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,31}$"
+        }
+      }
+    },
+    "plugins": {
+      "description": "Plugins the space suggests installing, by the source each installs from: `checked:<name>` for one on OpenAssist's checked list, or `registry:<namespace>/<name>` for a server of the MCP Registry. At most 12, each once. Suggesting a plugin installs nothing; the owner still sees its card.",
+      "type": "array",
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(?:checked:[a-z0-9][a-z0-9-]{0,63}|registry:[a-z0-9][a-z0-9.-]{0,127}/[A-Za-z0-9][A-Za-z0-9._-]{0,63})$"
+      }
+    },
+    "watch": {
+      "description": "Tool calls the space repeats on a clock, keeping only the last result for its blocks to draw. At most 16, each with its own id. A rule only runs while the owner has that tool set to Allow and the tool only reads; the file cannot change either.",
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/watch"
+      }
+    },
+    "blocks": {
+      "description": "What the space's page shows, in order. At most 12, each with its own id. A block takes its data from exactly one source, and which source is told by its keys: `feed` (something OpenAssist itself holds), `waits` (nothing to show yet, and why), `app` (a link out to a service), or else `from` (one of this space's watch rules).",
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "$ref": "#/$defs/block"
+      }
+    },
+    "asks": {
+      "description": "Questions the page offers as starting points, such as \"Which services are down?\". At most 8, each one printable line of at most 140 characters with no space at either end.",
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 140,
+        "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\\xa0\\xad\u2028\u2029\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\\x20](?:[^\\x00-\\x1f\\x7f-\\x9f\\xa0\\xad\u2028\u2029\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]*[^\\x00-\\x1f\\x7f-\\x9f\\xa0\\xad\u2028\u2029\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\\x20])?$"
+      }
+    },
+    "hue": {
+      "description": "The tint of the space's tile: one of the six named colours of OpenAssist's palette, or `\"\"` (the same as leaving it out) for the default. A space never carries a colour value of its own.",
+      "enum": [
+        "",
+        "c1",
+        "c2",
+        "c3",
+        "c4",
+        "c5",
+        "c6"
+      ]
+    },
+    "template": {
+      "description": "The name of the template the space was made from, if any. One printable line of at most 40 characters.",
+      "$ref": "#/$defs/title"
+    },
+    "files": {
+      "description": "The installed plugin whose folders this space indexes and searches. A block with a feed of files needs it.",
+      "$ref": "#/$defs/name"
+    }
+  },
+  "if": {
+    "not": {
+      "required": [
+        "files"
+      ]
+    }
+  },
+  "then": {
+    "properties": {
+      "blocks": {
+        "items": {
+          "not": {
+            "required": [
+              "feed"
+            ],
+            "properties": {
+              "feed": {
+                "enum": [
+                  "files-ask",
+                  "files-attention",
+                  "files-folders",
+                  "files-never",
+                  "files-recent",
+                  "files-types"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\\xa0\\xad\u2028\u2029\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\\x20](?:[^\\x00-\\x1f\\x7f-\\x9f\\xa0\\xad\u2028\u2029\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]*[^\\x00-\\x1f\\x7f-\\x9f\\xa0\\xad\u2028\u2029\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\\x20])?$"
+    },
+    "kind": {
+      "description": "How a block is drawn, from OpenAssist's closed kit: a `list`, a `table`, `stats` (a few big numbers) or a `status` row.",
+      "enum": [
+        "list",
+        "table",
+        "stats",
+        "status"
+      ]
+    },
+    "columns": {
+      "description": "The keys of each result row the block draws, in order: 1 to 12 names, each once. For a watch rule, these are keys of the tool's structured result.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$"
+      }
+    },
+    "today": {
+      "description": "Also show this block on the Today page. Defaults to false.",
+      "type": "boolean"
+    },
+    "blockTitle": {
+      "description": "A heading for the block. Leave it out and the block's id is shown. One printable line of at most 40 characters.",
+      "$ref": "#/$defs/title"
+    },
+    "blockId": {
+      "description": "The block's id, unique within the space: lowercase letters, digits and hyphens.",
+      "$ref": "#/$defs/name"
+    },
+    "watch": {
+      "description": "One tool call repeated on a clock.",
+      "type": "object",
+      "required": [
+        "id",
+        "plugin",
+        "tool",
+        "args",
+        "every"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "The rule's id, unique within the space; a block names it in `from`.",
+          "$ref": "#/$defs/name"
+        },
+        "plugin": {
+          "description": "The installed plugin whose tool is called, by its name.",
+          "$ref": "#/$defs/name"
+        },
+        "tool": {
+          "description": "The tool's name, as the plugin's server advertises it.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$"
+        },
+        "args": {
+          "description": "The arguments passed to the tool, as a JSON object (`{}` for none). Plain JSON only: at most 2048 bytes, nested at most 4 deep, and every key and string one printable line, since the owner reads them on the card.",
+          "type": "object"
+        },
+        "every": {
+          "description": "How often the rule runs: a number and `m` (minutes) or `h` (hours), between `5m` and `24h`. A space is a glance, not a live feed.",
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,2}[mh]$",
+          "allOf": [
+            {
+              "pattern": "^(?:(?:[5-9]|[1-9][0-9]{1,2})m|(?:[1-9]|1[0-9]|2[0-4])h)$"
+            }
+          ]
+        }
+      }
+    },
+    "block": {
+      "if": {
+        "required": [
+          "feed"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/feedBlock"
+      },
+      "else": {
+        "if": {
+          "required": [
+            "waits"
+          ]
+        },
+        "then": {
+          "$ref": "#/$defs/waitsBlock"
+        },
+        "else": {
+          "if": {
+            "required": [
+              "app"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/appBlock"
+          },
+          "else": {
+            "$ref": "#/$defs/ruleBlock"
+          }
+        }
+      }
+    },
+    "ruleBlock": {
+      "description": "A block drawn from the last result of one of this space's watch rules.",
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "from",
+        "columns"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/blockId"
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "from": {
+          "description": "The id of the watch rule in this space whose last result the block draws.",
+          "$ref": "#/$defs/name"
+        },
+        "columns": {
+          "$ref": "#/$defs/columns"
+        },
+        "today": {
+          "$ref": "#/$defs/today"
+        },
+        "title": {
+          "$ref": "#/$defs/blockTitle"
+        }
+      }
+    },
+    "feedBlock": {
+      "description": "A block drawn from something OpenAssist itself holds, so no plugin is called. A feed of rows (`chats`, `memory`, `tasks`) needs a `kind` and `columns`; a feed of files (the `files-*` ones) is a ready-made widget, takes neither, and needs the space's `files`.",
+      "type": "object",
+      "required": [
+        "id",
+        "feed"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/blockId"
+        },
+        "feed": {
+          "description": "Which of OpenAssist's own sources the block shows.",
+          "enum": [
+            "chats",
+            "memory",
+            "tasks",
+            "files-ask",
+            "files-folders",
+            "files-types",
+            "files-never",
+            "files-attention",
+            "files-recent"
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "columns": {
+          "$ref": "#/$defs/columns"
+        },
+        "today": {
+          "$ref": "#/$defs/today"
+        },
+        "title": {
+          "$ref": "#/$defs/blockTitle"
+        }
+      },
+      "if": {
+        "properties": {
+          "feed": {
+            "enum": [
+              "chats",
+              "memory",
+              "tasks"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "kind",
+          "columns"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "kind"
+              ]
+            },
+            {
+              "required": [
+                "columns"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "waitsBlock": {
+      "description": "A block with nothing to show yet: it reads nothing and says what it is waiting for.",
+      "type": "object",
+      "required": [
+        "id",
+        "waits"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/blockId"
+        },
+        "waits": {
+          "description": "What the block waits on and the sentence it shows meanwhile.",
+          "type": "object",
+          "required": [
+            "on",
+            "says"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "on": {
+              "description": "What is missing, such as a plugin's name. One printable line of at most 40 characters.",
+              "$ref": "#/$defs/title"
+            },
+            "says": {
+              "description": "The sentence shown in place of data. One printable line of at most 200 characters.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\\xa0\\xad\u2028\u2029\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\\x20](?:[^\\x00-\\x1f\\x7f-\\x9f\\xa0\\xad\u2028\u2029\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]*[^\\x00-\\x1f\\x7f-\\x9f\\xa0\\xad\u2028\u2029\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\\x20])?$"
+            }
+          }
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "today": {
+          "$ref": "#/$defs/today"
+        },
+        "title": {
+          "$ref": "#/$defs/blockTitle"
+        }
+      }
+    },
+    "appBlock": {
+      "description": "A link out to a service the owner runs that cannot be shown inside the page. It reads nothing.",
+      "type": "object",
+      "required": [
+        "id",
+        "app"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/blockId"
+        },
+        "app": {
+          "description": "The service, where its button goes and a line about it.",
+          "type": "object",
+          "required": [
+            "name",
+            "open",
+            "says"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "description": "The service's name. One printable line of at most 40 characters.",
+              "$ref": "#/$defs/title"
+            },
+            "open": {
+              "description": "Where the button goes: an `http` or `https` address with an optional port and path, and no login, query or fragment.",
+              "type": "string",
+              "pattern": "^https?://[A-Za-z0-9][A-Za-z0-9.-]{0,200}(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~/-]{0,200})?$"
+            },
+            "says": {
+              "description": "The line under the button. One printable line of at most 200 characters.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\\xa0\\xad\u2028\u2029\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\\x20](?:[^\\x00-\\x1f\\x7f-\\x9f\\xa0\\xad\u2028\u2029\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]*[^\\x00-\\x1f\\x7f-\\x9f\\xa0\\xad\u2028\u2029\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\\x20])?$"
+            }
+          }
+        },
+        "today": {
+          "$ref": "#/$defs/today"
+        },
+        "title": {
+          "$ref": "#/$defs/blockTitle"
+        }
+      }
+    }
+  }
+}

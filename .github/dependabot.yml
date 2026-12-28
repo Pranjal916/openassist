@@ -1,0 +1,53 @@
+# Dependabot, scoped deliberately. AGENTS.md ("How we build", adopt before build) and
+# docs/decisions.md (decision 2) state the stance on runtime dependencies: ADOPTED, PINNED to a
+# version, CVE-watched — pins move after review, never on a schedule. So Dependabot here does NOT
+# open version-bump PRs for Python, npm or Go:
+#
+#   * Python is locked in `uv.lock` with hashes; npm in `frontend/package-lock.json`;
+#     Go has one third-party require, the shell parser `mvdan.cc/sh/v3`, pinned in `gateway/go.mod` and hashed in `gateway/go.sum`.
+#     A weekly "bump fastapi 0.115 -> 0.116" PR against an exact lock is churn the
+#     reuse policy is written to refuse.
+#   * The thing that MUST NOT go stale is a KNOWN VULNERABILITY in one of those pins.
+#     `.github/workflows/deps-scan.yml` watches that (weekly, and on a PR that changes a lockfile), and
+#     GitHub's own security-updates (Dependabot alerts) are the CVE channel; this file is only the routine one.
+#
+# What DOES rot silently and has no lock is the GitHub Actions the workflows pin by tag
+# (`actions/checkout@v7`, `astral-sh/setup-uv@v7`, ...). Those float, they carried a
+# Node-20-deprecation warning on the first real CI run, and a supply-chain compromise of
+# a tagged action is exactly the failure the reuse policy guards against. So Actions IS
+# on a schedule here — grouped so it is one reviewable PR, not five.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "ci"
+
+  # The base images are pinned by `@sha256:` digest; a pin moves only by a reviewed PR, and this is what opens it.
+  # Every directory `git ls-files '*Dockerfile*'` finds (`*.Dockerfile` names included); a new one needs its line.
+  - package-ecosystem: "docker"
+    directories:
+      - "/deploy"
+      - "/config/plugins"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      docker:
+        patterns:
+          - "*"
+    # A runtime major (Go, Node, Python) is a deliberate PR with an image build and a smoke run, never a weekly bump.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: "deploy"

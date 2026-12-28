@@ -1,0 +1,20 @@
+{
+  "$comment": [
+    "Every setting this gateway has, with the shipped defaults. Copy it, edit it, and",
+    "point the binary at it with -config.",
+    "",
+    "A flag beats this file; this file beats the OPENASSIST_* environment variables; those",
+    "beat the defaults. The environment names still work and are aliases now rather than",
+    "the interface — nine of them was something only the harness that grew them could use.",
+    "",
+    "A key nothing reads is refused rather than ignored: a typo in token_file would",
+    "otherwise leave this gateway unauthenticated with a file on disk that says otherwise."
+  ],
+  "addr": "127.0.0.1:8788",
+  "policy": "./config/policy.json",
+  "audit_dir": "./data/audit",
+  "token_file": "./data/gateway_token",
+  "data_dir": "./data",
+  "brains_dir": "./data/brains",
+  "execute": false
+}

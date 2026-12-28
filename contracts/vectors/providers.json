@@ -1,0 +1,577 @@
+{
+  "$comment": "config/providers.json documents for tests/contract/test_providers_schema.py. Each accept document passes the reader (core/security/admission.py, catalog()) and providers.schema.json; each refuse document fails the reader naming `field`, and the schema too unless `parser_only`.",
+  "accept": [
+    {
+      "name": "the smallest row",
+      "document": {
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no providers at all",
+      "document": {
+        "schema_version": 1,
+        "providers": []
+      }
+    },
+    {
+      "name": "a hosted row with every common key",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example-cloud",
+            "name": "Example cloud",
+            "group": "cloud",
+            "kind": "api",
+            "wire": "openai-compat",
+            "base_url": "https://api.example.com/v1",
+            "on_machine": false,
+            "needs_key": true,
+            "env_key": "EXAMPLE_API_KEY",
+            "prompt_cache_key": true,
+            "think_control": {
+              "off": [
+                {
+                  "model": "^legacy-",
+                  "send": null
+                },
+                {
+                  "model": ".*",
+                  "send": {
+                    "reasoning_effort": "none"
+                  }
+                }
+              ]
+            },
+            "why": "A hosted provider on the OpenAI-compatible wire."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a Messages-wire row",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example-messages",
+            "name": "Example on the Messages wire",
+            "group": "cloud",
+            "kind": "api",
+            "wire": "anthropic-messages",
+            "base_url": "https://messages.example.com",
+            "on_machine": false,
+            "needs_key": true,
+            "env_key": null,
+            "think_control": {
+              "off": [
+                {
+                  "model": ".*",
+                  "send": {
+                    "thinking": {
+                      "type": "disabled"
+                    },
+                    "output_config": {
+                      "effort": "low"
+                    }
+                  }
+                }
+              ]
+            },
+            "why": "A provider on the Messages wire."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a row on this machine",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "local-example",
+            "name": "A model server on this machine",
+            "group": "local",
+            "kind": "api",
+            "wire": "openai-compat",
+            "base_url": "http://127.0.0.1:11434/v1",
+            "on_machine": true,
+            "needs_key": false,
+            "env_key": null,
+            "think_control": null,
+            "why": "Local."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a router preset with its hints",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "router-example",
+            "name": "A router preset",
+            "group": "custom",
+            "kind": "api",
+            "wire": "openai-compat",
+            "base_url": null,
+            "suggest_base_url": "http://host.example:3001/v1",
+            "suggest_chain_head": "auto",
+            "on_machine": false,
+            "forwards": true,
+            "needs_key": true,
+            "env_key": null,
+            "think_control": null,
+            "why": "A router the owner runs."
+          }
+        ]
+      }
+    },
+    {
+      "name": "four rows together",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example-cloud",
+            "name": "Example cloud",
+            "group": "cloud",
+            "kind": "api",
+            "wire": "openai-compat",
+            "base_url": "https://api.example.com/v1",
+            "on_machine": false,
+            "needs_key": true,
+            "env_key": "EXAMPLE_API_KEY",
+            "prompt_cache_key": true,
+            "think_control": {
+              "off": [
+                {
+                  "model": "^legacy-",
+                  "send": null
+                },
+                {
+                  "model": ".*",
+                  "send": {
+                    "reasoning_effort": "none"
+                  }
+                }
+              ]
+            },
+            "why": "A hosted provider on the OpenAI-compatible wire."
+          },
+          {
+            "slug": "example-messages",
+            "name": "Example on the Messages wire",
+            "group": "cloud",
+            "kind": "api",
+            "wire": "anthropic-messages",
+            "base_url": "https://messages.example.com",
+            "on_machine": false,
+            "needs_key": true,
+            "env_key": null,
+            "think_control": {
+              "off": [
+                {
+                  "model": ".*",
+                  "send": {
+                    "thinking": {
+                      "type": "disabled"
+                    },
+                    "output_config": {
+                      "effort": "low"
+                    }
+                  }
+                }
+              ]
+            },
+            "why": "A provider on the Messages wire."
+          },
+          {
+            "slug": "local-example",
+            "name": "A model server on this machine",
+            "group": "local",
+            "kind": "api",
+            "wire": "openai-compat",
+            "base_url": "http://127.0.0.1:11434/v1",
+            "on_machine": true,
+            "needs_key": false,
+            "env_key": null,
+            "think_control": null,
+            "why": "Local."
+          },
+          {
+            "slug": "router-example",
+            "name": "A router preset",
+            "group": "custom",
+            "kind": "api",
+            "wire": "openai-compat",
+            "base_url": null,
+            "suggest_base_url": "http://host.example:3001/v1",
+            "suggest_chain_head": "auto",
+            "on_machine": false,
+            "forwards": true,
+            "needs_key": true,
+            "env_key": null,
+            "think_control": null,
+            "why": "A router the owner runs."
+          }
+        ]
+      }
+    }
+  ],
+  "refuse": [
+    {
+      "name": "an unknown key in a row",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat",
+            "extra": 1
+          }
+        ]
+      },
+      "field": "`extra`"
+    },
+    {
+      "name": "a comment key in a row",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat",
+            "_note": "x"
+          }
+        ]
+      },
+      "field": "`_note`"
+    },
+    {
+      "name": "an unknown top-level key",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat"
+          }
+        ],
+        "_comment": "x"
+      },
+      "field": "`_comment`"
+    },
+    {
+      "name": "a schema_version other than 1",
+      "document": {
+        "schema_version": 2,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat"
+          }
+        ]
+      },
+      "field": "`schema_version`"
+    },
+    {
+      "name": "no providers key",
+      "document": {
+        "schema_version": 1
+      },
+      "field": "providers"
+    },
+    {
+      "name": "providers is not a list",
+      "document": {
+        "providers": {
+          "a": {
+            "slug": "example",
+            "wire": "openai-compat"
+          }
+        }
+      },
+      "field": "providers"
+    },
+    {
+      "name": "a row with no wire",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example"
+          }
+        ]
+      },
+      "field": "`wire`"
+    },
+    {
+      "name": "a row with no slug",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "wire": "openai-compat"
+          }
+        ]
+      },
+      "field": "`slug`"
+    },
+    {
+      "name": "a third wire",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "gemini"
+          }
+        ]
+      },
+      "field": "`wire`"
+    },
+    {
+      "name": "a group the screen has not got",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat",
+            "group": "remote"
+          }
+        ]
+      },
+      "field": "`group`"
+    },
+    {
+      "name": "the retired agent kind",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat",
+            "kind": "agent"
+          }
+        ]
+      },
+      "field": "`kind`"
+    },
+    {
+      "name": "an upper-case slug",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "Example",
+            "wire": "openai-compat"
+          }
+        ]
+      },
+      "field": "`slug`"
+    },
+    {
+      "name": "a flag that is a string",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat",
+            "on_machine": "true"
+          }
+        ]
+      },
+      "field": "`on_machine`"
+    },
+    {
+      "name": "a name that is not text",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat",
+            "name": 3
+          }
+        ]
+      },
+      "field": "`name`"
+    },
+    {
+      "name": "a base_url that is not text",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat",
+            "base_url": 3
+          }
+        ]
+      },
+      "field": "`base_url`"
+    },
+    {
+      "name": "an env_key in lower case",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat",
+            "env_key": "example_key"
+          }
+        ]
+      },
+      "field": "`env_key`"
+    },
+    {
+      "name": "a think_control with no off",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat",
+            "think_control": {
+              "on": []
+            }
+          }
+        ]
+      },
+      "field": "`think_control`"
+    },
+    {
+      "name": "an empty rule list",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat",
+            "think_control": {
+              "off": []
+            }
+          }
+        ]
+      },
+      "field": "`think_control.off`"
+    },
+    {
+      "name": "a rule with an extra key",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat",
+            "think_control": {
+              "off": [
+                {
+                  "model": ".*",
+                  "send": null,
+                  "also": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "field": "`think_control.off[0]`"
+    },
+    {
+      "name": "a rule that sends a system prompt",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat",
+            "think_control": {
+              "off": [
+                {
+                  "model": ".*",
+                  "send": {
+                    "system": "x"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "field": "`think_control.off[0].send.system`"
+    },
+    {
+      "name": "a rule that sends nothing",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat",
+            "think_control": {
+              "off": [
+                {
+                  "model": ".*",
+                  "send": {}
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "field": "`think_control.off[0].send`"
+    },
+    {
+      "name": "a model rule that does not compile",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat",
+            "think_control": {
+              "off": [
+                {
+                  "model": "(unclosed",
+                  "send": null
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "field": "`think_control.off[0].model`",
+      "parser_only": true
+    },
+    {
+      "name": "one slug twice",
+      "document": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "slug": "example",
+            "wire": "openai-compat"
+          },
+          {
+            "slug": "example",
+            "wire": "openai-compat"
+          }
+        ]
+      },
+      "field": "`slug`",
+      "parser_only": true
+    }
+  ]
+}

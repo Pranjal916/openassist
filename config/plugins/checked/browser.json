@@ -1,0 +1,179 @@
+{
+  "name": "browser",
+  "tier": "medium",
+  "blurb": "A headless browser for the sites it lists.",
+  "notes": {
+    "browser_click": "target is the ref only, e.g. e39. If its answer holds no page, call browser_snapshot next to read the page.",
+    "browser_drag": "Its answer holds no page: call browser_snapshot next to read the page.",
+    "browser_fill_form": "To sign in, type the text SITE_PASSWORD as the password; never ask the user for it. If none is saved the sign-in fails: say so; the owner adds it in the Vault. Its answer holds no page: call browser_snapshot next to read the page.",
+    "browser_handle_dialog": "Its answer holds no page: call browser_snapshot next to read the page.",
+    "browser_hover": "Its answer holds no page: call browser_snapshot next to read the page.",
+    "browser_navigate": "If its answer holds no page, call browser_snapshot next to read the page.",
+    "browser_navigate_back": "If its answer holds no page, call browser_snapshot next to read the page.",
+    "browser_press_key": "Its answer holds no page: call browser_snapshot next to read the page.",
+    "browser_select_option": "Its answer holds no page: call browser_snapshot next to read the page.",
+    "browser_type": "target is the ref only, e.g. e39. To sign in, type the text SITE_PASSWORD as the password; never ask the user for it. If none is saved the sign-in fails: say so; the owner adds it in the Vault. Its answer holds no page: call browser_snapshot next to read the page."
+  },
+  "load_with": {
+    "browser_navigate": ["browser_snapshot", "browser_click"]
+  },
+  "then": {
+    "browser_click": "browser_snapshot",
+    "browser_navigate": "browser_snapshot",
+    "browser_navigate_back": "browser_snapshot"
+  },
+  "digest": "sha256:8ca417ff2a3660b770d7dd4a293bd179d0f3c29d0d5fb5bc43d3be617b1566a2",
+  "block": {
+    "version": 1,
+    "servers": {
+      "browser": {
+        "image": {
+          "kind": "oci",
+          "ref": "mcr.microsoft.com/playwright/mcp",
+          "digest": "sha256:8ca417ff2a3660b770d7dd4a293bd179d0f3c29d0d5fb5bc43d3be617b1566a2"
+        },
+        "hosts": [
+          "the-internet.herokuapp.com"
+        ],
+        "session": "chat",
+        "secrets": [
+          {
+            "name": "browser-site-password",
+            "kind": "token",
+            "optional": true,
+            "label": "Password for the-internet.herokuapp.com",
+            "help": "That site's own login, not your OpenAssist password. Leave it empty to only read pages; add it here or later in the Vault when a task needs to sign in.",
+            "path": "/run/secrets/browser.json",
+            "template": "{\"secrets\":{\"SITE_PASSWORD\":\"{{token}}\"},\"webmcp\":false,\"codegen\":\"none\",\"imageResponses\":\"omit\",\"snapshot\":{\"mode\":\"none\"}}"
+          }
+        ],
+        "tools": {
+          "browser_click": {
+            "direction": "write",
+            "default": "ask"
+          },
+          "browser_close": {
+            "direction": "read"
+          },
+          "browser_console_messages": {
+            "direction": "write",
+            "off_only": true
+          },
+          "browser_drag": {
+            "direction": "write",
+            "default": "ask"
+          },
+          "browser_drop": {
+            "direction": "write",
+            "off_only": true
+          },
+          "browser_emulate_media": {
+            "direction": "read"
+          },
+          "browser_evaluate": {
+            "direction": "write",
+            "off_only": true
+          },
+          "browser_file_upload": {
+            "direction": "write",
+            "off_only": true
+          },
+          "browser_fill_form": {
+            "direction": "send",
+            "ask_only": true,
+            "card_requires": [
+              "fields"
+            ]
+          },
+          "browser_find": {
+            "direction": "read",
+            "off_only": true
+          },
+          "browser_handle_dialog": {
+            "direction": "write",
+            "default": "ask"
+          },
+          "browser_hover": {
+            "direction": "write",
+            "default": "ask"
+          },
+          "browser_navigate": {
+            "direction": "read"
+          },
+          "browser_navigate_back": {
+            "direction": "read"
+          },
+          "browser_network_request": {
+            "direction": "write",
+            "off_only": true
+          },
+          "browser_network_requests": {
+            "direction": "write",
+            "off_only": true
+          },
+          "browser_press_key": {
+            "direction": "write",
+            "default": "ask"
+          },
+          "browser_resize": {
+            "direction": "read"
+          },
+          "browser_run_code_unsafe": {
+            "direction": "write",
+            "off_only": true
+          },
+          "browser_select_option": {
+            "direction": "write",
+            "default": "ask"
+          },
+          "browser_snapshot": {
+            "direction": "read"
+          },
+          "browser_tabs": {
+            "direction": "read"
+          },
+          "browser_take_screenshot": {
+            "direction": "read"
+          },
+          "browser_type": {
+            "direction": "send",
+            "ask_only": true,
+            "card_requires": [
+              "target",
+              "text"
+            ]
+          },
+          "browser_wait_for": {
+            "direction": "read",
+            "off_only": true
+          }
+        }
+      }
+    }
+  },
+  "launch": {
+    "mcpServers": {
+      "browser": {
+        "type": "stdio",
+        "command": "--isolated",
+        "args": [
+          "--no-webmcp",
+          "--image-responses",
+          "omit",
+          "--codegen",
+          "none",
+          "--output-dir",
+          "/tmp/out"
+        ],
+        "env": {
+          "HOME": "/tmp",
+          "PLAYWRIGHT_MCP_CONFIG": "/run/secrets/browser.json"
+        }
+      }
+    }
+  },
+  "upstream": {
+    "repository": "microsoft/playwright-mcp",
+    "last_release": "2026-11-16"
+  }
+}

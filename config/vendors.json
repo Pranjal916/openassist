@@ -1,0 +1,901 @@
+{
+  "_why": [
+    "The authoritative list of what this project depends on and what it has refused,",
+    "with the licence beside every adoption and the reversal trigger beside every decline.",
+    "",
+    "It exists because a review once asked whether LangChain/LangGraph/LangSmith",
+    "and ScaleKit had been considered, and whether the parity checker should have caught it.",
+    "The answers were: the Lang* family was evaluated three separate times and declined each",
+    "time with written triggers; ScaleKit had ZERO mentions anywhere in the repository. The",
+    "parity board could not have caught either, because it compares PRODUCT FEATURES against",
+    "one upstream project and has no schema for a library, a licence or a version. And the",
+    "thing that WOULD have caught ScaleKit -- a monthly OSS radar -- was proposed once and",
+    "never scheduled.",
+    "",
+    "So the reasoning already existed and was scattered across nine design memos where",
+    "nothing could read it. This file is one place a query can reach, and",
+    "tests/test_vendors.py asserts it covers all three manifests -- pyproject.toml,",
+    "frontend/package.json and gateway/go.mod -- so a dependency cannot arrive without a row.",
+    "",
+    "IT DOES NOT REPLACE THE MEMOS. A row here is an index card; `recorded_at` points at the",
+    "argument where one is written down. A decline compressed to one sentence is a decline that gets re-proposed."
+  ],
+  "swept": "2026-08-17",
+  "sweep_interval_days": 30,
+  "vendors": [
+    {
+      "id": "fastapi",
+      "name": "FastAPI",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=0.115",
+      "licence": "MIT",
+      "why": "The read-only dashboard and both API faces. The engine itself is stdlib on purpose, so nothing in the hot path can drag in a transitive HTTP client that quietly talks to a metered endpoint.",
+      "recorded_at": "pyproject.toml:6"
+    },
+    {
+      "id": "trafilatura",
+      "name": "trafilatura",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=2.0,<3",
+      "licence": "Apache-2.0 (releases before 1.8 were GPL-3.0+, below the floor). Brings lxml (BSD-3), justext (BSD-2), htmldate and courlan (Apache-2.0), dateparser (BSD-3), and courlan's tld, taken under MPL-1.1 of its MPL-1.1/GPL-2.0/LGPL-2.1 choice",
+      "why": "A fetched page's main content as markdown before the reader model sees it: menus, footers, scripts and boilerplate out, links and tables kept, so a local reader reads a fifth of the bytes. In the agent, behind core/agent/web/ports.Extractor (core/agent/web/adapters/extract.py); a page it cannot read falls back to the stdlib stripper in core/agent/render.py. The agent holds no key and has no route out, so a parser bug reaches nothing.",
+      "trigger": "An advisory against it or lxml, or a release that fetches by itself on extract: move extraction behind the same port to readability-lxml + markdownify.",
+      "recorded_at": "docs/specs/3-gateway.md (Reader model)"
+    },
+    {
+      "id": "uvicorn",
+      "name": "Uvicorn",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=0.32",
+      "licence": "BSD-3-Clause",
+      "why": "The ASGI server under FastAPI. Its graceful-shutdown timeout is deliberately 5s and that choice has its own defect history (cut connections).",
+      "recorded_at": "pyproject.toml:6"
+    },
+    {
+      "id": "sqlite-vec",
+      "name": "sqlite-vec",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": "==0.1.9",
+      "licence": "Apache-2.0 OR MIT",
+      "pinned_exactly": true,
+      "why": "Vector search inside the one database file. Local by construction: no vector database process, no network in the read path, no LLM call in the write path.",
+      "trigger": "sqlite-vec abandoned again before v1 with a breaking macOS/Python change -> LanceDB behind the same seam.",
+      "recorded_at": "docs/specs/5-memory.md"
+    },
+    {
+      "id": "discord-py",
+      "name": "discord.py",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=2.7.1,<3",
+      "licence": "MIT",
+      "why": "The Discord channel's gateway and REST client, in the channels service alone: identify, heartbeat, resume with backoff and the per-route rate-limit buckets stay the SDK's. Imported lazily by core/channels/adapters/discord_sdk.py and nowhere else; it brings aiohttp.",
+      "trigger": "An advisory against it -> aiohttp-level client behind the same Transport port.",
+      "recorded_at": "pyproject.toml:6"
+    },
+    {
+      "id": "python-telegram-bot",
+      "name": "python-telegram-bot",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": "==22.8",
+      "licence": "LGPL-3.0",
+      "why": "The Telegram channel's Bot API client, in the channels service alone: long polling with its retries and backoff, over the httpx we ship, through smokescreen as an HTTP proxy. Taken unmodified, as a dependency, which LGPL-3.0 allows. Imported lazily by core/channels/adapters/telegram_sdk.py and nowhere else.",
+      "trigger": "An advisory against it, or a release that drops the HTTP proxy -> aiogram (MIT) behind the same Transport port.",
+      "recorded_at": "pyproject.toml:6"
+    },
+    {
+      "id": "react",
+      "name": "React + react-dom",
+      "kind": "npm",
+      "verdict": "adopted",
+      "version": "^19.0.0",
+      "licence": "MIT",
+      "why": "ADR-006. The shell was hand-rolled vanilla JS until the surface outgrew it -- at which point the choice was React or a second hand-rolled renderer, and the second one is how a UI acquires a bug backlog nobody planned.",
+      "recorded_at": "docs/specs/6-interface.md"
+    },
+    {
+      "id": "react-router-dom",
+      "name": "React Router",
+      "kind": "npm",
+      "verdict": "adopted",
+      "version": "^7.1.1",
+      "licence": "MIT",
+      "why": "Routes are the IA. Every deep link in a briefing or a proposal is a route, so routing is a contract rather than a convenience.",
+      "recorded_at": "docs/specs/6-interface.md"
+    },
+    {
+      "id": "assistant-ui",
+      "name": "@assistant-ui/react (+ -markdown)",
+      "kind": "npm",
+      "verdict": "retired",
+      "version": "0.15.14 / 0.14.10, removed",
+      "licence": "MIT",
+      "pinned_exactly": true,
+      "why": "ADOPTED for chat primitives through an ExternalStoreRuntime, and RETIRED once our own transcript grew the three verbs it was kept for. It never owned what mattered -- the ledger columns, the durable 3am approval, the routing X-ray stayed ours, because a runtime that owned the messages would own the pause. What it did own was 435,956 bytes, 53% of what it cost to open a conversation, against 14KB for the replacement. Reuse-over-build forbids REIMPLEMENTING what a maintained project does; once ours did it, keeping theirs was rent on a house we had moved out of. The retirement is verified rather than asserted: sixteen browser flows and three named guarantees were pinned against THEIR renderer first, then required to pass against ours.",
+      "trigger": "Reinstalling is an ADR-009 amendment and has to beat 14KB, not the old absence. The case would be a feature ours cannot grow -- attachments, multi-modal parts, or a composer we are not prepared to own.",
+      "recorded_at": "config/vendors.json (this row); frontend/package.json holds the absence"
+    },
+    {
+      "id": "radix-dialog",
+      "name": "@radix-ui/react-dialog",
+      "kind": "npm",
+      "verdict": "adopted",
+      "version": "^1.1.23",
+      "licence": "MIT",
+      "why": "The focus trap, Escape handling, scroll lock and aria-modal -- all easy to get subtly wrong by hand and impossible to notice being wrong.",
+      "recorded_at": "docs/specs/6-interface.md"
+    },
+    {
+      "id": "gridstack",
+      "name": "gridstack",
+      "kind": "npm",
+      "verdict": "retired",
+      "version": "",
+      "licence": "MIT",
+      "pinned_exactly": false,
+      "why": "Adopted as the cockpit's drag layout and removed, not for any fault of its own: free-drag widgets were declined in favour of the arrange affordance that was asked for instead -- collapse, hide and reorder. Removing it took about 94KB out of the built tree. A dependency kept for a feature that has been decided against is rent on a thing we are no longer living in.",
+      "recorded_at": "docs/specs/6-interface.md",
+      "trigger": "A user asks for drag again AFTER using arrange mode (collapse/hide/reorder, persisted server-side). Wanting drag before trying the thing that replaced it is what this decline already answered."
+    },
+    {
+      "id": "recharts",
+      "name": "recharts",
+      "kind": "npm",
+      "verdict": "adopted",
+      "version": "^3.10.1",
+      "licence": "MIT",
+      "why": "Every chart in the product. Lazy-loaded and asserted ABSENT from the first-paint import closure by a bundle test, because the entry budget is 410,000 bytes and this library alone is a third of it.",
+      "trigger": "tremor was the alternative and is dead -- the bare package is a 2022 placeholder and @tremor/react has not published since Jan 2025 with no React 19 support.",
+      "recorded_at": "docs/specs/6-interface.md"
+    },
+    {
+      "id": "remark-gfm",
+      "name": "remark-gfm",
+      "kind": "npm",
+      "verdict": "retired",
+      "version": "4.0.1",
+      "licence": "MIT",
+      "pinned_exactly": true,
+      "why": "GitHub-flavoured markdown for the chat transcript -- tables, strikethrough, task lists. Arrived with assistant-ui's markdown pipeline rather than being chosen separately, and is exact-pinned for the same reason that library is. RETIRED with the transcript that pulled it in: nothing in our tree ever imported it directly, so it was reachable only through the library's markdown primitive, while `ui/Markdown` had been rendering tables itself the whole time. A dependency nobody imports is not a small cost, it is an unmeasured one.",
+      "recorded_at": "docs/specs/6-interface.md",
+      "trigger": "A markdown construct `ui/Markdown` cannot render and should not have to hand-roll -- footnotes, or task lists inside tables."
+    },
+    {
+      "id": "parakeet-mlx",
+      "name": "parakeet-mlx",
+      "kind": "python-optional",
+      "verdict": "adopted",
+      "version": ">=0.3",
+      "licence": "Apache-2.0 (code) / CC-BY-4.0 (weights)",
+      "why": "Local transcription inside hostd; MLX uses the Mac GPU. The weights licence differs from the code licence and the correction lives in the module that downloads it, because that is the copy that cannot drift from what ran.",
+      "trigger": "Accuracy unacceptable on real dictation, or MLX breaks on a macOS upgrade -> whisper.cpp, the named successor.",
+      "recorded_at": "docs/specs/2-tools.md"
+    },
+    {
+      "id": "kokoro-onnx",
+      "name": "kokoro-onnx (+ espeak-ng)",
+      "kind": "python-optional",
+      "verdict": "adopted",
+      "version": ">=0.5",
+      "licence": "MIT (kokoro-onnx) / Apache-2.0 (weights) / GPL-3.0 (espeak-ng)",
+      "why": "Chosen over mlx-audio for its dependency tree -- onnxruntime only, no torch/transformers inside the credential-holding process. espeak-ng is GPL-3.0 and is LOADED, never redistributed: fine for personal use, a review item before anything ships.",
+      "recorded_at": "hostd/speak.py:33"
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "kind": "external-service",
+      "verdict": "adopted",
+      "licence": "MIT",
+      "why": "Local models, native on the Mac because Docker cannot use the GPU. Containers reach it via host.docker.internal.",
+      "trigger": "Ollama stops shipping MLX-competitive throughput on Apple Silicon AND a bench shows the gap matters -> LM Studio, already detected as a provider.",
+      "recorded_at": "CLAUDE.md:STACK"
+    },
+    {
+      "id": "smokescreen",
+      "name": "smokescreen (Stripe's egress proxy)",
+      "kind": "external-service",
+      "verdict": "adopted",
+      "version": "v0.1.0, built from source by deploy/smokescreen.Dockerfile",
+      "licence": "MIT",
+      "pinned_exactly": true,
+      "why": "Every route off the machine for a credentialed process or the edge: it allows by hostname and refuses private addresses, so a compromised package in hostd cannot post a key to a host nobody listed. Stripe publishes release binaries and no pullable image, so the Dockerfile `go install`s the tag, which the Go checksum database verifies. One instance per caller, because stock smokescreen names a caller only by TLS client certificate.",
+      "trigger": "A second caller needs its own host list (rooms, plugins) -> a per-caller ACL generated from the caller's declared scopes, and a role mechanism then (client certificates or a RoleFromRequest hook), not another instance each. A bump of the pin -> recapture tests/fixtures/smokescreen/ from the new binary: the rooms broker reads each room's proxy log (core/rooms/domain/crossing.py) and a changed line shape is a room's egress it can no longer see.",
+      "recorded_at": "docker-compose.yml"
+    },
+    {
+      "id": "claude-cli",
+      "name": "Anthropic `claude` CLI",
+      "kind": "external-service",
+      "verdict": "retired",
+      "version": "retired",
+      "licence": "proprietary (subscription)",
+      "why": "RETIRED. It was an agent loop run in hostd through a borrowed CLI; the seat never shipped and was deleted. No `claude` CLI or other borrowed agent binary runs in this product and no subscription credential is routed or stored: models come in as API keys or OpenAI-compatible endpoints the owner runs (docs/decisions.md, decision 12).",
+      "trigger": "Written approval from Anthropic for routing a Free, Pro or Max credential through a third-party app. Nothing short of that, and every tool call would still have to answer to the sentinel.",
+      "recorded_at": "SECURITY.md (\"There is no outside agent process and no `claude` CLI in this product\", boundary 1)"
+    },
+    {
+      "id": "tailscale",
+      "name": "Tailscale",
+      "kind": "external-service",
+      "verdict": "prepared",
+      "licence": "BSD-3-Clause (client)",
+      "why": "Ingress, prepared and not installed.",
+      "recorded_at": "CLAUDE.md:REUSE"
+    },
+    {
+      "id": "agent-skills-format",
+      "name": "Agent Skills format",
+      "kind": "standard",
+      "verdict": "adopted",
+      "licence": "open format",
+      "why": "Adopt the format, do not invent one: ~45 client implementations ship in it, and an OpenAssist-only manifest would mean writing a loader for a format no skill in the world ships in. Trust comes from a content-hash verdict, not from the format."
+    },
+    {
+      "id": "otel-genai",
+      "name": "OpenTelemetry GenAI semantic conventions",
+      "kind": "standard",
+      "verdict": "adopted-vocabulary",
+      "licence": "Apache-2.0 (spec)",
+      "why": "Adopt the NAMES, decline the runtime. The operation vocabulary maps onto our twenty columns cleanly -- including invoke_workflow and plan, which are our runbus run and our intent-compiler stage. Client spans reached Stable in the spec in early 2026; agent spans are still Development, which is why this is a mapping function and not a schema change. The SDK plus an exporter is several packages into a three-dependency engine, in the process that holds the vault, producing OTLP nothing consumes.",
+      "trigger": "Anything ever wants to consume our traces -> write the exporter, not the instrumentation.",
+      "status": "BUILT: core/obs/genai.py maps our rows onto the operation vocabulary and no database column was renamed -- a Development-status spec must never require a migration. The exporter is core/obs/otlp.py (OTLP/JSON by hand) behind core/db/otlp_mirror.py, on only when OPENASSIST_OTLP_ENDPOINT is set. The SDK is still declined."
+    },
+    {
+      "id": "litellm-prices",
+      "name": "LiteLLM model price JSON",
+      "kind": "data-feed",
+      "verdict": "adopted-as-data",
+      "licence": "MIT (data file)",
+      "why": "Adopted as a hash-pinned DATA FEED, never as an import. The pricebook needs market rates; the package that publishes them is declined separately."
+    },
+    {
+      "id": "langchain",
+      "name": "LangChain",
+      "kind": "framework",
+      "verdict": "declined",
+      "licence": "MIT",
+      "why": "`langchain-anthropic` reads ANTHROPIC_API_KEY and speaks the Messages API, which is the only Anthropic credential this product holds (decision 12: API keys or endpoints the owner runs; no subscription credential is stored). The model layer can never be LangChain's, which removes most of what the integration surface is worth.",
+      "trigger": "Written approval from Anthropic for a subscription credential path (decision 12's reopen trigger) AND we need more than three providers."
+    },
+    {
+      "id": "langgraph",
+      "name": "LangGraph",
+      "kind": "framework",
+      "verdict": "declined",
+      "licence": "MIT (library) / Elastic-2.0 (langgraph-api server)",
+      "why": "Declined THREE times on the same reasons. Four costs, and the sharp one is from their own docs -- a node RE-EXECUTES FROM THE TOP on resume, so side effects before an interrupt() must be idempotent. Our pause exists precisely to stop actions that are not. Also: a second durability store beside our checkpoints, and we do not own the steps -- the CLI runs its own agent loop, so an outer LangGraph would be a graph with one node in it. Licence note: the library is MIT but langgraph-api, the server you would actually deploy, is Elastic 2.0 and needs a commercial key in production.",
+      "trigger": "We own a multi-step loop we wrote ourselves -- not the CLI's -- with 3+ conditional branches and fan-out, and have hand-rolled retry/resume for it twice. Evaluate it then against a plain state machine over our existing checkpoints table, not against nothing."
+    },
+    {
+      "id": "langsmith",
+      "name": "LangSmith",
+      "kind": "observability",
+      "verdict": "declined",
+      "licence": "proprietary, closed source",
+      "why": "Their own self-host egress page: billing telemetry CANNOT BE DISABLED. A mandatory outbound connection is incompatible with novel piece #2 -- the CI test asserting a sealed brain makes zero outbound calls -- so the zero-egress claim would need an asterisk for the rest of the project's life. At the last check it was still closed source, self-host Enterprise-only, custom pricing, and production self-hosting wants a Kubernetes cluster (16+ vCPU, 64+ GB RAM) on what is a single desktop machine here.",
+      "trigger": "An air-gapped licence at an acceptable price AND a capability our own Runs view cannot serve."
+    },
+    {
+      "id": "langfuse",
+      "name": "Langfuse",
+      "kind": "observability",
+      "verdict": "declined",
+      "licence": "MIT (product features) / commercial EE key (audit logs, retention, masking, SCIM)",
+      "why": "\"Later\" is not now. The self-host tier gates the exact three features this box would need -- audit logs, data retention policies, server-side masking -- behind an Enterprise key. And it adds four datastores (Postgres + ClickHouse + Redis + Amazon S3) to a machine whose engine has three Python dependencies. Named in CLAUDE.md's REUSE list as adopted until that was corrected. Acquired by ClickHouse 2026-01-16; self-hosting commitments intact.",
+      "trigger": "We want a trace UI we are unwilling to build. Arize Phoenix is the better-shaped candidate to try first."
+    },
+    {
+      "id": "phoenix",
+      "name": "Arize Phoenix",
+      "kind": "observability",
+      "verdict": "declined",
+      "licence": "Elastic-2.0 (server) / Apache-2.0 (phoenix-evals, -client, -otel)",
+      "why": "The one to reconsider FIRST if a trace UI is ever wanted -- single process, SQLite by default, genuinely OTel-native. Declined today because it is a second process and a second store of traces we already have, rendering a tree our own Runs view renders with cost columns Phoenix has no concept of. Two corrections found during verification: the licence is Elastic 2.0 and not Apache, and it DOES have telemetry -- opt-out, not absent.",
+      "trigger": "Our own tree rendering costs more than two sprints -> stand Phoenix up behind an exporter and compare honestly, with PHOENIX_TELEMETRY_ENABLED=false from the first launch."
+    },
+    {
+      "id": "logfire",
+      "name": "Pydantic Logfire",
+      "kind": "observability",
+      "verdict": "declined",
+      "licence": "proprietary platform / MIT SDK",
+      "why": "The platform -- UI and backend -- is closed source. Self-hosting exists only under an enterprise licence, on Kubernetes with Postgres and object storage. Kubernetes for one Mac is not a proposal. Choosing its SDK starts a gravity well toward its backend.",
+      "trigger": "Only downstream of another decision: if Langfuse's trigger fires AND Phoenix is rejected on the comparison, Logfire is the third candidate. It has no condition of its own, because nothing it offers is missing here except a hosted backend we are refusing on purpose."
+    },
+    {
+      "id": "structlog",
+      "name": "structlog",
+      "kind": "python",
+      "verdict": "declined",
+      "licence": "MIT/Apache-2.0",
+      "why": "The whole requirement is a JSON line, a trace binding and a rotating file. That is stdlib in about 120 lines, inside a package whose pyproject says out loud that being dependency-free is the point.",
+      "trigger": "Our own binding logic passes ~150 lines, or we find ourselves reimplementing processor pipelines -> take structlog and delete ours."
+    },
+    {
+      "id": "deepeval",
+      "name": "DeepEval",
+      "kind": "eval",
+      "verdict": "declined",
+      "licence": "Apache-2.0",
+      "why": "Named in CLAUDE.md's REUSE list from the start and IMPORTED NEVER. The reasons are structural rather than neglect: its value centre is a large library of LLM-judge metrics, and this architecture deliberately keeps the judge minimal, local, calibrated and advisory. Retired from the REUSE list.",
+      "trigger": "We need 10+ metric types overnight (a RAG-heavy pivot) and hand-rolling stops being honest work. Successor on watch: inspect-ai."
+    },
+    {
+      "id": "inspect-ai",
+      "name": "inspect-ai",
+      "kind": "eval",
+      "verdict": "watch",
+      "licence": "MIT",
+      "why": "UK AI Security Institute, zero cloud surface -- the only eval framework worth naming as a dependency trigger. Adopting now would be rewriting a working, tested, honest harness for zero new capability.",
+      "trigger": "The agent-loop suite grows past what task-JSONs plus our runner can express -- specifically per-task sandboxed environments with network controls, or multi-agent scenarios."
+    },
+    {
+      "id": "promptfoo",
+      "name": "promptfoo",
+      "kind": "eval",
+      "verdict": "vocabulary-only",
+      "licence": "MIT",
+      "why": "Its trajectory-assertion vocabulary (tool-used, tool-args, tool-sequence) is worth ~50 lines of stdlib in our golden runner. The harness itself is not: OpenAI announced its acquisition 2026-03-09, and an OpenAI-owned harness under our quality gate is a strategic mismatch."
+    },
+    {
+      "id": "litellm",
+      "name": "LiteLLM (SDK / proxy)",
+      "kind": "framework",
+      "verdict": "declined",
+      "licence": "MIT (package) / NOASSERTION (repo)",
+      "why": "The base SDK drags 13 deps including the openai package it wraps; the proxy is banned in front of Anthropic and redundant behind hostd plus the Go gateway. And the 2026 record: PyPI versions 1.82.7/1.82.8 backdoored 2026-03-24, then a CVE chain (one on CISA KEV, exploited within 36 hours) to unauthenticated RCE on the proxy. Fails the blast-radius test for work a ~100-line client does here. Its price JSON is adopted separately as hash-pinned data.",
+      "trigger": "An audited, slimmed stable 2.0 post-Rust-migration, and only if a second-provider trigger has independently fired. Named successor: any-llm (Mozilla AI, Apache-2.0)."
+    },
+    {
+      "id": "mem0",
+      "name": "Mem0",
+      "kind": "memory",
+      "verdict": "declined",
+      "licence": "Apache-2.0",
+      "why": "Puts an LLM call in the write path and drags in a second store (its client package hard-requires a vector-server client, an OpenAI client and product telemetry even on a local stack). Since ADR-032 the memory layer sits behind ONE MemoryProvider seam, so Mem0 is no longer a competing pipeline but a candidate for an OPTIONAL second `memory_provider` value: `add(infer=...)`, `search(filters={user_id: ns})`, `get`, `update`, `delete`, `history` map one-to-one onto the Protocol's verbs. It is NOT adopted -- it has no revert, its namespace isolation is a filter inside its own store rather than our SQL, and the harness would have to write the `memory_writes` row from its receipt to keep rule 4's audit floor. The slot is reserved; the row is the reason it stays empty.",
+      "trigger": "We need cross-app memory sync -- multiple assistants sharing one memory, OpenMemory-style -- or an install wants a hosted/shared memory; then it lands as a second provider module under a neutral name behind the seam, with telemetry forced off, never as a replacement for the local provider.",
+      "recorded_at": "docs/specs/5-memory.md",
+      "status": "optional-provider slot, not adopted (ADR-032)"
+    },
+    {
+      "id": "memory-file-verbs",
+      "name": "The six-verb file memory tool (Anthropic memory tool / Managed Agents memory stores)",
+      "kind": "memory",
+      "verdict": "pattern",
+      "licence": "API surface (no code taken); the SDK reference handler is MIT and is NOT imported",
+      "why": "Memory the model owns is a directory of small markdown files it edits with a handful of file verbs -- view/create/str_replace/insert/delete/rename under one root -- and every write is a version with a content-sha precondition. That precondition is our safe_write `expected_sha256`; the verb set is our custody op vocabulary {write, create, delete, move, restore}. Adopted as the SHAPE of the provider's write verbs and tool pair (ADR-032). No code is vendored: the ~150-line reference filesystem handler would be a dependency in a core that is stdlib on purpose, and the path containment it needs is `store.resolve`, which exists.",
+      "recorded_at": "docs/specs/5-memory.md"
+    },
+    {
+      "id": "memory-core-shape",
+      "name": "FTS5 + vector index over markdown, search-returns-pointers, get-reads-a-range (OpenClaw memory-core / Hermes MemoryProvider shape)",
+      "kind": "memory",
+      "verdict": "pattern",
+      "licence": "MIT (both upstreams); no code taken",
+      "why": "The convergent kernel every mature harness builds inside its own tree: SQLite FTS5 + a vector extension over the model's markdown files, `memory_search` returning snippet + path + line range + score, `memory_get(path, from, lines)` rejecting paths outside the memory roots, a hard-capped always-loaded block enforced by the harness, and exactly ONE active provider chosen by config with lifecycle hooks (prefetch, sync_turn, on_pre_compress, consolidate) and provider-owned tool schemas. Our engine -- FTS5 + sqlite-vec 0.1.9 + a local embedder fused by reciprocal rank -- already IS this kernel byte-for-byte; ADR-032 adopts the shape around it: the Protocol, the pointer-then-get tool pair, the harness-side cap. The Python provider ABC with nine providers behind it is the template the Protocol's method set follows.",
+      "recorded_at": "docs/specs/5-memory.md"
+    },
+    {
+      "id": "agentmemory",
+      "name": "agentmemory (rohitg00) -- the whole memory layer as a plug-in daemon",
+      "kind": "memory",
+      "verdict": "declined",
+      "licence": "Apache-2.0",
+      "version": "v0.9.x (0.9.13-0.9.29)",
+      "why": "The closest OSS thing to 'our whole memory layer as a plug-in', and it passes the no-LLM-on-write test. No-fit, per rule 9: it is a Node 20+ daemon (a pinned engine binary, ops over WebSocket, no Python package beyond a WebSocket client) sitting in a Python harness's per-turn hot path; it is six months old and pre-1.0 with 563 open issues; one author holds ~89% of commits, so bus factor 1; it stores extracted MEMORIES in its own SQLite rather than indexing our documents, so nothing in core/memory would be deleted by adopting it; and it cannot host rule 4's floor -- no audit row joinable to `runs.trace_id`, no reversal we control, namespace isolation inside a process we do not own. 54 model-facing tools where the field converges on four.",
+      "trigger": "It ships a Python-native library (no daemon) with a 1.x stable schema and at least three maintainers each above 10% of commits, AND the memory-recall bench shows a paired lift of at least 2 probes with it behind the MemoryProvider Protocol. Both, not either.",
+      "recorded_at": "docs/specs/5-memory.md"
+    },
+    {
+      "id": "chroma-qdrant",
+      "name": "Chroma / Qdrant",
+      "kind": "memory",
+      "verdict": "declined",
+      "licence": "Apache-2.0",
+      "why": "A separate process, a separate store and a separate backup story for a single-user machine, where an extension inside the SQLite file we already open does the same job in the same transaction.",
+      "trigger": "The corpus outgrows what sqlite-vec can scan inside a request budget -- bring the measured latency, not the intuition. LanceDB is the named successor there, ahead of either of these.",
+      "recorded_at": "docs/specs/5-memory.md"
+    },
+    {
+      "id": "zep-graphiti",
+      "name": "Zep / Graphiti",
+      "kind": "memory",
+      "verdict": "declined",
+      "licence": "Apache-2.0",
+      "why": "Two heavyweight properties -- LLM-in-write-path AND a graph server -- for one person's notes, and the OSS product we would have adopted (Zep CE) is already abandonware.",
+      "trigger": "Connector-era queries demonstrably need temporal-graph traversal (\"what did X believe before the March email\") -- bring the failing probes as evidence, not the intuition.",
+      "recorded_at": "docs/specs/5-memory.md"
+    },
+    {
+      "id": "langmem",
+      "name": "LangMem",
+      "kind": "memory",
+      "verdict": "declined",
+      "licence": "MIT",
+      "why": "An extension of LangGraph's BaseStore -- the memory layer is coupled to the orchestration framework this system is avoiding.",
+      "trigger": "No trigger of its own: if LangGraph ever arrives here, this decision reopens automatically.",
+      "recorded_at": "docs/specs/5-memory.md"
+    },
+    {
+      "id": "mempalace",
+      "name": "MemPalace",
+      "kind": "memory",
+      "verdict": "declined",
+      "licence": "MIT",
+      "why": "Passes the write-path test but chromadb is a mandatory core dependency even with its bundled SQLite backend, and the direction of truth is inverted: the palace is the system of record and ingests FROM files, never writing back -- a parallel corpus that drifts the moment anything edits a note. Four files named as strip candidates if the temporal need ever fires.",
+      "trigger": "The vault ever needs temporal recall the flat index cannot serve; four of their files are named as strip candidates rather than a dependency."
+    },
+    {
+      "id": "open-webui",
+      "name": "Open WebUI",
+      "kind": "chat",
+      "verdict": "declined-as-primary",
+      "licence": "BSD-3-Clause + branding clause past 50 users",
+      "why": "Declined as mission control's chat on ARCHITECTURE, not licence: the frontend is SvelteKit and package.json is private:true, so there are no components to consume from React, and its confirmation events are documented as live-tab-only and non-persisted -- our one-tap approval would evaporate when a tab closes. An approval a closed tab loses is not an approval queue. Still available as an optional separate tab against our OpenAI-compatible face.",
+      "trigger": "We want a generic multi-model chat client with files and RAG that we are not willing to build."
+    },
+    {
+      "id": "scalekit",
+      "name": "Scalekit",
+      "kind": "auth",
+      "verdict": "not-applicable",
+      "licence": "proprietary SaaS",
+      "why": "Raised in review; it had ZERO mentions in this repository, which was a gap in the radar rather than in the reasoning. It sells an OAuth 2.1 authorization server for MCP, delegated agent identity, enterprise SSO/SCIM and SIEM-exportable auth logs -- multi-tenant infrastructure for a company selling an agent product to enterprises, proving that one tenant's employee authorised that tenant's agent to call a third party's SaaS, and handing a compliance team the trail. OpenAssist has exactly one tenant, on one machine: the same questions are answered by the gateway's policy rules, loopback plus bearer, and the approval that shows the action. Adopting a cloud identity vendor would also put a third party in the credential path, which rail A5 forbids outright. Six identity vendors were already declined for household seats on the same reasoning (enterprise IAM is the wrong size for a household install).",
+      "trigger": "OpenAssist multi-tenants -- which is a rewrite of the auth layer, not an extension. Worth re-reading BEFORE that: their per-connection delegation chain (a token bound to one dataset, revocable, with the authorising grant recorded beside every call) is the shape our grants table already reaches for, and the Gmail connector is where it lands.",
+      "recorded_at": "config/vendors.json (first record)"
+    },
+    {
+      "id": "oss-mcp-gateway",
+      "name": "OSS MCP gateway (Open Edison / Pomerium)",
+      "kind": "gateway",
+      "verdict": "declined",
+      "licence": "various",
+      "why": "The reuse instinct says install one. But the tools that actually carry traffic here -- Bash, Read, WebFetch -- are BUILTIN to the agent loop, not MCP servers, so an MCP gateway would police an empty road. Builtin tools re-enter through a PreToolUse hook, which no OSS gateway would see. We own ~300 lines of Go instead.",
+      "recorded_at": "CLAUDE.md:M1",
+      "trigger": "Builtin tools stop being the traffic -- i.e. real MCP servers carry the majority of calls, at which point a gateway would police a road with cars on it."
+    },
+    {
+      "id": "livekit",
+      "name": "LiveKit (self-hosted)",
+      "kind": "voice",
+      "verdict": "parked",
+      "licence": "Apache-2.0",
+      "why": "The worked example of a written no-fit reason. Adopting it for phase 1 would add a WebRTC SFU, a second long-lived server process, a worker process, an API keypair to custody and ~27 releases in 17 weeks of upgrade treadmill -- to orchestrate turn-taking that a spacebar already orchestrates. That is not reuse, it is a dependency looking for a job.",
+      "trigger": "Measured p50 time-to-first-spoken-word under 2.5s becomes the requirement -> ADOPT LiveKit rather than hand-rolling barge-in and echo handling. The rule cuts both ways and that is on the record."
+    },
+    {
+      "id": "idp-vendors",
+      "name": "Pocket ID / Hanko / Authelia / Kanidm / Keycloak",
+      "kind": "auth",
+      "verdict": "declined",
+      "licence": "various OSS",
+      "why": "Pocket ID is the lightest real IdP surveyed and is still a fourth supervised process on a box whose child-supervision module exists because supervision can report ok while a child is down. Keycloak is enterprise IAM, the wrong size for a household install. We own principals plus hashed tokens instead -- zero dependencies, and the existing api_token machinery is the pattern.",
+      "trigger": "More than ~5 seats, or a second application needing the same identities."
+    },
+    {
+      "id": "tanstack-query",
+      "name": "TanStack Query / SWR",
+      "kind": "npm",
+      "verdict": "declined",
+      "licence": "MIT",
+      "why": "This app is SSE-push. We would be adding a cache layer to defeat it.",
+      "recorded_at": "docs/specs/6-interface.md",
+      "trigger": "The stream stops being the source of truth for a screen -- e.g. an offline mode where a cache IS the answer rather than a stale copy of one."
+    },
+    {
+      "id": "framer-motion",
+      "name": "framer-motion / motion",
+      "kind": "npm",
+      "verdict": "declined",
+      "licence": "MIT",
+      "why": "A 40KB animation runtime to power a five-entry motion allow-list fails its own cost/benefit.",
+      "recorded_at": "docs/specs/6-interface.md",
+      "trigger": "The motion allow-list outgrows five entries AND reduced-motion still holds; today a 40KB runtime would power almost nothing."
+    },
+    {
+      "id": "zustand",
+      "name": "zustand / jotai",
+      "kind": "npm",
+      "verdict": "declined",
+      "licence": "MIT",
+      "why": "There is almost no client state to manage: the SSE stream pushes version strings, each component refetches through its own loader, and plain React context carries the three things that are genuinely shared. A store library here would be state management for state that does not exist.",
+      "trigger": "That changes -> zustand, because it needs no provider wrapper around an SSE-driven store.",
+      "recorded_at": "docs/specs/6-interface.md"
+    },
+    {
+      "id": "dspy",
+      "name": "DSPy",
+      "kind": "framework",
+      "verdict": "declined",
+      "licence": "MIT",
+      "why": "A batch optimizer -- the wrong layer at runtime. Three transplants taken with no import: our TaskSpec already IS a DSPy-style signature.",
+      "trigger": "A GEPA-shaped offline job proposing compiler-prompt candidates through the existing promote gate, with no DSPy dependency."
+    },
+    {
+      "id": "deepseek-harness",
+      "name": "DeepSeek Harness (dsh)",
+      "kind": "external-project",
+      "verdict": "declined",
+      "version": "v0.1.0-rc.7 @ 99f6f02f",
+      "licence": "MIT",
+      "why": "Reviewed across 12 dimensions with an adversarial self-contest. Best chassis architecture in the field — kernel, session log, tool pipeline all verify — and none of the mission: no user memory, no unattended scheduler, no cost accounting, metered-keys-only, no plugin trust layer. Its steal-list came back 9/10 chassis, 0/10 mission. Two mechanisms WERE adopted: the strictly-smaller-or-abort compaction invariant, and deriving the window from a measurement.",
+      "trigger": "dsh grows any TWO of: user memory, an unattended scheduler, cost accounting. Any one of the three alone is a feature; two is a change of category."
+    },
+    {
+      "id": "diff-cover",
+      "name": "coverage.py + diff-cover",
+      "kind": "python",
+      "verdict": "watch",
+      "licence": "Apache-2.0 (coverage.py), Apache-2.0 (diff-cover)",
+      "why": "This repository once measured no coverage at all. coverage.py itself is adopted below (id `coverage`) and now runs report-only as the gate's 11th step; diff-cover, the PATCH half of this row -- gate the diff, not the total, because a project number is unreachable and unowned while 'every line you touched is tested' is neither -- stays WATCH, not adopted: a remote exists now (`origin`) and `ci.yml` runs on every PR, so a merge-base is available; what is still missing is a CI step that actually runs diff-cover against it, not the remote this row used to wait on.",
+      "trigger": "Wire diff-cover against the merge-base in `ci.yml`, report-only first -- a floor is set after the distribution is known, never before, same rule the plain total is held to.",
+      "recorded_at": "core/quality/sections.py:modules_with_no_test"
+    },
+    {
+      "id": "golangci-lint",
+      "name": "golangci-lint",
+      "kind": "tool",
+      "verdict": "declined",
+      "why": "THE TRIGGER FIRED AND THE ANSWER IS NO, which is why this row is worth more as a decline than it was as a plan. golangci-lint bundles gofmt, go vet, depguard and ~100 more behind one config, and depguard was the reason it was queued: it is how the gateway's package boundaries were going to be enforced once `package main` became cmd/ + internal/. That split has since landed. Two things had changed by then. (1) Installing it writes a binary and a module cache OUTSIDE this repository, which CLAUDE.md's third hard rule does not permit — a `go run` of it downloads into GOMODCACHE just the same. (2) Its bundled halves are already gated: gofmt is a Go test (the gofmt step in the Makefile's test-go target) and `go vet -vet=all` runs in the release gate's `go` step, both added in the same commit. What remained was depguard alone, and that is `gateway/cmd/gateway/layering_test.go` — go/parser code that reads the layer table as data, fails on an import a layer does not allow, AND fails when the table names a directory that no longer exists. A linter config cannot do that last one, which is the failure mode this repo keeps hitting: a rule that stops matching reads as a rule that passes. Deleted once along with the shell-execution arm it was partly guarding, restored once the gateway's package set settled at its current 13.",
+      "trigger": "More than one third-party Go dependency in gateway/go.mod (the first, the shell parser `mvdan.cc/sh/v3`, is watched by govulncheck in deps-scan.yml and GitHub's alerts), which brings the CVE surface a linter's other 100 checks start earning their keep against. Also: a second Go module in this repo, at which point one config beats N hand-written boundary tests.",
+      "recorded_at": "gateway/cmd/gateway/layering_test.go"
+    },
+    {
+      "id": "mvdan-sh",
+      "name": "mvdan.cc/sh (the syntax package)",
+      "kind": "library",
+      "verdict": "adopted",
+      "version": "v3.14.1, pinned in gateway/go.mod and hashed in gateway/go.sum",
+      "licence": "BSD-3-Clause",
+      "pinned_exactly": true,
+      "why": "The parser behind shfmt, in pure Go with a bash dialect: it reads a command line as bash does. The gateway's hand-written tokenizer and segment splitter (about 6,000 lines with their tests) read quotes, line continuations, comments after operators, escaped operators, `{fd}` redirections and `env -S` strings differently from bash, one spelling per review round; every one of those was a command the line ran and the rails did not see. Only `syntax` and `expand` (brace expansion) are imported, and neither pulls a module beyond this one's own. What this repository keeps is the policy over the words the parser yields: wrappers, patterns, environment changes, allow ceilings. The parser is a known quantity to fail closed around: it reads an `echo a # c \\<newline>rm x` and a `\\<CR><LF>` differently from bash, so a comment that touches a word or holds a backslash-newline, a carriage return and a line past a size or nesting bound are lines the gateway does not read and pauses (a stack overflow on megabytes of `(` is not recoverable).",
+      "trigger": "A bash spelling the parser reads differently from bash and a command hides in the difference (the failing line goes to the corpus in gateway/internal/shell first), or a release of the parser that changes how it reads one.",
+      "recorded_at": "gateway/internal/shell/parse.go"
+    },
+    {
+      "id": "grimp",
+      "name": "grimp",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=3.15",
+      "licence": "BSD-2-Clause",
+      "why": "The import graph `openassist quality` measures coupling on, and the engine under import-linter. Adopted because the hand-written Tarjan it replaced was WRONG: it reported an 82-module cycle where grimp reports 81, having counted `core.jobs.scheduler -> core.jobs.scheduler.schedule` -- a package importing its own submodule -- as a cycle edge. Listed explicitly rather than relied on transitively, because core/quality/graph.py imports it directly.",
+      "recorded_at": "core/quality/graph.py:grimp_graph"
+    },
+    {
+      "id": "import-linter",
+      "name": "import-linter",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=2.1",
+      "licence": "BSD-2-Clause",
+      "why": "Layering as data, re-adopted after config/import-linter.ini was retired for contracts that stayed broken on every run. The contract passes from day one. Its exception list names every import that still points the wrong way, one line at a time, and only shrinks.",
+      "recorded_at": "pyproject.toml [tool.importlinter]"
+    },
+    {
+      "id": "mypy",
+      "name": "mypy",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=2.4.0",
+      "licence": "MIT",
+      "why": "Static types as a gate, on the new feature packages only: each one's domain/ and ports.py under every --strict flag and its app/ under all but the any-rules, with legacy modules followed silently so old code's errors never block new code. A dev dependency with no runtime and no network; pyright is a Claude Code plugin here, not a gate that fails a build.",
+      "recorded_at": "pyproject.toml [tool.mypy]"
+    },
+    {
+      "id": "jscpd",
+      "name": "jscpd",
+      "kind": "tool",
+      "verdict": "adopted",
+      "version": "4 (via npx --yes)",
+      "licence": "MIT",
+      "why": "The standard token-level copy-paste detector, and the only instrument here that covers Python, Go and TypeScript in one pass. Run via npx rather than pinned into frontend/package.json because nothing imports it -- it is a measurement, not a build input. Its verdict is that this repository does NOT have a duplication problem: 0.16% duplicated lines against SonarQube's stock 3% gate. It also corrected our own plan, which had Thread.tsx/AuiThread.tsx written down as a 799-line duplicate pair; jscpd does not see them as clones at all, because they have diverged into two implementations of one concept.",
+      "recorded_at": "core/quality/copies.py:_clone_rate"
+    },
+    {
+      "id": "openssf-scorecard",
+      "name": "OpenSSF Scorecard",
+      "kind": "tool",
+      "verdict": "declined",
+      "why": "Measures supply-chain posture -- branch protection, signed releases, pinned CI actions, dependency update automation. Real, and the wrong instrument for the question asked: it scores how a project is GOVERNED, not how its code is SHAPED, and most of its checks need a PUBLIC repository to observe (branch protection and release signing are checkable privately, but Scorecard's own scoring model assumes public visibility). `ci.yml` is live now, so a missing CI is no longer part of the case against it -- the repository staying private is.",
+      "trigger": "The repository is pushed public -- Scorecard is the right first instrument the day that happens, ahead of anything in this file.",
+      "recorded_at": "config/vendors.json"
+    },
+    {
+      "id": "pytest-testmon",
+      "name": "pytest-testmon",
+      "kind": "python",
+      "verdict": "watch",
+      "licence": "MIT",
+      "why": "Test-impact analysis, drop-in, per-test coverage mapping -- the textbook answer to a gate that grew 25x. Deliberately NOT adopted yet, and the reason is measured rather than cautious: TIA's accuracy is a function of how decoupled the code is, and core/cli (one module then) defers 174 imports while apiv1.py defers 160, so a coverage map today marks nearly everything as touching nearly everything. Adopting it now would buy a selection tool that selects everything, and then be blamed for missing a regression it was never able to see.",
+      "trigger": "Once the structural work lands: when `openassist quality` reports deferred_imports under ~150 and the largest cycle under ~10, a coverage map starts discriminating and testmon becomes worth its risk.",
+      "recorded_at": "core/quality/sections.py:TOOL_BACKED_MEASURES"
+    },
+    {
+      "id": "radon",
+      "name": "radon",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=6.0",
+      "licence": "MIT",
+      "why": "Cyclomatic complexity and the maintainability index -- the two most-cited maintainability metrics in the industry, and both entirely unmeasured here until the instruments were adopted. It immediately found core/cli's _cmd_memory at CC 110 and put apiv1.py and cli.py at MI 0.0, the floor of the scale. Note radon and ruff's C901 disagree on counts because they count boolean operators differently; this project uses radon throughout and does not reconcile them.",
+      "recorded_at": "core/quality/sections.py:complexity"
+    },
+    {
+      "id": "coverage",
+      "name": "coverage.py",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=7.6",
+      "licence": "Apache-2.0",
+      "why": "THE NAMED SUCCESSOR, ARRIVED. `modules_with_no_test` answers 'is any test aware of this module' -- its own budget note says so in those words, and says plainly what it does NOT answer: whether the module is exercised. It names line coverage as the measure that would and coverage.py as the tool, so this adoption was scoped before it was made. Adopted rather than written for the same reason as ruff, grimp, import-linter and radon: a measurement instrument we wrote ourselves is a measurement nobody outside can check. It changes nothing about how tests run -- a coverage run is the ordinary suite under a tracer -- which is the same line held when pytest-xdist was adopted. TRUTH REPAIR: this row previously claimed the first measurement would be recorded in config/quality-budget.json as `line_coverage` -- it never was. That file's own two-way ratchet (tests/test_quality_budget.py) requires budget == live exactly, which is why it has one writer, set once post-merge, rather than measures lanes update piecemeal -- and coverage was scoped report-only from the start (decision recorded on the diff-cover row above: 'a floor is set after the distribution is known, never before'), so it was never going into a budget file with a floor built in. The number instead rides inside every release tag, written by `core/proposals/gate.py`'s `coverage` step (`coverage report --format=total`, GATE's 11th) into `compose_gate_block`'s evidence -- readable off any tag without re-running the suite, which a static file entry cannot offer since it goes stale the moment the tree changes under it.",
+      "recorded_at": "the release gate tag, every cut (core/proposals/gate.py `coverage` step -> core/proposals/upgrade.py:compose_gate_block)"
+    },
+    {
+      "id": "sonarqube",
+      "name": "SonarQube / SonarCloud",
+      "kind": "platform",
+      "verdict": "declined",
+      "why": "The aggregator over exactly the metrics we now compute directly -- complexity, duplication, coverage, maintainability rating. Its own value is the server: history, cross-project comparison, PR decoration, a team looking at one dashboard. `ci.yml` is wired and pushes land on `origin` routinely now, so this no longer turns on a missing CI host -- it turns on there being no second contributor and no team dashboard to decorate: a single-user repository with no consumer for cross-project comparison. What we DID take from it is its thresholds -- CC 15, 3% duplication -- so the numbers are the industry's even though the platform is not. Its `sonarqube` Claude Code plugin needs a server too.",
+      "trigger": "A second contributor, or a CI host, or the repository going public -- any of the three turns the server's history and PR decoration from overhead into the point.",
+      "recorded_at": "core/quality/sections.py:CC_THRESHOLD"
+    },
+    {
+      "id": "tach",
+      "name": "tach",
+      "kind": "python",
+      "verdict": "declined",
+      "why": "Overlaps import-linter almost exactly -- both enforce module boundaries from a config file over the real import graph. import-linter won on two counts: it prints the full offending import CHAIN rather than just the offending edge, which is what makes a violation actionable in an 81-module cycle; and it is pure Python over grimp, where tach ships a Rust extension, which matters for a project whose runtime dependency list is deliberately empty. Adopting both would be two sources of truth for one invariant.",
+      "trigger": "import-linter's analysis becomes the slow step in the loop (it is 0.3s today), or we need per-module public-API enforcement, which tach does and import-linter does not.",
+      "recorded_at": "core/quality/sections.py:CONTRACTS_PATH"
+    },
+    {
+      "id": "plugin-pr-review-toolkit",
+      "name": "pr-review-toolkit (Claude Code plugin)",
+      "kind": "claude-plugin",
+      "verdict": "adopted",
+      "version": "marketplace: claude-plugins-official, user scope",
+      "licence": "Anthropic official marketplace entry",
+      "why": "Six review agents; `silent-failure-hunter` audits for errors swallowed and reported as success. Two of this project's defect classes — green-light-lying and surface-lies — are exactly that shape and account for a large share of the filed defects. The standing condition is that an install is recorded here.",
+      "recorded_at": "docs/maintainers/README.md"
+    },
+    {
+      "id": "plugin-gopls-lsp",
+      "name": "gopls-lsp (Claude Code plugin)",
+      "kind": "claude-plugin",
+      "verdict": "adopted",
+      "version": "1.0.0, claude-plugins-official, user scope",
+      "licence": "Anthropic official marketplace entry",
+      "why": "Real Go rename/move refactoring for splitting `gateway/` out of one flat package main. It is the component that authorises every tool call; doing that split by hand across 13 files is the wrong place to spend a mistake.",
+      "recorded_at": "docs/maintainers/README.md"
+    },
+    {
+      "id": "plugin-pyright-lsp",
+      "name": "pyright-lsp (Claude Code plugin)",
+      "kind": "claude-plugin",
+      "verdict": "adopted",
+      "version": "1.0.0, claude-plugins-official, user scope",
+      "licence": "Anthropic official marketplace entry",
+      "why": "Type checking across the splits of the 4,106-line API module and the CLI, where the failure mode is a name that silently resolves to the wrong module.",
+      "recorded_at": "docs/maintainers/README.md"
+    },
+    {
+      "id": "plugin-code-simplifier",
+      "name": "code-simplifier (Claude Code plugin)",
+      "kind": "claude-plugin",
+      "verdict": "adopted",
+      "version": "1.0.0, claude-plugins-official, user scope",
+      "licence": "Anthropic official marketplace entry",
+      "why": "Aimed at the blocks now measured over cyclomatic complexity 15 — 95 of them, worst at 110 paths.",
+      "recorded_at": "docs/maintainers/README.md"
+    },
+    {
+      "id": "repomix",
+      "name": "repomix",
+      "kind": "npm",
+      "verdict": "adopted",
+      "version": "1.18.0 (npx, not installed)",
+      "licence": "MIT",
+      "why": "Packs the tree into XML for a review by a model that is not in the room. Adopted rather than written because it already does the three things that make such a bundle usable and a shell script would do all three badly: XML with escaped file content, a real tokeniser count per file (o200k_base), and a size-bounded split into numbered parts. Run through npx and pinned by version, so nothing is installed globally and no runtime path depends on it — `scripts/bundle.sh` is the only caller and it is a build-time tool.",
+      "recorded_at": "scripts/bundle.sh, scripts/repomix.config.json"
+    },
+    {
+      "id": "google-api-python-client",
+      "name": "google-api-python-client + google-auth-oauthlib",
+      "kind": "library",
+      "verdict": "declined",
+      "licence": "Apache-2.0",
+      "why": "Google's own client for the OAuth consent flow. Declined on CUSTODY and WEIGHT, in that order. `google-auth-oauthlib`'s whole convenience is owning the credential store — its documented flow writes `token.json` beside your script — and the one thing the consent flow may not delegate is where the refresh token lives (ADR-007 decision 3, ADR-010 §1: hostd and the Keychain, never core, never a file). It can be pointed at a custom store, at which point what remains is a discovery-document client and ~10 transitive dependencies for two endpoints: the token exchange and the profile probe. This project's whole runtime dependency list is three packages; that is the bar a fourth has to clear.",
+      "trigger": "hostd's Google consent flow needs more than five endpoints, OR Google changes the auth handshake in a way stdlib `urllib` cannot express (a signed-JWT assertion, a mandatory client attestation). Either one makes the discovery client worth its weight and neither is true today.",
+      "recorded_at": "config/connectors/google.json"
+    },
+    {
+      "id": "keyring",
+      "name": "keyring",
+      "kind": "library",
+      "verdict": "declined",
+      "licence": "MIT",
+      "why": "The maintained answer for OS keychains, and normally that settles it. It does not settle it HERE because of which process this is: hostd holds the Anthropic credential and now a connector refresh token, so every third-party package imported into it is a supply-chain path to both. `keyring` discovers its backends through entry points at import time — a plugin loader inside the credential boundary, which is the 'a toolchain nobody can enumerate' failure the vendor registry exists to prevent, in the one process that must stay enumerable. What it does on macOS is `SecItemAdd`/`SecItemCopyMatching`; `hostd/keychain.py` calls those directly through ctypes, four operations, generic passwords only. NOTE THE ROUTE HERE: the first implementation used the `security(1)` CLI to avoid any dependency at all, and that was WRONG — its stdin prompt truncates at 128 bytes and exits 0. This decline is not 'no dependency was needed'; it is 'the framework call is the dependency, and it ships with the OS'.",
+      "trigger": "hostd needs a fifth keychain operation, or needs to run somewhere that is not macOS. Either one means the ctypes module has stopped being four calls and started being a keychain library, at which point using the real one is right.",
+      "recorded_at": "hostd/keychain.py"
+    },
+    {
+      "id": "cryptography",
+      "name": "PyCA cryptography",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=45",
+      "licence": "Apache-2.0 OR BSD-3-Clause",
+      "why": "Authenticated encryption, which Python does not ship. `hashlib` has KDFs and `hmac` has a MAC; there is no AEAD anywhere in the standard library, and assembling one out of those parts is precisely what rail 9 forbids -- 'we will write a thin one ourselves' reads as prudence and bills as a bug backlog, and in this case the bug backlog is the owner's credentials. Used in exactly two places by `core/security/vault.py`: AESGCM for the envelope and Scrypt for the optional passphrase custody. CHOSEN OVER `keyring`, WHICH STAYS DECLINED and for a reason that does not apply here: keyring discovers its backends through entry points at import time, a plugin loader inside the credential boundary. This has no plugin loader, ships wheels for every platform this product targets, and has the best security-response record in the Python ecosystem. It is also what made the vault cross-platform: the alternative considered and rejected was Apple's CommonCrypto through ctypes, which would have worked on this Mac and pinned the shipped product to macOS.",
+      "trigger": "The vault stops needing AEAD -- i.e. custody moves to an external OpenBao or Vault over HTTP and the local encrypted store is retired -- at which point this is a dependency for a code path nobody runs. Also reversed if a CVE lands with no upgrade path, in which case PyNaCl is the pre-considered alternative: one primitive (SecretBox), the same cffi dependency, and it would need the Scrypt call replaced.",
+      "recorded_at": "core/security/vault.py"
+    },
+    {
+      "id": "httpx",
+      "name": "httpx",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=0.28.1",
+      "licence": "BSD-3-Clause",
+      "why": "Promoted from a dev dependency to a runtime one by the container split, not newly adopted -- it has been installed on every machine that ran this product since the suite began, because Starlette's TestClient imports it. That is exactly why nobody noticed it had become a RUNTIME import: core/memory/brains.py:259 reaches for it inside the function that fetches a remote brain, and a deferred import only fails when the branch is taken. On a host that always had it the branch worked; on a slim image without it the failure would arrive at the moment a user asked for a brain rather than at start-up. Kept over urllib because the call it makes wants a timeout, a redirect policy and a streamed body, which is three hand-rolled wrappers around the stdlib, and because it is already the client the suite drives every route through -- so product and test speak one HTTP dialect.",
+      "trigger": "The remote-brain fetch is the only runtime caller. If that path is retired, httpx goes back to the dev group where it spent its first year.",
+      "recorded_at": "pyproject.toml [project].dependencies, core/memory/brains.py:259"
+    },
+    {
+      "id": "tzdata",
+      "name": "tzdata (IANA database, PyPI mirror)",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=2026.3",
+      "licence": "Apache-2.0",
+      "why": "Data, not code: the IANA time zone database, packaged so CPython's stdlib zoneinfo can find it when the operating system carries no /usr/share/zoneinfo tree. A Mac and a full Debian both have one, which is why this product has never needed the package; python:3.13-slim-bookworm does not. Without it every scheduled job raises ZoneInfoNotFoundError at core/jobs/scheduler/job.py:28 and the clock comes up firing nothing -- silently, because this product writes its timezone down rather than inheriting it, so there is no fallback to a machine default to mask the absence. Preferred over apt-get install tzdata because it versions with the lockfile and relocks with everything else, rather than being whatever the base image's package index held on build day.",
+      "trigger": "Nothing here runs on a schedule or renders a local time -- i.e. the scheduler is retired. A move to a base image that ships the system tzdata tree does NOT reverse it: the package is small, and two sources of time zone truth is worse than one.",
+      "recorded_at": "pyproject.toml [project].dependencies, deploy/openassist.Dockerfile"
+    },
+    {
+      "id": "mcp",
+      "name": "MCP Python SDK",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=2.3.0,<3",
+      "licence": "MIT",
+      "why": "The client half of the Model Context Protocol: stdio transport, the initialize handshake, tools/list paging and tools/call, with typed results. It is how the bridge speaks to a room's server; core's own modules import none of it and start no server. Its transitive set (pydantic, anyio, httpx2, starlette, jsonschema, pyjwt, opentelemetry-api and their kin) is permissive (MIT, BSD, Apache-2.0, PSF for the Windows-only pywin32). TWO TRAPS: the SDK reads a server's stdout line without a cap, and it validates what it reads, so a tool with no inputSchema, an image with no mimeType or an initialize with no protocolVersion is a failure rather than something passed through.",
+      "trigger": "A release that changes the stdio client or ClientSession API is pinned out (the upper bound) until the bridge is ported; a licence change away from MIT reverses the adoption.",
+      "recorded_at": "pyproject.toml [project].dependencies, core/rooms/bridge"
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic Python SDK",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=2.3.0,<3",
+      "licence": "Apache-2.0",
+      "why": "How core calls Claude: `core/inference/sdk_anthropic.py` points its `base_url` at hostd's `/v1/anthropic` forward route and presents the turn's capability as `auth_token=`, so the vault's key is put on the call by hostd and never reaches core. It replaced the hand-written Messages client that hostd had. Its transitive set is permissive (httpx2, pydantic, anyio, jiter and docstring-parser are MIT or BSD, opentelemetry-api Apache-2.0) and mostly shared with `mcp`. THREE TRAPS: with no credential passed it falls back to `ANTHROPIC_API_KEY`, so every client is built with an explicit one and `tests/inference/test_sdk.py` fails a build that is not; it requires an `httpx2` client and refuses an `httpx` one, which is why `core.util.hops.httpx2_mounts` exists; and its 2.x line no longer types `temperature` (the API removed sampling from every current model), so core sends it through `extra_body` only where the model still takes it.",
+      "trigger": "A release that changes `messages.stream`, the stream event types or the `auth_token` and `http_client` arguments is pinned out (the upper bound) until `sdk_anthropic` is ported; a licence change away from Apache-2.0 reverses the adoption.",
+      "recorded_at": "pyproject.toml [project].dependencies, core/inference/sdk_anthropic.py"
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI Python SDK",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=3.37.0,<4",
+      "licence": "Apache-2.0",
+      "why": "How core calls every `openai-compat` row (OpenAI, Ollama, a custom endpoint): `core/inference/sdk_openai.py` points its `base_url` at hostd's `/v1/openai/<slug>` forward route and presents the turn's capability as `api_key=`. It replaced the hand-written chat-completions client that hostd had. Its transitive set is the Anthropic SDK's. THREE TRAPS: with no `api_key` it falls back to `OPENAI_API_KEY`, and `OPENAI_ORG_ID` and `OPENAI_PROJECT_ID` always ride along as headers, which hostd drops; it requires an `httpx2` client; and the SDK's accumulating `stream()` helper assumes OpenAI's own chunk shapes while compatible servers vary (an index missing, an id on every piece), so core folds the raw chunks itself.",
+      "trigger": "A release that changes `chat.completions.with_raw_response`, the chunk types or the `api_key` and `http_client` arguments is pinned out (the upper bound) until `sdk_openai` is ported; a licence change away from Apache-2.0 reverses the adoption.",
+      "recorded_at": "pyproject.toml [project].dependencies, core/inference/sdk_openai.py"
+    },
+    {
+      "id": "docker-py",
+      "name": "Docker SDK for Python (docker-py)",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=7.2,<8",
+      "licence": "Apache-2.0",
+      "why": "How the rooms broker starts, inspects and removes one container per task through the Engine's unix socket, instead of a hand-written Engine client. Its transitive set is requests, urllib3 and charset-normalizer (Apache-2.0, MIT), new to the lock. THE SOCKET IT SPEAKS TO IS ROOT ON THE HOST, so exactly one module, `core/rooms/adapters/engine.py`, calls it (`recipe.py` imports its value types; `tests/architecture/test_docker_only_in_the_broker.py`), and the broker's policy (image allow-list, mount roots, no host network, no privilege, no capability) is ours, applied before any call reaches it. The same image carries the library in every service of the stack; it is inert without the socket, which compose mounts into the `rooms` service alone.",
+      "trigger": "A release that changes `containers.create`, `Container.reload` or the `DockerClient(base_url=)` constructor is pinned out (the upper bound) until the engine adapter is ported; a licence change away from Apache-2.0 reverses the adoption. Moved to an extra and a rooms-only image if the shared image's attack surface is judged to outweigh one lock and one Dockerfile.",
+      "recorded_at": "pyproject.toml [project].dependencies, core/rooms/adapters/engine.py, core/rooms/adapters/recipe.py"
+    },
+    {
+      "id": "pyyaml",
+      "name": "PyYAML",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=6.0",
+      "licence": "MIT",
+      "why": "Dev-only, and the product never parses YAML at runtime -- the one YAML file in this tree is docker-compose.yml, which Docker reads. It is here so that tests/deploy/test_compose.py can assert the compose file's claims WITHOUT a Docker daemon: that exactly one service publishes a port and it is pinned to loopback, that the publish spec is a literal rather than an interpolation of the very variable the containers set to 0.0.0.0, that the room holds no bearer that would let it decide an approval, and that nothing under deploy/ carries an unqualified `down -v` -- which would destroy the secrets volume holding the only copy of the vault's master key. Those four were behind an importorskip first and silently skipped on a machine without the package, which is the failure mode the rule about skipped tests exists for. Chosen over tomllib/json because the file is YAML and over shelling out to `docker compose config` because the point is to hold on a machine with no daemon.",
+      "trigger": "The compose file stops being the deployment description -- i.e. this moves to Kubernetes manifests or a Compose spec parser ships in the stdlib. Not reversed by the product gaining a YAML config: that would be a reason to reconsider the config format, not this dependency.",
+      "recorded_at": "pyproject.toml [dependency-groups].dev, tests/deploy/test_compose.py"
+    },
+    {
+      "id": "instrument-sans",
+      "name": "Instrument Sans",
+      "kind": "asset",
+      "verdict": "retired",
+      "version": "v4",
+      "licence": "OFL-1.1",
+      "why": "RETIRED: the prototype rebuild made Manrope the interface face and Newsreader the editorial voice; no @font-face and no reference to Instrument Sans remains anywhere in frontend/src or core/ui/static/tokens.css, so the woff2 and its OFL-1.1 licence text were removed (recoverable from git history only). The interface face — every label, button, table header and paragraph of body text the product renders. It replaces the `system-ui` stack, which was never a choice so much as the absence of one: it renders as SF on a Mac, Segoe on a Windows guest and something else again in a screenshot, so the interface had no fixed identity and nothing about its spacing could be tuned. One variable file covers 400 through 600, so weight becomes a design axis that costs no extra request. SELF-HOSTED at core/ui/static/fonts/ with its licence beside it, never a font-host link, for the same reason the serif is: this product answers on loopback and a CDN <link> would make the user's browser fetch a third party to render its own interface — a privacy leak on every page load and a fallback-font screen the first time it opens offline. Latin subset only; the interface has no other script to set.",
+      "recorded_at": "removed; core/ui/static/fonts/instrument-sans-latin.woff2 and OFL-instrument-sans.txt exist in git history only"
+    },
+    {
+      "id": "manrope",
+      "name": "Manrope",
+      "kind": "asset",
+      "verdict": "retired",
+      "version": "revision unrecorded",
+      "licence": "OFL-1.1",
+      "why": "RETIRED: the Clarity theme (prototype v2) speaks in the system font stack, so the @font-face blocks, the woff2 files and the OFL licence text were removed from core/ui/static (recoverable from git history only). Self-hosted and never a font-host link, because this product answers on loopback.",
+      "recorded_at": "removed with the Clarity theme; core/ui/static/fonts/ exists in git history only"
+    },
+    {
+      "id": "newsreader",
+      "name": "Newsreader",
+      "kind": "asset",
+      "verdict": "retired",
+      "version": "revision unrecorded",
+      "licence": "OFL-1.1",
+      "why": "RETIRED: the Clarity theme (prototype v2) speaks in the system font stack, so the @font-face blocks, the woff2 files and the OFL licence text were removed from core/ui/static (recoverable from git history only). Self-hosted and never a font-host link, because this product answers on loopback.",
+      "recorded_at": "removed with the Clarity theme; core/ui/static/fonts/ exists in git history only"
+    },
+    {
+      "id": "dm-mono",
+      "name": "DM Mono",
+      "kind": "asset",
+      "verdict": "retired",
+      "version": "v16",
+      "licence": "OFL-1.1",
+      "why": "RETIRED: the Clarity theme (prototype v2) speaks in the system font stack, so the @font-face blocks, the woff2 files and the OFL licence text were removed from core/ui/static (recoverable from git history only). Self-hosted and never a font-host link, because this product answers on loopback.",
+      "recorded_at": "removed with the Clarity theme; core/ui/static/fonts/ exists in git history only"
+    },
+    {
+      "id": "radix-dropdown-menu",
+      "name": "@radix-ui/react-dropdown-menu",
+      "kind": "npm",
+      "verdict": "declined",
+      "version": "",
+      "licence": "MIT",
+      "pinned_exactly": false,
+      "why": "The maintained answer to a menu, declined for the one we have. The conversation list's kebab is two buttons and a portal; what this package is for -- submenus, typeahead, a roving tabindex across a dozen items, collision-aware placement -- is not what a rename-and-delete menu needs, and the module that imports it sits on the first-paint path, which is the same constraint that sent the palette's Radix half lazy. `@radix-ui/react-dialog` stays adopted for the thing it is genuinely hard to hand-roll: the focus trap, scroll lock and aria-modal of a real dialog. A menu is not a dialog -- it never blocks what is behind it, and the turn streaming behind the row keeps streaming.",
+      "recorded_at": "docs/specs/6-interface.md",
+      "trigger": "A menu in this product needs a SUBMENU, typeahead, or placement that has to avoid a collision -- or a second surface wants one, which is the point at which hand-rolled focus handling starts being maintained in two places."
+    },
+    {
+      "id": "openpyxl",
+      "name": "openpyxl",
+      "kind": "pypi",
+      "verdict": "declined",
+      "version": "",
+      "licence": "MIT",
+      "pinned_exactly": false,
+      "why": "The maintained kernel for xlsx, declined for the sliver we need. It is a read-write object model — cell types, styles, formulas, charts — and the document aperture needs forty lines of read-only text extraction that `zipfile` + `xml.etree` already cover (`core/memory/sheets.py`, the portable lane the backlog row itself named). Adopting a kernel to use a sliver puts the whole kernel under CVE watch for the sliver's sake.",
+      "trigger": "a real workbook the pure reader misreads — adopt, pin, and delete sheets.py the same day."
+    },
+    {
+      "id": "python-pptx",
+      "name": "python-pptx",
+      "kind": "pypi",
+      "verdict": "declined",
+      "version": "",
+      "licence": "MIT",
+      "pinned_exactly": false,
+      "why": "The maintained kernel for pptx, declined for the same sliver argument as openpyxl one row up — and it pulls lxml, a compiled dependency, where `core/memory/slides.py` reads slide text runs with the stdlib in-process.",
+      "trigger": "a real deck the pure reader misreads — adopt, pin, and delete slides.py the same day."
+    },
+    {
+      "id": "mkdocs-material",
+      "name": "Material for MkDocs",
+      "kind": "python",
+      "verdict": "adopted",
+      "version": ">=9.5",
+      "licence": "MIT",
+      "why": "Renders docs/ as a searchable site on localhost with native mermaid, and its build doubles as the broken-link check (make docs-check). Optional group: nothing in the suite, the gate or the product imports it. Chosen over a hosted wiki because the docs live and are reviewed beside the code they describe; chosen over a database-backed wiki (Wiki.js, BookStack, Outline) because those hold the content themselves, which is a second source of truth that drifts from the repo.",
+      "recorded_at": "pyproject.toml (dependency-groups.docs)"
+    }
+  ]
+}

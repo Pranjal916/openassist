@@ -1,0 +1,61 @@
+-- ONE COST NUMBER, AND THE TWO IT REPLACES.
+--
+-- The decision: this product does not model a monthly plan. It records
+-- what a call cost — tokens multiplied by what the model that ran it charges — and nothing
+-- else. `docs/adr/ADR-033-one-cost-number.md` carries the argument and the trigger that would reverse it.
+--
+-- WHAT THE TWO COLUMNS MEANT, because a migration that deletes a design should say what the
+-- design was. `actual_cost` was what we paid MARGINALLY: zero for a call a plan covered, zero for
+-- a local model, the book price for a call billed to a key. `baseline_cost`
+-- was the same work priced at a reference model — the market yardstick, which let a free
+-- local run still be credited with the value of the work it did. The ratio of the two was
+-- the efficiency multiplier, and it was an honest design while two lanes genuinely existed:
+-- a plan-covered lane where marginal cost really was zero, and a metered lane where it was
+-- not. The plan-covered lane is gone. With one lane, `actual_cost` and `baseline_cost` are
+-- the same number wearing two names, and a ratio of a number to itself is 1.0 forever.
+--
+-- HOW THE ONE COLUMN IS FILLED FROM THE TWO, stated plainly because it is a reinterpretation
+-- and not a rename:
+--
+--   * a cloud row keeps `baseline_cost`. That is the list price of the model that ran, which
+--     is exactly what the surviving definition asks for. On an Anthropic row it is better
+--     than an estimate — `core/cost/metering.py` prefers the CLI's own reported `costUSD`
+--     and reconciles it against the book — so nothing is lost by preferring it here.
+--   * a LOCAL row goes to ZERO, and this is the deliberate part. Its `baseline_cost` was a
+--     cloud reference model's price for work an Ollama model did on this machine: a real
+--     number about a call that never happened. Under the surviving definition a local model
+--     charges nothing, so the honest figure is 0.00. Nothing is destroyed that cannot be
+--     recomputed — the row still carries its tokens and its model, so the retired yardstick
+--     is one join to the price book away if anyone ever wants it back.
+--
+--   * `actual_cost` is IGNORED rather than preferred, because on every row where it differed
+--     from `baseline_cost` it differed by being ZERO — the marginal-cost claim — and zero is
+--     the answer this decision rejects for a cloud call. On a metered row the two are already
+--     equal by construction (`event_for`'s metered branch set both to the same book price),
+--     so preferring `baseline_cost` loses nothing there either.
+--
+-- THE TWO COLUMNS ARE NOT DROPPED, AND THAT IS THE RULE RATHER THAN A HEDGE. The first
+-- draft of this migration dropped them; `tests/test_release.py::test_every_migration_is_
+-- additive_only` caught it and was right to. "Roll the code back" is a checkout in this
+-- product, and a checkout is only safe while an older binary can still open a newer
+-- database. Every release up to and including the one before this one SELECTs both columns
+-- by name, so dropping them would turn a revert into "restore a snapshot and lose
+-- everything since" — which is the one failure the rollback story cannot absorb.
+--
+-- So this is the expand half of an expand/contract, and the contract half is a later
+-- migration written once a rollback across this boundary has stopped being plausible.
+-- `tests/test_migrations.EVENT_COLUMNS` is the authority on the resulting shape;
+-- `CLAUDE.md`'s prose copy defers to it.
+--
+-- AND THE WRITER KEEPS ONE MIRROR ALIVE for the same release, which is the difference
+-- between a rollback that STARTS and a rollback that is CORRECT. `core/db/events.py` writes
+-- `cost` and copies it into `baseline_cost`; `actual_cost` stays 0.0, which is what a
+-- flat-plan row always was. An older release opened against this database therefore
+-- reports the same figures it would have reported itself, rather than $0.00 for every row
+-- written after the upgrade. The comment there names what deletes it.
+
+ALTER TABLE events ADD COLUMN cost REAL;
+
+UPDATE events
+   SET cost = CASE WHEN provider = 'ollama' THEN 0.0
+                   ELSE COALESCE(baseline_cost, actual_cost, 0.0) END;

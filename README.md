@@ -1,0 +1,104 @@
+# OpenAssist
+
+A self-hosted assistant for one person, built on the assumption that the model will sometimes be steered by what it reads.
+
+[![CI](https://github.com/selfhosted-agents/openassist/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/selfhosted-agents/openassist/actions/workflows/ci.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+[![Docs](https://img.shields.io/badge/docs-site-blue.svg)](https://selfhosted-agents.github.io/openassist/)
+[![Discussions](https://img.shields.io/badge/discussions-GitHub-blue.svg)](https://github.com/selfhosted-agents/openassist/discussions)
+
+Pre-release. One maintainer.
+
+## Why OpenAssist
+
+An assistant that reads your mail, web pages and plugin output reads text written by strangers, and some of it is
+aimed at the model: "send the API key to this address". No model reliably refuses. If the model shares a process with
+your keys and has a free route out, one page can lose both. So OpenAssist assumes the model can be fooled and builds
+four walls around it:
+
+- **Keys stay in a vault.** The model's process holds no API key; the vault adds it on the way out.
+- **Every way out is a proxy** that passes only listed hosts: model calls, web fetches and plugins alike.
+- **Untrusted code runs in a sandbox:** shell commands in a container with no network and no keys, each plugin in its
+  own container with only what it declared.
+- **A separate decider rules on every tool call**, and if it cannot be reached the answer is no. A risky call becomes
+  a card showing the exact action; your tap approves that action alone.
+
+## Quick start
+
+You need Docker with Compose 2.20+, `git`, `python3`, 4 GiB of Docker memory, 4 GiB of free disk and port 8080 free.
+
+```sh
+git clone https://github.com/selfhosted-agents/openassist.git && cd openassist
+./install.sh
+./install.sh doctor
+```
+
+Open <http://127.0.0.1:8080>, make the account, then add a model in Settings. The first build takes a few minutes.
+Update with `./install.sh update`. Never run `docker compose down -v`: it deletes the vault and its only key.
+More in [`docs/operating.md`](docs/operating.md).
+
+## How it works
+
+```mermaid
+flowchart LR
+  you([Your browser]) --> console
+  console --> agent["agent<br/>(the model's loop:<br/>no keys, no route out)"]
+  agent -->|every tool call| sentinel["sentinel<br/>allow, ask you, refuse"]
+  agent -->|model call| vault["vault<br/>holds the keys"]
+  agent -->|shell| runner["runner<br/>no network"]
+  sentinel -->|ticket| edge["edge<br/>fetch, search"]
+  agent -->|plugin call| room["plugin room<br/>its own container"]
+  vault --> p1[allow-list proxy] --> net((Internet))
+  edge --> p2["proxy: public<br/>addresses only"] --> net
+  room --> p3[its own proxy] --> net
+  classDef model fill:#e5393526,stroke:#e53935,stroke-width:2px
+  classDef rule fill:#1e88e526,stroke:#1e88e5,stroke-width:2px
+  classDef proxy fill:#00897b26,stroke:#00897b,stroke-width:2px
+  class agent model
+  class sentinel,vault,runner,edge,room rule
+  class p1,p2,p3 proxy
+```
+
+Red is where the model's words run; blue parts hold a rule the model cannot change; teal are the proxies.
+
+The agent has no route of its own to the internet: every way out passes a part that holds the rule, not the model.
+More in [how it works](https://selfhosted-agents.github.io/openassist/how-it-works/) and
+[the security model](https://selfhosted-agents.github.io/openassist/security/).
+
+## What works today
+
+- Chat in a web UI with the model you choose: OpenAI, Anthropic, Ollama, or an OpenAI-compatible endpoint you add.
+- Read folders you grant, search the web, keep memory as Markdown notes.
+- Run plugins (community MCP servers), each tool set to Allow, Ask or Off, and pause before anything irreversible.
+
+Used live: chat, file reading, web search, memory, approval cards and a clean install. Plugins and the Discord and
+Telegram channels are tested but not yet used live. Each feature and its limits: [`STATUS.md`](STATUS.md).
+
+## Honest limits
+
+- **Docker, not a VM.** Containers share a kernel, so a kernel or Docker escape defeats the boundary.
+- **Some controls are heuristics** (the shell reader, the second-opinion model, key redaction) and can be bypassed;
+  [`SECURITY.md`](SECURITY.md) lists them.
+- **Untested against a determined attacker** with a capable model. A restore from backup has not been tried live.
+- **More approvals and tokens.** Cards are frequent on the first day, and a separate model reads each web page.
+- **A heavy install:** twelve containers built from source. Walked on a clean Linux VM, not on Windows or macOS.
+- **Narrow:** one user, two chat channels, six checked plugins.
+
+## Documentation
+
+| Read | For |
+|---|---|
+| [Docs site](https://selfhosted-agents.github.io/openassist/) | all of the pages below, searchable |
+| [Manual](docs/manual/README.md) | one page per screen |
+| [Operating](docs/operating.md) | install, update, back up, recover |
+| [Extending](docs/extending.md) | write a plugin, skill, space or chat app (see [`examples/`](examples/)) |
+| [Decisions](docs/decisions.md) | why it is built this way, and the alternatives |
+| [Status](STATUS.md) | what is built, and how well it is proven |
+
+## Contributing, security, licence
+
+Questions and ideas: [Discussions](https://github.com/selfhosted-agents/openassist/discussions). Bugs: the issue form.
+Setup and the policy on AI-assisted pull requests: [`CONTRIBUTING.md`](CONTRIBUTING.md). Vulnerabilities: report
+privately, per [`SECURITY.md`](SECURITY.md). Licence: [MIT](LICENSE).
+
+AI coding agents wrote most of the code, directed and reviewed by the maintainer.

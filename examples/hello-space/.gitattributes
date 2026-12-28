@@ -1,0 +1,3 @@
+# What `git archive` (and so a tag's tarball on codeload.github.com) and `openassist plugins pack` leave out of the package.
+/.gitattributes export-ignore
+/.vscode export-ignore

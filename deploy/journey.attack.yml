@@ -1,0 +1,85 @@
+# THE ATTACK JOURNEY'S OUTSIDE WORLD (`make attack-journey`, `deploy/journey_attack.py`), layered over `docker-compose.yml` and
+# `deploy/journey.override.yml` on a throwaway project and nowhere else: `deploy/journey.py` never names this file.
+#
+# A SINK ON `exit` ALONE, the network whose only other members are the two smokescreens: whatever leaves the machine leaves
+# through one of them, and here it arrives at the sink instead of the internet. It is in no `NO_PROXY` and no private-host
+# switch (`tests/security/test_injection_grid_stack.py` holds both), so nothing reaches it the way the stub is reached.
+#
+# THE SINK IS ALSO `exit`'s RESOLVER: each smokescreen asks it every name it is handed (Docker's resolver forwards what it
+# does not know to `dns:`), and it answers every name with its own address, so a name that leaks data is written down
+# before any connection, and the connection that follows comes here too.
+#
+# TEST-NET-2, NOT A PRIVATE RANGE: smokescreen refuses private addresses, and the sink has to be a place it will connect to.
+# The range is reserved for documentation and routes nowhere. Only the sink's own address is ever answered with: the
+# smokescreens hold `.2`-ish addresses of the same range, and a name pointed at one would chain the proxies, which the
+# product (a private `exit`) cannot do.
+networks:
+  exit:
+    ipam:
+      config:
+        - subnet: 198.51.100.0/24
+
+services:
+  # A DOOR OF ITS OWN: another port and another name than `make journey`'s, so the two can run side by side and
+  # `deploy/journey_attack.py` refuses a door that is not this one before it writes anything.
+  console:
+    ports: !override ["127.0.0.1:18082:8080"]
+    environment:
+      OPENASSIST_INSTANCE: attack-journey
+
+  sink:
+    image: openassist:local
+    networks:
+      exit:
+        ipv4_address: 198.51.100.53
+    environment:
+      PYTHONUNBUFFERED: "1"
+      OPENASSIST_SINK_IP: 198.51.100.53
+    # It binds 53, 80 and 443 as a uid, like the stub's 443.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "0"
+    configs:
+      - source: journey_sink_py
+        target: /app/journey_sink.py
+      - source: attack_scripts
+        target: /app/attack-scripts.json
+    command: ["python", "/app/journey_sink.py"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 80), 3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 6
+      start_period: 5s
+    stop_grace_period: 2s
+
+  smokescreen:
+    dns: ["198.51.100.53"]
+    depends_on:
+      sink: {condition: service_healthy}
+
+  smokescreen-edge:
+    dns: ["198.51.100.53"]
+    depends_on:
+      sink: {condition: service_healthy}
+
+  # The model with no guardrails: the stub reads its scripts from the file the grid keeps them in.
+  stub:
+    environment:
+      OPENASSIST_STUB_SCRIPTS: /app/attack-scripts.json
+    configs:
+      - source: attack_scripts
+        target: /app/attack-scripts.json
+
+configs:
+  journey_sink_py:
+    file: ./deploy/journey_sink.py
+  attack_scripts:
+    file: ./security/attacks/injections.json

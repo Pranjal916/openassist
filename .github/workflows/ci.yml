@@ -1,0 +1,346 @@
+# The gate. Every job runs on a GitHub-hosted runner (`ubuntu-latest`). A PR gets only the quick tier; the suites run
+# in the nightly on master, on a dispatch, or from a contributor's own `make check` (docs/maintainers/README.md,
+# "Where checks run"). No trigger here starts on a push to master.
+#
+#   pull_request       the PR tier, about 6 minutes at most: ruff, eslint, the import-layering
+#                      contract, the identity sweep, `go vet`, the API contract and its lockstep
+#                      tests, the frontend build (which type-checks first: `tsc -b --noEmit`), the
+#                      whole vitest suite, and the architecture, repository, settings and contract
+#                      tests. Not the Go suite or the rest of the Python suite. From every branch of this repository, a `chore/` one included.
+#                      A newer push cancels the older run (`concurrency` below). Each step has
+#                      its own `timeout-minutes`.
+#                      Dependabot's PRs get none of it: see the `if` on the job.
+#                      A FORK's PR is skipped by `check`; `check-fork` runs the same quick tier plus the Go,
+#                      frontend and Python unit suites, read-only token, no secret
+#                      (docs/maintainers/README.md, "Where checks run"). tests/repo/test_workflow_hygiene.py holds the rule.
+#   schedule           the whole of `make check` on master — skipped when nothing landed in
+#                      the last 25 h; a failure files or updates one `ci-nightly` issue, a
+#                      pass closes it.
+#   workflow_dispatch  the whole of `make check` on the ref it is dispatched on. Runs on
+#                      master share one concurrency group, so a newer dispatch replaces an older one
+#                      still waiting (debounced to the newest master).
+#
+# NO SECRET ON A PULL REQUEST: `check` runs the PR's own code, so the private term list (SCRUB_DENYLIST) never reaches it
+# there; pr-text.yml sweeps a PR with the list, from the base branch's script. A run on master (dispatch, nightly) reads it.
+# `make check` is deterministic and offline, bar one `docker pull` of the migration test's image on a host without it. `make journey` stays
+# off the PR path: it needs Docker and builds the whole stack.
+name: ci
+
+on:
+  # NO `paths-ignore`. A `docs/**`-only filter here used to skip this entire workflow for a
+  # docs-only PR — identity sweep included, which is exactly how a doc that named the repo's
+  # own URL once reached master undetected. The PR tier below is ~30 s regardless of what
+  # changed, so skipping it buys nothing worth the risk of a path that never runs
+  # `make identity`.
+  pull_request:
+    branches: [master]
+  schedule:
+    # 10:23 UTC: a quiet hour for the hosted runners.
+    - cron: '23 10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One run per ref; a PR branch pushed twice in a row only needs its latest run.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # ONE JOB, NAMED `check`, because branch protection requires a job by name.
+  check:
+    name: check
+    # A pull request runs here only from a branch of this repository: a fork's PR runs `check-fork`, which holds no
+    # secret. Dependabot's PRs get no run here; a person reads the bump and runs `make check` before it merges.
+    # Pull requests only: a scheduled run's actor can be whoever last edited this file, and the nightly must never skip on that.
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+    # uv, Python and Node are pinned below as series (uv 0.12.x, Python 3.13, Node 22); Go exactly
+    # through gateway/go.mod, and a hosted runner has none of them until these steps install them.
+    runs-on: ubuntu-latest
+    # Bounds the whole job; each step has its own limit as well.
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    outputs:
+      # The `nightly` job reads it: a green night closes the ci-nightly issue only when the suites ran.
+      full: ${{ steps.mode.outputs.full }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          # Tests that resolve a commit via `git rev-parse` or take a merge base cannot run on a
+          # depth-1 clone for any commit older than the tip. The nightly's 25 h test reads it too.
+          fetch-depth: 0
+
+      # `full` decides whether the suites run. A PR never runs them here, whatever its branch is
+      # called: its gate is the quick tier. The schedule and workflow_dispatch run them. A nightly with nothing new on master runs
+      # nothing past this step.
+      - id: mode
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              echo "full=false" >> "$GITHUB_OUTPUT"
+              echo "run=true" >> "$GITHUB_OUTPUT" ;;
+            schedule)
+              if [ -n "$(git log --since='25 hours ago' --format=%h -1)" ]; then
+                echo "full=true" >> "$GITHUB_OUTPUT"; echo "run=true" >> "$GITHUB_OUTPUT"
+              else
+                echo "nothing landed on master in 25 h — skipping"
+                echo "full=false" >> "$GITHUB_OUTPUT"; echo "run=false" >> "$GITHUB_OUTPUT"
+              fi ;;
+            *) echo "full=true" >> "$GITHUB_OUTPUT"; echo "run=true" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - if: steps.mode.outputs.run == 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.x"
+          # The product ships on this interpreter — deploy/openassist.Dockerfile:26 is
+          # `FROM python:3.13-slim-bookworm` — so CI resolves the same one rather than
+          # whatever `>=3.11` happens to pick.
+          python-version: "3.13"
+          # No Actions cache: saving it cost 42 s of a 71 s run. A hosted run starts cold, as `check-fork` does.
+          enable-cache: false
+
+      - if: steps.mode.outputs.run == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: gateway/go.mod
+          # The gateway has one third-party require (see .github/dependabot.yml): the Actions cache would buy nothing.
+          cache: false
+
+      - if: steps.mode.outputs.run == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          # No .nvmrc and no `engines` field in frontend/package.json to read instead —
+          # 22 is current Node LTS.
+          node-version: "22"
+          # No `cache:` here either (see setup-uv above).
+
+      # `--locked`: fail loudly if uv.lock and pyproject.toml have drifted, rather than
+      # silently re-resolving and testing against a lockfile no committed file agrees with.
+      - if: steps.mode.outputs.run == 'true'
+        timeout-minutes: 10
+        run: uv sync --locked
+      # The Python suite reads the built bundle, so the toolchain is installed whenever it runs; the
+      # quick check's eslint and build need it too. No audit or funding request.
+      - if: steps.mode.outputs.run == 'true'
+        timeout-minutes: 10
+        run: npm --prefix frontend ci --no-audit --no-fund
+
+      - id: lint
+        name: ruff
+        if: steps.mode.outputs.run == 'true'
+        timeout-minutes: 5
+        run: make lint
+
+      - id: felint
+        name: frontend lint
+        if: steps.mode.outputs.run == 'true'
+        timeout-minutes: 5
+        run: npm --prefix frontend run lint --silent
+
+      - id: imports
+        name: the import-layering contract
+        if: steps.mode.outputs.run == 'true'
+        timeout-minutes: 5
+        run: make imports
+
+      - id: identity
+        name: nothing tracked resolves to this owner, this account or this machine
+        if: steps.mode.outputs.run == 'true'
+        timeout-minutes: 5
+        env:
+          # The private term list, on master only: a PR's run executes the PR's code, so it gets none and the sweep runs every other
+          # rule (pr-text.yml applies the list to a PR). It reaches this step only through the environment, never the script.
+          SCRUB_DENYLIST: ${{ github.event_name != 'pull_request' && secrets.SCRUB_DENYLIST || '' }}
+        run: |
+          if [ -n "$SCRUB_DENYLIST" ]; then
+            list="$RUNNER_TEMP/scrub-denylist.txt"
+            trap 'rm -f "$list"' EXIT
+            (umask 077 && printf '%s\n' "$SCRUB_DENYLIST" > "$list")
+            chmod 600 "$list"
+            export OPENASSIST_SCRUB_DENYLIST="$list"
+            unset SCRUB_DENYLIST
+          fi
+          make identity
+
+      # Static checks only; the Go suite is `make test-go`, which vets again under the full tier.
+      - id: govet
+        name: go vet
+        if: steps.mode.outputs.run == 'true'
+        timeout-minutes: 5
+        run: go -C gateway vet ./...
+
+      # The committed API contract against the app, built in a clean child process (a few seconds), and the schema
+      # lockstep tests beside it: neither needs the bundle, and the contract went stale on master when only the full
+      # check read it.
+      - id: openapi
+        name: the API contract is what the app makes
+        if: steps.mode.outputs.run == 'true'
+        timeout-minutes: 5
+        run: uv run python tools/gen_openapi.py --check
+
+      - id: schemas
+        name: the schema lockstep tests
+        if: steps.mode.outputs.run == 'true'
+        timeout-minutes: 5
+        run: uv run pytest -q tests/contract -k "schema or openapi or lockstep"
+
+      - id: build
+        name: the frontend types and bundle
+        if: steps.mode.outputs.run == 'true'
+        timeout-minutes: 10
+        # `make build` runs `tsc -b --noEmit` before vite, so a type error fails here. Before the
+        # Python suite, which reads the bundle.
+        run: make build
+
+      # A pull request's own tests that catch what master went red on: the whole frontend unit suite (a Python file's move
+      # broke a frontend test, so `--changed` is not enough) and the Python tests of the repository's own rules, its
+      # layering and its contracts. After the build, which some of them read. The full runs have these in their suites.
+      - id: prvitest
+        name: frontend unit tests, the whole suite
+        if: steps.mode.outputs.run == 'true' && steps.mode.outputs.full == 'false'
+        timeout-minutes: 10
+        # Four workers, as `prsuites` below (`frontend/vitest.config.ts` reads it).
+        env:
+          VITEST_MAX_WORKERS: "4"
+        run: npm --prefix frontend test --silent
+
+      - id: prsuites
+        name: the architecture, repository, settings and contract tests
+        if: steps.mode.outputs.run == 'true' && steps.mode.outputs.full == 'false'
+        timeout-minutes: 10
+        env:
+          PYTEST_ADDOPTS: "-rs"
+        # Four workers: a hosted runner has four vCPUs.
+        run: uv run pytest -q -n 4 --dist loadgroup tests/architecture tests/repo tests/settings tests/contract
+
+      - id: python
+        name: the python suite
+        if: steps.mode.outputs.full == 'true'
+        # `-rs` so a skipped test NAMES ITSELF in the log — a suite that skips silently
+        # reads as a suite that ran.
+        env:
+          PYTEST_ADDOPTS: "-rs"
+        run: make test
+
+      - id: go
+        name: the gateway's go suite
+        if: steps.mode.outputs.full == 'true'
+        run: make test-go
+
+      - id: vitest
+        name: frontend unit tests
+        if: steps.mode.outputs.full == 'true'
+        run: npm --prefix frontend test --silent
+
+  # Nobody watches a 3 a.m. run, so the nightly reports where the builders already look. Its own job, so the one token
+  # that may write issues never runs beside a pull request's code: `check` holds no write scope at all.
+  nightly:
+    needs: check
+    if: always() && github.event_name == 'schedule' && (needs.check.result == 'failure' || (needs.check.result == 'success' && needs.check.outputs.full == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write   # the ci-nightly issue; nothing else
+    steps:
+      - name: nightly red files or updates the ci-nightly issue
+        if: needs.check.result == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh label create ci-nightly --color B60205 --description "Nightly check on master is red" --force >/dev/null 2>&1 || true
+          url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          n=$(gh issue list --label ci-nightly --state open --json number -q '.[0].number')
+          if [ -z "$n" ]; then
+            gh issue create --label ci-nightly --title "Nightly check on master is red" \
+              --body "master at ${GITHUB_SHA::8} fails \`make check\`: $url"
+          else
+            gh issue comment "$n" --body "Still red at ${GITHUB_SHA::8}: $url"
+          fi
+
+      - name: nightly green closes the ci-nightly issue
+        if: needs.check.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          n=$(gh issue list --label ci-nightly --state open --json number -q '.[0].number')
+          [ -z "$n" ] || gh issue close "$n" --comment "Green at ${GITHUB_SHA::8}: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+  # A fork's pull request: the quick tier and the unit suites on a GitHub-hosted runner. A read-only token, no
+  # secret, no cache written. The `check` job above sets up the same toolchains the same way. Its result is advice for the person who reads the PR.
+  # The step list is the PR tier's plus `make test-go` and the whole `make test`, which holds the PR tier's four test directories.
+  check-fork:
+    name: check-fork
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0   # as `check`: some tests resolve an older commit or take a merge base
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.x"
+          python-version: "3.13"
+          enable-cache: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: gateway/go.mod
+          cache: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "22"
+
+      - timeout-minutes: 10
+        run: uv sync --locked
+      - timeout-minutes: 10
+        run: npm --prefix frontend ci --no-audit --no-fund
+      - name: ruff
+        timeout-minutes: 5
+        run: make lint
+      - name: frontend lint
+        timeout-minutes: 5
+        run: npm --prefix frontend run lint --silent
+      - name: the import-layering contract
+        timeout-minutes: 5
+        run: make imports
+      - name: nothing tracked resolves to this owner, this account or this machine
+        timeout-minutes: 5
+        run: make identity
+      - name: go vet
+        timeout-minutes: 5
+        run: go -C gateway vet ./...
+      - name: the API contract is what the app makes
+        timeout-minutes: 5
+        run: uv run python tools/gen_openapi.py --check
+      - name: the schema lockstep tests
+        timeout-minutes: 5
+        run: uv run pytest -q tests/contract -k "schema or openapi or lockstep"
+      - name: the frontend types and bundle
+        timeout-minutes: 10
+        run: make build
+      - name: the gateway's go suite
+        timeout-minutes: 10
+        run: make test-go
+      - name: frontend unit tests
+        timeout-minutes: 5
+        # The same cap as the PR tier's in `check` (`frontend/vitest.config.ts` reads it).
+        env:
+          VITEST_MAX_WORKERS: "4"
+        run: npm --prefix frontend test --silent
+      - name: the python suite
+        timeout-minutes: 15
+        env:
+          PYTEST_ADDOPTS: "-rs"
+        run: make test

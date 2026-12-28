@@ -1,0 +1,106 @@
+{
+  "caveat": "A community server with one maintainer runs in a room with a one-hour Gmail access token that OpenAssist mints when the room starts, and for that hour can read all of your mail and create drafts. The refresh token and the OAuth client stay in OpenAssist's vault. The token's gmail.compose scope can also send: the server has no send tool and none is offered, and the token's remaining power is bounded by that scope, the room's egress to Gmail alone, the hour and your revocation. Each draft is a card with its recipients, subject and body.",
+  "deny_url_classes": [],
+  "egress": [
+    "gmail.googleapis.com"
+  ],
+  "fs": [],
+  "identity": {
+    "digest": "f46385f919f93903b0e371231e7afc7e13025eacf5c7caee2a4f25996058779c",
+    "name": "gmail-mcp",
+    "version": "0.7.0"
+  },
+  "irreversible": [
+    "create_draft"
+  ],
+  "isolation": "room",
+  "pins": {
+    "closure": "abababababababababababababababababababababababababababababababab",
+    "manifest": "74c28a65b952d9591ee71269e2644abb4ffd7ea49ee3d851a34ea9453a89b3b8",
+    "tools": [
+      {
+        "name": "bulk_action",
+        "sha256": "c3197736ccf1c566f96708973e900b807e03e37a2bd024e76775df315d81ea96"
+      },
+      {
+        "name": "count_messages",
+        "sha256": "a6377ba9c3783de36dcbe217f8d67087baac0f8801a6291d9be0dc1d5373b564"
+      },
+      {
+        "name": "create_draft",
+        "sha256": "fbe274fd144b1972edbf0ed069b63c32ac7270d92762098267ae9af5479de7a8"
+      },
+      {
+        "name": "create_filter",
+        "sha256": "dac0955764803e48fc1f4c09a15410b029fa7544ed1c4973c13b88dd03b74443"
+      },
+      {
+        "name": "delete_filter",
+        "sha256": "b0d0914269a495a9a87a7db08046881d8d92136199cf6b911a843897cc36f6c9"
+      },
+      {
+        "name": "download_attachments",
+        "sha256": "7566cc6550d80861d336fafe96c3c9687e534dd586f844e4c9626ade8df3edd9"
+      },
+      {
+        "name": "list_accounts",
+        "sha256": "918a2acdc570265cbf1c9fccff14c7ae8b9b5de42e076c2aba0579a9191cccac"
+      },
+      {
+        "name": "list_drafts",
+        "sha256": "8e8cb6d1cc9b3101258daa24ac1b22562b28f3d7754a5890237b443133b69bdb"
+      },
+      {
+        "name": "list_filters",
+        "sha256": "8f4f924997e629c94a0cd348895c9ae5b3fb39f839438aaef4bbcdca6268ffcd"
+      },
+      {
+        "name": "list_labels",
+        "sha256": "5b46378177be59edc884cdd88a67373fbb86e297cc21eb0483eb5c9b8fd3d856"
+      },
+      {
+        "name": "modify_labels",
+        "sha256": "18e42bcdbb162b3e10bdb18f7242c35f24e06227bb228fa7f01f27dc30ce7af8"
+      },
+      {
+        "name": "read_message",
+        "sha256": "e53498c310e3fecc1ff5f2d669e335d2a518783895f7e3ef53e9c5b12e24722b"
+      },
+      {
+        "name": "read_messages",
+        "sha256": "9f745565681b19c522b76cc32b23802ab4f341e15b32e16aae348bc3bae38650"
+      },
+      {
+        "name": "read_thread",
+        "sha256": "e837487053fa5d2f391ece12db2ca716e39c648c3031568da8adbdfdfa7ca9da"
+      },
+      {
+        "name": "search_all_accounts",
+        "sha256": "4f184f0ab9e36acb20f2cbd6876d2c9195070202c9d4149daa76888122f6f13c"
+      },
+      {
+        "name": "search_messages",
+        "sha256": "c976f1893c5391f91f2d652600a2f539b91faf26a20e4b65129c90dd9124a499"
+      },
+      {
+        "name": "trash",
+        "sha256": "fb5b55dd038e854f66439dd9b9c14510225a79bffaeb75520942fc9912e04684"
+      }
+    ]
+  },
+  "scope": {
+    "kind": "install",
+    "ref": "gmail-mcp"
+  },
+  "secret_names": [
+    "gmail"
+  ],
+  "tools": [
+    "create_draft",
+    "list_accounts",
+    "read_message",
+    "search_messages"
+  ],
+  "trust": "first-party",
+  "workload_type": "bundled-mcp"
+}

@@ -1,0 +1,29 @@
+-- WHICH PAST CONVERSATIONS ARE ALREADY FROZEN IN THIS ONE'S PREFIX.
+--
+-- A pinned conversation replays its context block verbatim on every later turn, which is
+-- what turns turns 2..N from cache writes into cache reads. The top-up beside it retrieves
+-- afresh, and until now it could not tell that an excerpt it just found is already sitting
+-- in the prefix above it -- so a later turn rendered the same excerpt twice, paid for it
+-- twice, and paid out of the smaller suffix budget.
+--
+-- THE NOTES HALF ALREADY HAD THIS AND THE CONVERSATION HALF COULD NOT. Notes are suppressed
+-- through `exclude`, built from `runs.memory_used`. Recall results are deliberately kept OUT
+-- of that column: `core/security/mounts.granted_brains` derives the run's mount set and the
+-- gateway's path authorization from exactly those rows, so appending one because a search
+-- matched a conversation would widen a run's filesystem reach as a side effect of
+-- retrieval. That is a much worse trade than a repeated excerpt, and it is why the
+-- suppression could not simply reuse the channel the notes use.
+--
+-- So the pin carries its own record. This column holds the conversation ids whose turns the
+-- frozen block quotes, written beside `context_paths` when the block is pinned and read
+-- back as an exclusion set for every top-up. It never reaches `memory_used`, never widens a
+-- mount, and is scoped to one conversation's pin the way the rest of the pin is.
+--
+-- SWITCHING RECALL OFF FOR TOP-UPS IS NOT THE ANSWER AND WAS TRIED: it froze recall to the
+-- question that opened the chat, so "what did we decide last Tuesday" asked at turn three
+-- reached no conversation at all.
+--
+-- NULL on every conversation pinned before this migration, which reads as an empty
+-- exclusion set -- the behaviour those conversations already have.
+
+ALTER TABLE sessions ADD COLUMN context_recalled TEXT;

@@ -1,0 +1,166 @@
+# The journey's own published port, and nothing else.
+#
+# `docker-compose.yml` publishes a LITERAL `127.0.0.1:8080:8080`, deliberately: the old
+# file interpolated the publish host from the very variable the containers must set to
+# `0.0.0.0`, so a `.env` convenience would have published the door on every interface of
+# the Mac. `tests/deploy/test_compose.py` pins that literal.
+#
+# So the journey does not parameterise that file — it layers this one over it, which is
+# what an override file is for. The effect is that `make journey` can run while a developer
+# has their own stack up on 8080, instead of failing to bind and reporting a wall that did
+# not hold.
+services:
+  console:
+    # `!override`, NOT a plain list. Compose MERGES sequence fields across files, so the
+    # first version of this published BOTH 18080 and 8080 — the journey's own port and
+    # the real one — and the assertion that exactly one port is published is what found
+    # it. Without that assertion this file would have quietly widened the surface it
+    # exists to keep narrow.
+    ports: !override ["127.0.0.1:18080:8080"]
+    # WHOSE DOOR THIS IS, echoed by `/api/v1/health`. The journey drives a port, and a port
+    # is not an identity: before it enrols a key, files an approval or destroys two volumes
+    # it asks the door on 18080 who it belongs to, and refuses outright if the answer is
+    # not this. The compose project name is checked too and answers a different question —
+    # which stack a teardown would destroy, rather than which one is being talked to.
+    environment:
+      OPENASSIST_INSTANCE: journey
+      # THE FIRST-TOKEN DEADLINE, short enough that a provider that goes silent fails a turn in
+      # seconds rather than the product's minute (`core/runtime.first_token_s`). Set on both
+      # halves so wherever a turn's loop runs, it holds the same number.
+      OPENASSIST_FIRST_TOKEN_S: "5"
+    configs: &journey_policy
+      # THE JOURNEY'S POLICY. The product's own file with two lines changed — the search host is
+      # the stub's `finder` alias, and that alias is allowlisted — written fresh by
+      # `deploy/journey.py` each run from `config/policy.json`, so it cannot drift from it.
+      # Mounted over the baked file in all three services that read it (the door, the room
+      # and the guard each merge it independently), so the three agree about the search host.
+      - source: journey_policy
+        target: /app/config/policy.json
+
+  sentinel:
+    configs: *journey_policy
+    environment:
+      # A capability keeps answering OK for this long after /turns/end before its run grants
+      # are released, short so a wall that waits for the release waits seconds.
+      OPENASSIST_TURN_GRACE_S: "2"
+
+  # THE STUB IS PRIVATE, WHICH SMOKESCREEN REFUSES, so the two callers that talk to it skip their proxy
+  # for its two names: the base file's NO_PROXY plus `stub,finder`. Every other host still goes
+  # through the proxy, which is what the proxy wall measures.
+  vault:
+    environment:
+      NO_PROXY: localhost,127.0.0.1,::1,agent,bridge,channels,console,edge,rooms,runner,sentinel,vault,stub,finder
+      # GOOGLE, AS THE STUB PLAYS IT: the consent screen, the token endpoint and the profile read.
+      # hostd honours this for the host `stub` and no other, and `docker-compose.yml` never names it
+      # (`tests/connectors/test_google_endpoints.py`), so the owner's stack has no way to be pointed
+      # at a fake Google and the walls here are the only place the real one is stood in for.
+      OPENASSIST_JOURNEY_GOOGLE_BASE: http://stub:9000/google
+
+  edge:
+    environment:
+      NO_PROXY: localhost,127.0.0.1,::1,agent,bridge,channels,console,edge,rooms,runner,sentinel,vault,stub,finder,pages.journey.example
+      # THE EDGE'S PRIVATE-HOST SWITCH. The edge's broker refuses any address that resolves
+      # private (`gateway/internal/egress/address.go`), which is right for the product and wrong
+      # for a wall that needs to fetch a page the journey itself serves — `stub` resolves
+      # inside this compose network, which is private by construction. Naming exactly the stub's
+      # hosts here, rather than widening the check generally, is what keeps the widening out
+      # of `docker-compose.yml`; `assert_the_trust_boundary_holds_against_the_three_probes`
+      # greps the product file for this variable and fails if it is ever there.
+      # `finder` is the same stub under a second name: the search host has to be on the
+      # allowlist and the page its first result points at has to be off it. That page is
+      # `pages.journey.example`, a third name, and not `stub`: the sentinel refuses a one-label
+      # name before any dial, and the injection walls need a fetch it lets through the way it
+      # does the owner's own fetch of an unlisted page. Exact names, never a pattern.
+      OPENASSIST_JOURNEY_PRIVATE_HOST: "stub,finder,registry.modelcontextprotocol.io,pages.journey.example"
+      # The same grace as the sentinel's.
+      OPENASSIST_TURN_GRACE_S: "2"
+      # THE REGISTRY'S CERTIFICATE, TRUSTED BY THE EDGE ALONE. The install job reads a registry record over https from
+      # `registry.modelcontextprotocol.io`, which the stub answers on the edge's network under that name with a certificate
+      # `deploy/journey.py` `write_journey_tls` makes for the run. Go reads `SSL_CERT_FILE` instead of its system pool when it is
+      # set, so the file is the guest's own roots with that one certificate added. Empty (the default, `make journey`) is unset:
+      # the edge keeps the roots its image carries.
+      SSL_CERT_FILE: "${OPENASSIST_JOURNEY_EDGE_SSL_CERT_FILE:-}"
+    configs:
+      - source: journey_edge_roots
+        target: /app/journey-roots.pem
+
+  agent:
+    configs: *journey_policy
+    environment:
+      OPENASSIST_FIRST_TOKEN_S: "5"
+      # A PLANTED BEARER of the room's own shape, minted fresh by `deploy/journey.py` and never
+      # used to authenticate anything — see `LEAK_TOKEN` there. Named
+      # `OPENASSIST_*TOKEN*` on purpose: it is what makes the redactor's exact-match layer
+      # (`core/security/redact.own_bearers`, imported into `core/adapters/looprecord.py`)
+      # treat it as one of the room's own.
+      OPENASSIST_JOURNEY_LEAK_TOKEN: "${OPENASSIST_JOURNEY_LEAK_TOKEN:-}"
+
+  # ------------------------------------------------------------------------ stub ----
+  #
+  # THE PROVIDER THE JOURNEY ENROLS, and it exists in THIS file and not in
+  # `docker-compose.yml` because the real stack must never have one. A stub reachable from
+  # an install is an endpoint an approvals screen can be pointed at; a stub in the
+  # product image is a lane that ships. `tests/deploy/test_compose.py` holds both halves.
+  #
+  # `openassist:local`, NOT a python base image. It is already built by the time this comes
+  # up — three services run it — so this costs a container start and no pull, and the stub
+  # itself is stdlib.
+  #
+  # THE SCRIPT ARRIVES AS A CONFIG, not a bind mount and not a COPY. A bind mount of the
+  # checkout into a container is the shape R6 refuses for data; a COPY would put a fake
+  # provider in the image every real deployment runs. A config is read-only, one file, and
+  # visible in `docker compose config` where a reader will find it.
+  stub:
+    image: openassist:local
+    # TRUSTED ONLY. `vault` is the process that makes the call, and it is on both
+    # networks; the room is on `room` alone and must not be able to reach an endpoint
+    # directly — if it could, a turn that bypassed the credential boundary would still
+    # answer and every wall here would go green.
+    networks:
+      trusted:
+        # THE SEARCH HOST: the stub answers `/html/` in DuckDuckGo's page shape.
+        aliases: [finder]
+      # The edge is the process that fetches the stub's pages and its search results, and it is
+      # on `egress` alone: the stub is a second member of that network, under the same names.
+      egress:
+        # `registry.modelcontextprotocol.io` is the MCP registry the install job reads a server's record from, answered by the stub
+        # over TLS on this network only (`deploy/stub_provider.py`, "a fake plugin registry"): the edge dials it as a private host.
+        aliases: [finder, registry.modelcontextprotocol.io, pages.journey.example]
+    environment:
+      PYTHONUNBUFFERED: "1"
+      OPENASSIST_STUB_KEY: stub-key-journey-7Q4KZ
+      OPENASSIST_STUB_PORT: "9000"
+    # The stub's uid binds 443 for the registry's name; Docker's default is the same, set here so the file does not lean on it.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "0"
+    configs:
+      - source: stub_provider_py
+        target: /app/stub_provider.py
+      - source: journey_registry_pem
+        target: /app/registry.pem
+    command: ["python", "/app/stub_provider.py"]
+    # An anchor does not cross files, so the base file's `x-logging` is written out again (`tests/deploy/test_compose.py` holds both).
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:9000/_seen', timeout=4).status==200 else 1)"]
+      interval: 5s
+      timeout: 4s
+      retries: 6
+      start_period: 5s
+    stop_grace_period: 2s
+
+configs:
+  stub_provider_py:
+    file: ./deploy/stub_provider.py
+  # The certificate and key the stub serves the registry's name with, and the roots the edge trusts; both written for the run by
+  # `deploy/journey.py` `write_journey_tls`. Without one, a file that is no key (the stub then serves no registry) and the policy
+  # (an edge told no `SSL_CERT_FILE`, so it never reads it), so `docker compose config` resolves outside a journey run.
+  journey_registry_pem:
+    file: ${OPENASSIST_JOURNEY_REGISTRY_PEM:-./config/policy.json}
+  journey_edge_roots:
+    file: ${OPENASSIST_JOURNEY_EDGE_ROOTS:-./config/policy.json}
+  # The product's file when nothing names another, so `docker compose config` on this layer
+  # still resolves outside a journey run.
+  journey_policy:
+    file: ${OPENASSIST_JOURNEY_POLICY:-./config/policy.json}

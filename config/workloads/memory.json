@@ -1,0 +1,22 @@
+{
+  "identity": {"name": "memory-namespaces", "version": "1.0.0", "digest": "0ada945347c00d85da1250d31940262790ba4aa5f0aaac0f039bbf060a136ce2"},
+  "workload_type": "memory-namespace-policy",
+  "trust": "first-party",
+  "isolation": "in-process",
+  "tools": ["memory_read", "memory_search", "memory_write", "memory_edit_head", "delete_note", "move_note"],
+  "egress": [],
+  "fs": [],
+  "secret_names": [],
+  "irreversible": ["memory_edit_head", "delete_note", "move_note"],
+  "deny_url_classes": [],
+  "caveat": "What a turn may read of the memory folder and write to it, by namespace. The owner's pages and the curator are not a turn.",
+  "scope": {"kind": "namespace", "ref": "memory"},
+  "namespaces": [
+    {"name": "head", "path": "MEMORY.md", "read": "always", "write": "owner"},
+    {"name": "people", "path": "memory/people/", "read": "always", "write": "held"},
+    {"name": "areas", "path": "memory/areas/", "read": "always", "write": "held"},
+    {"name": "days", "path": "memory/", "read": "always", "write": "always"},
+    {"name": "persona", "path": "PERSONA.md", "read": "always", "write": "owner"},
+    {"name": "sources", "path": "sources/", "read": "always", "write": "none"}
+  ]
+}

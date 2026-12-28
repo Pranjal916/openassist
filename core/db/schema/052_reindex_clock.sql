@@ -1,0 +1,70 @@
+-- The index gets a second clock, and the import stops overwriting the store.
+--
+-- TWO COLUMNS, ONE DISEASE: a `notes` row records what a file SAID and never records
+-- where that belief came from or which version of this code formed it. Both halves below
+-- are that omission producing a silent wrong answer, in opposite directions — one loses
+-- data the owner never sees, the other keeps serving a value nobody can refresh.
+--
+-- ---------------------------------------------------------------- indexer_stamp ----
+--
+-- `index.reindex()` skips any file whose sha256 matches the row. That skip is a real
+-- optimisation and it has one failure mode that NEVER HEALS: it compares the FILE to the
+-- ROW, so it cannot notice that the ROW is missing a column the file could have filled.
+-- This is not hypothetical and not new. Migration 011 added `notes.tags` after notes
+-- were already indexed; every one of them kept `tags = NULL`, and every reindex since
+-- looked at an unchanged hash and moved on. Migration 023 hit the same wall from the
+-- other side and wrote it down: `'rebuild'` could make the FTS index agree with the
+-- table, and only `--force` could make the table agree with the vault.
+--
+-- THREE PLACES IN THIS TREE DOCUMENT THAT TRAP AND NOT ONE OF THEM CAN CATCH IT.
+-- `index.py`'s own docstring ends "The same trap is waiting for the next column added to
+-- `notes`." A comment is not a mechanism. This column is.
+--
+-- The stamp is a hash of the COLUMN SET `reindex` and `ingest` fill from the file, plus a
+-- hand-turned revision for the case a hash of names cannot see (an extractor that changes
+-- what it puts in a column it already filled). The skip now requires BOTH clocks to
+-- agree: same content AND same indexer. Adding a column changes the tuple, changes the
+-- stamp, and the next ORDINARY reindex re-reads every row once — nobody has to remember.
+--
+-- This is rule 26 in the build ledger, "two clocks, never one", arriving where it was
+-- always needed. There the single `last_checked` would have turned a cache into a
+-- blindfold for anything compromised but unchanged; here the single sha256 turns a cache
+-- into a blindfold for anything the indexer learned after the row was written.
+--
+-- NULL MEANS "INDEXED BEFORE THE CLOCK EXISTED", which is stale by construction: every
+-- existing row is re-read exactly once on the first reindex after this migration, which
+-- is the backfill that `--force` has been paying for by hand. On a vault of a few hundred notes that is
+-- a few hundred rows — file reads, no model, no network, one pass.
+--
+-- ---------------------------------------------------------------- origin_sha256 ----
+--
+-- `ingest._materialize` copies a vault file into `data/brains/<ns>/` with a bare
+-- `write_bytes`. The rule is that this store is the SOURCE OF
+-- TRUTH and the vault is an import source that will go stale — so a re-ingest overwriting
+-- the store copy is the stale side winning, silently, and reporting it as `updated`.
+--
+-- The route in is short: something edits a note in the store (`safe_write`, which is the
+-- only sanctioned way and REFUSES on divergence for exactly this reason), `reindex`
+-- adopts the new sha into the row, and the next ingest compares that row against the
+-- vault, finds them different, and restores the vault's version over the edit. Every
+-- guard on the write path is intact and the edit is destroyed anyway, because the guards
+-- protect the file from US and nothing protected it from the IMPORT.
+--
+-- `notes.sha256` cannot answer this: after that reindex it describes the STORE file, not
+-- the vault one, so "row and vault disagree" and "the store copy was edited" look
+-- identical. `origin_sha256` is the missing fact — what the file at `origin` said when we
+-- last copied it — and it is written by ingest only, never by reindex, for the same
+-- reason `origin` is: where a note came from is history, and a tidy-up does not get to
+-- rewrite it.
+--
+-- The guard then reads: overwrite the store copy only when its bytes are still the bytes
+-- the import put there. Otherwise REFUSE THAT FILE, name it in the report, and carry on
+-- with the rest — one edited note must not block a four-hundred-note import, and a
+-- refusal nobody is told about is the same silence in a different costume.
+--
+-- NULL falls back to comparing the store copy against `notes.sha256`, which is CORRECT
+-- for any row nothing has edited (the shas are equal by construction) and correctly
+-- suspicious for any row something has. The guard heals its own blind spot on first use.
+
+ALTER TABLE notes ADD COLUMN indexer_stamp TEXT;
+ALTER TABLE notes ADD COLUMN origin_sha256 TEXT;

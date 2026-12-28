@@ -1,0 +1,541 @@
+[project]
+name = "openassist"
+dynamic = ["version"]
+description = "A self-hosted assistant for one person, built on the assumption that the model will sometimes be steered by what it reads."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+# Runtime dependencies are adopted rather than written (`docs/decisions.md`, decision 2), each locked in `uv.lock`
+# and recorded in `config/vendors.json`.
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    # AUTHENTICATED ENCRYPTION, WHICH PYTHON DOES NOT SHIP. `hashlib` gives KDFs and
+    # `hmac` gives a MAC; there is no AEAD anywhere in the standard library, and the one
+    # thing this project must never do is assemble one out of the parts it does have.
+    # Adopt before build, in as many words: find the maintained kernel rather than write a thin one.
+    #
+    # PyCA `cryptography` and not `keyring`, which stays declined for the reason its
+    # registry row gives — entry-point backend discovery is a plugin loader inside the
+    # credential boundary. This has no plugin loader: `AESGCM` and `Scrypt` are two
+    # imports off a pinned version, wheels everywhere, and the best security-response
+    # record in the ecosystem. Registered in `config/vendors.json` with the trigger.
+    "cryptography>=45",
+    # TWO THINGS THE IMAGE NEEDS THAT A MAC GAVE FOR FREE.
+    #
+    # `httpx` was a dev dependency while every process that made an HTTP call ran on a
+    # host that happened to have it. It is a RUNTIME import — `core/memory/brains.py:259`
+    # reaches for it inside the function that fetches a brain — so on a slim image without
+    # it that call raises ImportError at the moment it is used rather than at start-up,
+    # which is the worst time to learn about a missing dependency. It is also what
+    # Starlette's TestClient imports, which is why the suite never noticed.
+    #
+    # `zoneinfo` is stdlib and needs a database that is not. A Mac and a full Debian both
+    # carry /usr/share/zoneinfo; `python:3.13-slim-bookworm` does not, and CPython falls
+    # back to this package when the system tree is absent. Without it every scheduled job
+    # raises ZoneInfoNotFoundError (`core/jobs/scheduler/job.py:28`) — the clock comes up and
+    # fires nothing, silently, because the timezone is written down rather than inherited.
+    "httpx>=0.28.1",
+    "tzdata>=2026.3",
+    # THE MCP CLIENT, in the one place a server is spoken to: the bridge (`core/rooms/bridge`), a process of its own. The agent's own
+    # modules import none of it and start no server (`tests/architecture/`).
+    "mcp>=2.3.0,<3",
+    # THE PROVIDER SDKs, core's road to a model: `base_url` a hostd route, the credential the turn's capability (`core/inference/sdk.py`).
+    "anthropic>=2.3.0,<3",
+    "openai>=3.37.0,<4",
+    # A RUNTIME IMPORT IS A RUNTIME DEPENDENCY, as for httpx above: `core/inference/sdk.py` and `core/util/hops.py` import these two, which the SDKs only happen to bring.
+    "httpx2>=2.12,<3",
+    "httpcore2>=2.12,<3",
+    # The same rule for `httpcore`, which `hostd/routes/forward.py` and `core/util/hops.py` import for the network backend httpx has no hook for.
+    "httpcore>=1.0.9,<2",
+    # The same rule for `jsonschema`, which `mcp` brings: `core/tools/mcp.py` checks a held-back tool's first call against the server's own schema.
+    "jsonschema>=4.26,<5",
+    # THE DOCKER ENGINE'S CLIENT, for the rooms broker alone: the socket it speaks to is root on the host, so exactly one module
+    # calls it (`core/rooms/adapters/engine.py`; `recipe.py` imports its value types; held by `tests/architecture/test_docker_only_in_the_broker.py`).
+    "docker>=7.2,<8",
+    # THE VECTOR ARM OF MEMORY, in the one database file: a loadable SQLite extension, exact (pre-1.0, so no range). `core.memory.adapters.vectors` loads it and ranks
+    # with its scalar distance over an ordinary BLOB table, never a `vec0` virtual table, so a process that did not load it still opens the database. Registered in
+    # `config/vendors.json`; the reversal trigger is there.
+    "sqlite-vec==0.1.9",
+    # THE DISCORD GATEWAY AND REST CLIENT, for the channels service alone: its reconnect, resume, heartbeat and per-route rate-limit buckets are the SDK's, never
+    # ours. Imported lazily by `core/channels/adapters/discord_sdk.py` and nowhere else (`tests/channels/test_discord_sdk.py`). Registered in
+    # `config/vendors.json`.
+    "discord.py>=2.7.1,<3",
+    # THE TELEGRAM BOT API CLIENT, for the channels service alone: long polling, its retries and the HTTP proxy are the SDK's, over the httpx we
+    # ship. LGPL-3.0, taken unmodified. Exact, as a release two weeks old. Imported lazily by `core/channels/adapters/telegram_sdk.py` alone.
+    "python-telegram-bot==22.8",
+    # HTML TO MAIN-CONTENT MARKDOWN for the page reader (`core/agent/web/adapters/extract.py`): menus, footers and scripts out before any model reads
+    # the page. Apache-2.0 from 1.8 on (the GPL releases are below the floor). Registered in `config/vendors.json`.
+    "trafilatura>=2.0,<3",
+]
+
+[tool.uv]
+# A DEPENDENCY THAT ARRIVED WITH TRAFILATURA IS LOCKED AT A RELEASE AT LEAST TWO WEEKS OLD when it was added: a release
+# from the last few days is the one a hijacked maintainer account ships. Move a date only on purpose.
+exclude-newer-package = { trafilatura = "2026-11-04T00:00:00Z", courlan = "2026-11-04T00:00:00Z", dateparser = "2026-11-04T00:00:00Z", htmldate = "2026-11-04T00:00:00Z", justext = "2026-11-04T00:00:00Z", lxml = "2026-11-04T00:00:00Z", lxml-html-clean = "2026-12-01T00:00:00Z", python-dateutil = "2026-11-04T00:00:00Z", pytz = "2026-11-04T00:00:00Z", regex = "2026-11-04T00:00:00Z", tzlocal = "2026-11-04T00:00:00Z" }
+
+[project.scripts]
+openassist = "core.cli:main"
+
+[dependency-groups]
+dev = [
+    # `httpx` moved to [project].dependencies — it is a runtime import, and listing it
+    # twice would let the two constraints drift.
+    "pytest>=8.0",
+    # READS `docker-compose.yml` IN THE SUITE, and it is dev-only on purpose: the product
+    # never parses YAML at runtime. It is here rather than behind an `importorskip`
+    # because four compose invariants were skipping silently on a machine without it —
+    # including the one that stops an unqualified `down -v` destroying the vault's only
+    # key. A test that proves nothing when a package is absent is a test that proves
+    # nothing on the machine that has not installed it yet.
+    "pyyaml>=6.0",
+    # Measured before it was adopted, on a 14-core machine: the full suite
+    # went 376s serial to 68s parallel, 3,649 passed either way. Five clean full runs
+    # under random ordering before it was wired into the gate, because one pass is
+    # evidence of nothing and a parallel suite's failure mode is flake, not error.
+    # It changes WHEN tests run relative to each other, never WHETHER they run — which is
+    # the line this project holds on test selection generally.
+    "pytest-xdist>=3.6",
+    # `make coverage` only: a report of line coverage per package, never a gate and never a step of `make check`.
+    "pytest-cov>=6.0",
+    # In `dev` rather than an optional group, unlike `ui` below: that one is out because it
+    # needs a 200 MB browser, and a contributor without it still gets a green suite. Ruff is
+    # a 10 MB binary with no runtime, and the whole point is that the check runs for
+    # everyone — an optional linter is a linter that runs on one machine.
+    "ruff>=0.14",
+    # Layering AS DATA (`[tool.importlinter]` below), not prose: the six-layer order and
+    # every exception to it — `core.jobs.scheduler.daemon -> core.agent.loop.run`,
+    # and the rest — are named lines a deleted one fails the build on, never a paragraph nobody runs.
+    "import-linter>=2.1",
+    "mypy>=2.4.0",
+    # THE SHELL LINTER, as a wheel that carries the shellcheck binary: `tests/repo/test_shellcheck.py` runs it on the
+    # tracked shell scripts inside `make check`, so CI needs no package on the runner and a contributor needs no brew step.
+    "shellcheck-py>=0.10",
+]
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# THE VERSION IS DYNAMIC, read from `core/__init__.py`, so that `openassist release build` can
+# stamp a release into the wheel it produces. It builds from a `git archive` of the commit
+# being released — never from the working tree — and rewrites that one line in the staged
+# copy, so the checkout is never touched and the wheel's metadata is the release. A build
+# from the tree as it stands still says `0.1.0`, and `core/version.py` deliberately treats
+# that value as "no answer" rather than reporting it.
+[tool.hatch.version]
+path = "core/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+# `hostd` JOINS THE WHEEL because the image is one image that several services run with
+# different commands (the console, the vault, the agent), and the vault's command is `openassist hostd`. A wheel carrying only
+# `core` installs a console script whose `hostd` subcommand imports a package that is
+# not there.
+packages = ["core", "hostd"]
+
+# CONFIG AND PROMPTS ARE DATA THE PRODUCT READS AT RUNTIME, and neither is inside the
+# `core` package. In a checkout they sit at the repository root and
+# `datadir.shipped_root()` finds them there; installed into a venv there is no
+# repository root, so they come along INSIDE the package and `shipped_root()` finds them
+# at `core/_shipped/`. `config/policy.json` is the load-bearing one — the gateway refuses
+# to start without it, so an install missing it is an instance that denies every tool call.
+#
+# What is deliberately NOT force-included: `tests/`, `frontend/src`, `gateway/` (a compiled
+# per-platform binary has no business in a pure-Python wheel), `deploy/` (the launchd
+# templates it carried are gone, and the Dockerfile beside them is built from the repository
+# rather than read out of an installed wheel), and `docs/`.
+[tool.hatch.build.targets.wheel.force-include]
+"config" = "core/_shipped/config"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+# A passed test's tmp dir goes when the test ends; a failed test's stays for the post-mortem. Without this a check keeps
+# every dir: 4.1 GiB at its peak, in memory where the temp dir is a tmpfs.
+tmp_path_retention_policy = "failed"
+cache_dir = ".cache/pytest"
+markers = [
+    "anonymous: asks the API as a caller holding no credential. The suite authenticates every TestClient request by default (see conftest), which is right for the thousands of tests that are about arithmetic and error shapes and exactly wrong for the ones whose subject IS the refusal — those would go green proving that an authenticated caller may write. `pytest -m anonymous` is the authorization surface the suite actually checks.",
+    "slow: needs a real socket, a subprocess, or wall-clock sleeps. These stay in the default suite (like `anonymous`, this marker is documentation and selection, not exclusion — `make check` runs everything); `pytest -m slow` runs just them, `pytest -m 'not slow'` skips them.",
+    "tooling: a test of this repository's own tooling (the soak, the benches, the workflows), by path from tools/repo_sets.py TOOLING_TESTS (tests/conftest.py). `make check` leaves it out unless the change touches tools/repo_sets.py TOOLING_PATHS (tools/check_scope.py); `make check-all` and `make test` run it.",
+    "bench: the memory recall bench's floors (tools/repo_sets.py BENCH_TESTS), minutes of index building. `make check` leaves it out unless the change touches BENCH_PATHS; `make check-all` and `make test` run it.",
+    "shipped_reauth: reads `approvals.reauth` as shipped, without the suite's `risky` override (tests/conftest.py).",
+    "real_engine: floods a real Docker engine's port forward and needs the engine to itself (a journey beside it starves the forward and every connection goes unanswered). `make test`, so `make check`, deselects it; `make test-engine` runs it.",
+]
+
+# ------------------------------------------------------------------------------- ruff --
+#
+# WHY `F` AND NOT A STYLE PACK. The first run of any linter over this tree returned
+# 1,028 findings across a broad default ruleset — and three of them were live bugs, all on
+# branches nothing here executes: `openassist synth --into-brains` raised NameError on an import
+# the function never made, and `core/views/eval/runner.py.__all__` exported a name that does not
+# exist. (A third was in `tests/test_board.py`, since deleted; the point stands — the live
+# bugs were all on branches nothing executes, reachable only by a contributor with no
+# development harness.)
+#
+# So the gate starts with the rules that find BUGS, not the rules that find opinions. `F` is
+# pyflakes: undefined names, unused imports, unreachable exports, f-strings with nothing in
+# them. `E9` is syntax and IO errors — a file ruff cannot parse must be loud, never silently
+# "clean". Everything cosmetic (line length, quote style, import order) is deliberately out:
+# a 1,028-line diff is unreviewable, and a gate whose first act is to reformat 145k lines is
+# a gate people learn to bypass.
+#
+# **RE-MEASURED on a tree 30% smaller, and the answer did not change.** `I` and
+# `E501` together are 572 findings and every one is cosmetic. The rules that claim to find bugs
+# do not, here: `B008` fires on `Body(default={})`, which is FastAPI's own idiom; the single
+# `B023` is a closure over a list being appended to in a test. The one finding worth keeping is
+# `B905` — a `zip()` that truncates silently — and `core/jobs/security.py` states its own length check
+# beside the one `zip()` the advisory answer goes through, rather than adopting a style pack.
+[tool.ruff]
+line-length = 100
+cache-dir = ".cache/ruff"
+extend-exclude = ["core/ui/static", "data", ".venv", "frontend"]
+
+# TWO TIERS. `F`, `E9` and `E722` (no bare `except`) hold everywhere. `UP`, `B`, `C90`, `N` and
+# `SIM` hold only in the feature packages listed in `tests/architecture/strict_packages.json`:
+# the negated key below ignores them for every file outside that list, and
+# `tests/architecture/test_strict_packages.py` fails if the key and the list disagree or the list
+# shrinks below its floor. `UP` is scoped to the list until a repo-wide pass follows the
+# deletion PRs, so that its fixes do not collide with files still being removed.
+[tool.ruff.lint]
+select = ["F", "E9", "E722", "UP", "B", "C90", "N", "SIM"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.per-file-ignores]
+"!{core/plugins/**,core/memory/domain/**,core/memory/ports.py,core/memory/door.py,core/memory/ownerlog.py,core/rooms/**,core/workload/**,core/rooms/bridge/**,core/spaces/**,core/fileindex/**,core/topics/**,core/jobs/goals/**,core/compaction/**,core/channels/**}" = ["UP", "B", "C90", "N", "SIM"]
+# Pytest's fixture idiom IS shadowing: a fixture imported into a module is then named as a
+# test's parameter, which pyflakes reads as a redefinition. Suppressed for the suite only,
+# and narrowly — F811 in `core/` still means what it says.
+"tests/*" = ["F811"]
+"tests/**/*" = ["F811"]
+
+# --------------------------------------------------------------------- import-linter --
+#
+# Layering as data. `config/import-linter.ini` was retired in `4bf76385` because its
+# contracts were "measured broken on every run" — a contract that tolerates its own
+# violations is a plan wearing a checker's name. This one passes on day one: the six-layer
+# order below is the Foundations epic's own table, and every import that still points the
+# wrong way is named one line at a time in `ignore_imports`. That list may only shrink —
+# deleting an import without deleting its line fails the build
+# (`unmatched_ignore_imports_alerting`).
+[tool.importlinter]
+root_packages = ["core", "hostd"]
+
+[[tool.importlinter.contracts]]
+name = "The six layers import only downward"
+type = "layers"
+# Top to bottom. A `|` joins independent siblings (neither may import the other); a `:`
+# joins a layer that is one unit — the domain packages reach each other directly today,
+# and F1 is where reaching in through a declared contract becomes the rule, not this one.
+layers = [
+    "core.cli",
+    "core.api | core.cell | hostd",
+    "core.views",
+    "core.channels",
+    "core.agent : core.chat",
+    "core.security : core.memory : core.skills : core.tools : core.jobs : core.proposals : core.profile : core.inference : core.settings : core.runs : core.sessions : core.plugins : core.spaces : core.compaction : core.fileindex : core.topics",
+    "core.db : core.clients",
+    "core.util : core.cost : core.obs : core.types : core.datadir : core.runtime : core.version : core.config : core.sandbox : core.rooms : core.lab : core.workload",
+]
+# Every import `uv run lint-imports` reports today, one `importer -> imported` module-level
+# edge per line, sorted. This list only shrinks: an entry that matches no real import any
+# more fails the build instead of going stale (`unmatched_ignore_imports_alerting` below).
+# `core.rooms` sits in the bottom layer, and its composition (`adapters/serve.py`) hands the broker the
+# plugin store's reader (`core.plugins.adapters.roomstore`); what that reader may import is pinned module by module in
+# `tests/architecture/test_the_broker_loads_a_fixed_plugin_set.py`. The knot inside one `:` group
+# has no contract here: `tests/architecture/test_package_cycles.py` holds its size as a ceiling.
+ignore_imports = [
+    "core.rooms.adapters.serve -> core.plugins.adapters.roomstore",
+]
+unmatched_ignore_imports_alerting = "error"
+
+# `core.agent` reaches the runner's client and protocol only through `core.sandbox`, the seam
+# `bash` runs behind: a direct import would let a second path to the executor grow beside the seam.
+[[tool.importlinter.contracts]]
+name = "core.agent reaches the runner's client only through core.sandbox"
+type = "forbidden"
+source_modules = ["core.agent"]
+forbidden_modules = ["core.sandbox.runner.client", "core.sandbox.runner.protocol", "core.sandbox.host"]
+allow_indirect_imports = true
+
+# `core.memory` is a feature package: `adapters` may import `app` may import `domain`, never the
+# other way. Every import that still points up is a named line, and the list only shrinks: a line
+# whose import is gone fails the build (`unmatched_ignore_imports_alerting`).
+[[tool.importlinter.contracts]]
+name = "core.memory's layers import only downward"
+type = "layers"
+containers = ["core.memory"]
+layers = ["adapters", "app", "domain"]
+ignore_imports = [
+    # B3.x fixes: domain modules that read the folder, the store and the connector origins directly
+    "core.memory.domain.lineage -> core.memory.adapters.store",
+    "core.memory.domain.memcap -> core.memory.adapters.folder",
+    "core.memory.domain.personfile -> core.memory.adapters.folder",
+    "core.memory.domain.personfile -> core.memory.adapters.safe_write",
+    # B3.x fixes: use cases that take the owner's day from the clock adapter
+    "core.memory.app.agreement -> core.memory.adapters.clock",
+    "core.memory.app.curate -> core.memory.adapters.clock",
+    "core.memory.app.episodic -> core.memory.adapters.clock",
+    "core.memory.app.extract -> core.memory.adapters.clock",
+    # B3.x fixes: use cases that read and write the folder, the index and the write trail directly
+    "core.memory.app.agreement -> core.memory.adapters.folder",
+    "core.memory.app.agreement -> core.memory.adapters.writes",
+    "core.memory.app.areas -> core.memory.adapters.folder",
+    "core.memory.app.areas -> core.memory.adapters.safe_write",
+    "core.memory.app.curate -> core.memory.adapters.folder",
+    "core.memory.app.curate -> core.memory.adapters.safe_write",
+    "core.memory.app.curate -> core.memory.adapters.snapshot",
+    "core.memory.app.extract -> core.memory.adapters.folder",
+    "core.memory.app.extract -> core.memory.adapters.safe_write",
+    "core.memory.app.importer -> core.memory.adapters.folder",
+    "core.memory.app.importer -> core.memory.adapters.index",
+    "core.memory.app.importer -> core.memory.adapters.registry",
+    "core.memory.app.importer -> core.memory.adapters.safe_write",
+    "core.memory.app.importer -> core.memory.adapters.snapshot",
+    "core.memory.app.importer -> core.memory.adapters.store",
+    "core.memory.app.note_verbs -> core.memory.adapters.folder",
+    "core.memory.app.note_verbs -> core.memory.adapters.safe_write",
+    "core.memory.app.note_verbs -> core.memory.adapters.store",
+    "core.memory.app.pending -> core.memory.adapters.folder",
+    "core.memory.app.pending -> core.memory.adapters.safe_write",
+    "core.memory.app.retrieval -> core.memory.adapters.folder",
+    "core.memory.app.retrieval -> core.memory.adapters.index",
+    "core.memory.app.retrieval -> core.memory.adapters.registry",
+    "core.memory.app.review -> core.memory.adapters.folder",
+    "core.memory.app.review -> core.memory.adapters.store",
+    # B3.x fixes: the audit fold builds the owner's API to ingest the write trail (a lazy import), so
+    # a chain that leaves core.memory by core.security.audit comes back in through the factory
+    "core.security.audit -> core.memory.factory",
+]
+unmatched_ignore_imports_alerting = "error"
+
+# `ports.py` names the domain and nothing else of the package. Direct imports only: the chain
+# `ports -> domain -> adapters` that the layers contract names is that contract's to fix.
+[[tool.importlinter.contracts]]
+name = "core.memory.ports imports nothing in core.memory but domain"
+type = "forbidden"
+source_modules = ["core.memory.ports"]
+forbidden_modules = ["core.memory.app", "core.memory.adapters"]
+allow_indirect_imports = true
+
+# `door.py` is the loop's port: it imports no adapter, so the adapter can import its shapes and
+# `core.memory.wiring` is the one module that joins the two.
+[[tool.importlinter.contracts]]
+name = "core.memory.door imports no adapter"
+type = "forbidden"
+source_modules = ["core.memory.door"]
+forbidden_modules = ["core.memory.adapters"]
+allow_indirect_imports = true
+
+# The loop reaches memory through the door alone, so every read of memory is a logged call. Direct
+# imports only: `core.memory.wiring` builds the door over its adapter and is what the loop imports.
+[[tool.importlinter.contracts]]
+name = "The loop reaches memory only through the door"
+type = "forbidden"
+source_modules = ["core.agent", "core.agent.loop", "core.agent.context"]
+forbidden_modules = ["core.memory.factory", "core.memory.adapters", "core.memory.ports"]
+allow_indirect_imports = true
+
+# Everything outside `core.memory` reaches it through `core.memory.ports` and `core.memory.factory`
+# (the owner's surfaces: `factory.service(conn)` is the one constructor) or `core.memory.door` (the loop).
+[[tool.importlinter.contracts]]
+name = "core.memory is imported only through core.memory.ports"
+type = "protected"
+protected_modules = ["core.memory.domain", "core.memory.app", "core.memory.adapters"]
+allowed_importers = ["core.memory"]
+
+# `core.spaces` is a feature package: `adapters` may import `app` may import `domain`, never the other way, and `ports.py` names the domain and
+# nothing else of the package (direct imports only).
+[[tool.importlinter.contracts]]
+name = "core.spaces's layers import only downward"
+type = "layers"
+containers = ["core.spaces"]
+layers = ["adapters", "app", "domain"]
+
+[[tool.importlinter.contracts]]
+name = "core.spaces.domain imports no other layer of core.spaces"
+type = "forbidden"
+source_modules = ["core.spaces.domain"]
+forbidden_modules = ["core.spaces.ports", "core.spaces.app", "core.spaces.adapters"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "core.spaces.ports imports nothing in core.spaces but domain"
+type = "forbidden"
+source_modules = ["core.spaces.ports"]
+forbidden_modules = ["core.spaces.app", "core.spaces.adapters"]
+allow_indirect_imports = true
+
+# A space is data that arranges plugins and memory, so it reaches them through their ports alone (`docs/specs/spaces.md`): not a plugin's domain, use case
+# or adapter, not memory's inside or its loop door, and not the API above it. Direct imports only.
+[[tool.importlinter.contracts]]
+name = "core.spaces reaches plugins and memory only through their ports"
+type = "forbidden"
+source_modules = ["core.spaces"]
+forbidden_modules = [
+    "core.plugins.domain", "core.plugins.app", "core.plugins.adapters",
+    "core.memory.domain", "core.memory.app", "core.memory.adapters", "core.memory.door", "core.memory.wiring",
+    "core.memory.claimverbs", "core.memory.ownerlog", "core.memory.factory", "core.api",
+]
+allow_indirect_imports = true
+
+# `core.workload` is the vocabulary a plugin's spec and a room share (RoomSpec, the network and egress grammar, the secret layout, the
+# fetch URL, name patterns, the canonical hash), so neither domain imports the other's, and hostd reads the plugin store only through
+# `core.plugins.accepted`, never an adapter or a use case. No ignore lines: these hold today.
+[[tool.importlinter.contracts]]
+name = "core.workload is a leaf: it imports neither plugins nor rooms"
+type = "forbidden"
+source_modules = ["core.workload"]
+forbidden_modules = ["core.plugins", "core.rooms"]
+
+[[tool.importlinter.contracts]]
+name = "The plugins' and the rooms' domains do not import each other"
+type = "independence"
+modules = ["core.plugins.domain", "core.rooms.domain"]
+
+[[tool.importlinter.contracts]]
+name = "hostd imports no plugin adapter or use case"
+type = "forbidden"
+source_modules = ["hostd"]
+forbidden_modules = ["core.plugins.adapters", "core.plugins.app"]
+allow_indirect_imports = true
+
+# The plugin use cases share what they read of a stored plugin through `core.plugins.domain` and `core.plugins.ports`, never through the page reader (`app/pages.py`).
+[[tool.importlinter.contracts]]
+name = "core.plugins use cases do not import the page reader"
+type = "forbidden"
+source_modules = [
+    "core.plugins.app.accept", "core.plugins.app.update", "core.plugins.app.typed", "core.plugins.app.postures", "core.plugins.app.removal",
+]
+forbidden_modules = ["core.plugins.app.pages"]
+allow_indirect_imports = true
+
+# `core.fileindex` is a feature package like `core.spaces`: layers import only downward, and `ports.py` names the domain and nothing else of it.
+[[tool.importlinter.contracts]]
+name = "core.fileindex's layers import only downward"
+type = "layers"
+containers = ["core.fileindex"]
+layers = ["adapters", "app", "domain"]
+
+[[tool.importlinter.contracts]]
+name = "core.fileindex.ports imports nothing in core.fileindex but domain"
+type = "forbidden"
+source_modules = ["core.fileindex.ports"]
+forbidden_modules = ["core.fileindex.app", "core.fileindex.adapters"]
+allow_indirect_imports = true
+
+# The index reads folders through the Files plugin's read tools and nothing else of plugins or memory: `core.plugins.ports` only (the composition is `core.jobs.fileindex`).
+[[tool.importlinter.contracts]]
+name = "core.fileindex reaches plugins and memory only through their ports"
+type = "forbidden"
+source_modules = ["core.fileindex"]
+forbidden_modules = [
+    "core.plugins.domain", "core.plugins.app", "core.plugins.adapters",
+    "core.memory.domain", "core.memory.app", "core.memory.adapters", "core.memory.door", "core.memory.wiring",
+    "core.memory.claimverbs", "core.memory.ownerlog", "core.memory.factory", "core.spaces", "core.api",
+]
+allow_indirect_imports = true
+
+# --------------------------------------------------------------------------------- mypy --
+#
+# The same list as the ruff key above, in two tiers. A feature's `domain/` and `ports.py` take
+# every `--strict` flag. Its `app/` takes them minus `disallow_any_generics` and
+# `warn_return_any`: use cases call into legacy modules that still return `Any`. Legacy modules
+# are followed silently, so an import of old code never reports its errors in a new module.
+# `core/memory/app` is not listed: the existing memory code lands there unchanged.
+# `tests/architecture/test_strict_packages.py` runs mypy over whichever of these exist and holds
+# the flags below to the `--strict` list.
+# `core.topics` is a feature package like `core.spaces`: layers import only downward, and `ports.py` names the domain and nothing else of it.
+[[tool.importlinter.contracts]]
+name = "core.topics's layers import only downward"
+type = "layers"
+containers = ["core.topics"]
+layers = ["adapters", "app", "domain"]
+
+[[tool.importlinter.contracts]]
+name = "core.topics.ports imports nothing in core.topics but domain"
+type = "forbidden"
+source_modules = ["core.topics.ports"]
+forbidden_modules = ["core.topics.app", "core.topics.adapters"]
+allow_indirect_imports = true
+
+# `core.compaction` is a feature package like `core.spaces`: layers import only downward, and `ports.py` names the domain and nothing else of it.
+[[tool.importlinter.contracts]]
+name = "core.compaction's layers import only downward"
+type = "layers"
+containers = ["core.compaction"]
+layers = ["adapters", "app", "domain"]
+
+[[tool.importlinter.contracts]]
+name = "core.compaction.ports imports nothing in core.compaction but domain"
+type = "forbidden"
+source_modules = ["core.compaction.ports"]
+forbidden_modules = ["core.compaction.app", "core.compaction.adapters"]
+allow_indirect_imports = true
+
+# `core.channels` is a feature package like `core.spaces`: layers import only downward, and `ports.py` names the domain and nothing else of it.
+[[tool.importlinter.contracts]]
+name = "core.channels's layers import only downward"
+type = "layers"
+containers = ["core.channels"]
+layers = ["adapters", "app", "domain"]
+
+[[tool.importlinter.contracts]]
+name = "core.channels.ports imports nothing in core.channels but domain"
+type = "forbidden"
+source_modules = ["core.channels.ports"]
+forbidden_modules = ["core.channels.app", "core.channels.adapters"]
+allow_indirect_imports = true
+
+# The channel registry is pure data the console and hostd both read: it names adapters and harnesses by import path and imports none.
+[[tool.importlinter.contracts]]
+name = "core.channels.registry imports nothing in core.channels but domain"
+type = "forbidden"
+source_modules = ["core.channels.registry"]
+forbidden_modules = ["core.channels.app", "core.channels.adapters", "core.channels.ports"]
+allow_indirect_imports = true
+
+# Whose words an event is, is decided past the sink (`core.channels.app.intake` in the host, `core.channels.app.pump` in the console), never by a
+# platform's adapter: an allowlist checked inside one adapter is where a gateway's owner check was bypassed. Through any chain of imports.
+[[tool.importlinter.contracts]]
+name = "No channel adapter imports the owner check"
+type = "forbidden"
+source_modules = ["core.channels.adapters"]
+forbidden_modules = ["core.channels.domain.authority", "core.channels.app.intake", "core.channels.app.pump"]
+allow_indirect_imports = false
+
+[tool.mypy]
+follow_imports = "silent"
+# `--strict` includes this flag, and mypy accepts it only here, not in an override.
+warn_redundant_casts = true
+cache_dir = ".cache/mypy"
+
+[[tool.mypy.overrides]]
+module = ["core.plugins.domain.*", "core.plugins.ports", "core.memory.domain.*", "core.memory.ports", "core.memory.door", "core.memory.ownerlog", "core.rooms.domain.*", "core.rooms.ports", "core.workload.*", "core.rooms.bridge.domain.*", "core.rooms.bridge.ports", "core.spaces.domain.*", "core.spaces.ports", "core.fileindex.domain.*", "core.fileindex.ports", "core.topics.domain.*", "core.topics.ports", "core.jobs.goals.*", "core.compaction.domain.*", "core.compaction.ports", "core.channels.domain.*", "core.channels.ports"]
+disallow_any_generics = true
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+warn_unused_ignores = true
+warn_return_any = true
+no_implicit_reexport = true
+strict_equality = true
+extra_checks = true
+
+[[tool.mypy.overrides]]
+module = ["core.plugins.app.*", "core.rooms.app.*", "core.rooms.bridge.app.*", "core.spaces.app.*", "core.fileindex.app.*", "core.topics.app.*", "core.compaction.app.*", "core.channels.app.*"]
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+warn_unused_ignores = true
+no_implicit_reexport = true
+strict_equality = true
+extra_checks = true

@@ -1,0 +1,43 @@
+{
+  "$comment": [
+    "THE OAUTH CLIENT THIS BUILD SHIPS, keyed by vendor. It is the third and last tier of",
+    "the precedence chain in `core/plugins/connectors/clients.py`: a per-connector environment pair",
+    "wins, then a per-vendor pair, then this. Bring-your-own therefore still wins over",
+    "anything here, so a contributor pointing at their own Google project is unaffected.",
+    "",
+    "WHY A CLIENT SECRET MAY BE COMMITTED HERE, and it is one narrow case rather than a",
+    "general licence. Google's INSTALLED-APP client type exists precisely for programs that",
+    "ship to end users: its secret 'is not treated as a secret, because it ships inside every",
+    "copy of the app'. The setup card has said that sentence for as long as it has existed",
+    "and never drew the conclusion. The redirect is loopback-only, so anyone who lifts these",
+    "values can only have tokens delivered to 127.0.0.1 ON THEIR OWN MACHINE — where they",
+    "would be consenting with their own Google account, to their own copy of OpenAssist, which is",
+    "a thing they could do anyway by spending the fifteen minutes themselves.",
+    "",
+    "NOTHING ELSE MAY LIVE IN THIS FILE. A refresh token is a user credential and belongs in",
+    "the encrypted store hostd holds; an API key for a metered vendor is a bill and belongs",
+    "in the vault. This file holds a publisher identity and nothing that spends money.",
+    "",
+    "WHY IT IS PER VENDOR AND NOT PER CONNECTOR: one Google Cloud project issues one OAuth",
+    "client, and Gmail and Calendar both sign in through it. That is the same reason the",
+    "environment tier has a per-vendor pair.",
+    "",
+    "EMPTY MEANS NOT YET, AND THE PRODUCT SAYS SO RATHER THAN FAILING. Registering the client",
+    "is console-only — Google has no API for creating one — so the one thing that cannot be",
+    "automated is the one thing that has to happen by hand, once, ever, by whoever publishes",
+    "this build. Until it does, every connector falls back to the setup card exactly as it",
+    "did before this tier existed.",
+    "",
+    "THE REVERSAL TRIGGER IS WRITTEN DOWN: see ADR-007's amendment. One client id is one",
+    "quota pool and one bill; rclone is retiring its shared id during 2026 for exactly that",
+    "reason. Right for a small project, wrong at scale."
+  ],
+  "clients": {
+    "google": {
+      "client_id": "",
+      "client_secret": "",
+      "publisher": "",
+      "$note": "Fill these from a Desktop-app OAuth client. `openassist connect google --setup` prints the console walk."
+    }
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "providers.schema.json",
+  "title": "config/providers.json",
+  "description": "The provider catalog: the model providers this build can send a chat to, one row each. Each user brings their own key per provider, across two wires, plus one `custom` row that takes any other OpenAI-compatible endpoint. The file is data, not code: adding a provider is a row, not a module. There is no OpenRouter row on purpose: a proxy in front of Anthropic breaks prompt caching, and the model client stays this product's own rather than a third party's between the product and a user's credential; a user who wants one points the `custom` row at it. Unknown keys are refused, and a refused catalog admits no provider at all. OpenAssist's own reader (`core/security/admission.py`, `catalog()`) is the authority; this schema describes it.",
+  "type": "object",
+  "required": ["providers"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "description": "The version of this file's format. 1 is the only one, and leaving it out means 1.",
+      "const": 1
+    },
+    "providers": {
+      "description": "The rows, each with its own `slug`. A slug may appear once, which a schema cannot say; the reader checks it.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/row"}
+    }
+  },
+  "$defs": {
+    "row": {
+      "description": "One provider: where it lives, which wire it speaks, and what reaching it needs.",
+      "type": "object",
+      "required": ["slug", "wire"],
+      "additionalProperties": false,
+      "properties": {
+        "slug": {
+          "description": "The provider's id, as routes, keys in the vault and model ids (`<slug>/<model>`) name it.",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "name": {
+          "description": "The name the Models screen shows.",
+          "type": "string"
+        },
+        "group": {
+          "description": "Where the row sits on the Models screen: `local` (on this machine), `cloud` (a vendor's API) or `custom` (an endpoint the owner names).",
+          "enum": ["local", "cloud", "custom"]
+        },
+        "kind": {
+          "description": "Whose loop runs the turn. `api` is the only value: an endpoint this product sends chat completions to, while this product's own loop picks the tools, handles the results and compacts.",
+          "enum": ["api"]
+        },
+        "wire": {
+          "description": "The request format the provider speaks: `anthropic-messages` (the Messages API) or `openai-compat` (OpenAI's chat completions, which most hosted and self-hosted servers speak). Two wires, not one adapter per provider.",
+          "enum": ["openai-compat", "anthropic-messages"]
+        },
+        "base_url": {
+          "description": "The endpoint's URL. `null` when the owner supplies it at enrolment, as for the `custom` row and its presets; the owner then approves the host on a card before anything reaches it.",
+          "type": ["string", "null"]
+        },
+        "suggest_base_url": {
+          "description": "A hint the Models screen shows for a preset: the URL a container usually reaches the owner's host at. It is not an endpoint, and nothing reaches it until the owner enrols a URL and approves its host.",
+          "type": ["string", "null"]
+        },
+        "suggest_chain_head": {
+          "description": "A hint for a router preset: the model that is the router's own fallback, suggested first in the chain.",
+          "type": "string"
+        },
+        "on_machine": {
+          "description": "True when this endpoint cannot leave the box. A call counts as on this machine when its host is loopback, or the exact host and port an `on_machine` row ships with, which is how a container reaches the host's own Ollama. False for every row whose URL comes from the owner, because the catalog cannot know where it points; the admission gate decides that from the URL itself.",
+          "type": "boolean"
+        },
+        "forwards": {
+          "description": "True for a router or a bridge: it answers on the owner's host but sends each prompt on to other providers' servers, so it is never counted as on this machine, whatever its URL.",
+          "type": "boolean"
+        },
+        "needs_key": {
+          "description": "True when a call needs a key the owner put in the vault for this provider.",
+          "type": "boolean"
+        },
+        "env_key": {
+          "description": "The environment variable this provider's SDKs would read a key from, or `null`. It is a denylist entry, never a source: a real key lives in the vault and is added to the request at call time, so the admission gate refuses to call the provider while this variable is set.",
+          "anyOf": [{"type": "null"}, {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"}]
+        },
+        "prompt_cache_key": {
+          "description": "True to send the conversation's id with each call, so the provider routes the calls to the machine that holds the conversation's cached prefix. Only for a provider that takes the field: a row without it sends nothing, and an endpoint that refuses the field is asked again without it. The Messages wire marks its own cache breakpoints and needs no flag.",
+          "type": "boolean"
+        },
+        "think_control": {
+          "description": "What a call sends this provider for a role's thinking effort (`models.effort.<role>`): `off` for none, `levels` for low, medium and high; `null` for a provider with no switch, whose request is left alone. Not saying sends nothing, because every row that thinks does so by default. A model that answers 400 naming a sent field is asked again without it and is not sent it again while the process runs, so a wrong rule costs a request, not the turn.",
+          "anyOf": [{"type": "null"}, {"$ref": "#/$defs/thinkControl"}]
+        },
+        "images": {
+          "description": "A regular expression, searched for ignoring case in the model id, naming the models of this provider that take images in a chat. A model it does not find, and every model of a row without it, is sent no image: a turn with one is refused before it is sent, and an earlier image in the conversation reaches it as a line saying it was not sent. It must compile, which a schema cannot check; the reader does.",
+          "type": "string"
+        },
+        "why": {
+          "description": "Why the row exists, in a sentence or two, for the person reading the file.",
+          "type": "string"
+        }
+      }
+    },
+    "thinkControl": {
+      "$comment": "Each vendor's switch, as the shipped rows map it. Ollama: `reasoning_effort` `none` on /v1/chat/completions (docs.ollama.com/api/openai-compatibility). Anthropic Messages API: `thinking.type` `disabled`; a model that always thinks answers 400 to it, so its lowest `output_config.effort` is the nearest control, and a model that turns it off between tools takes `thinking.type` `between_tools`. OpenAI: `reasoning_effort`, whose values depend on the model; older chat models refuse the field, so their rule sends nothing (developers.openai.com/api/docs/guides/reasoning). Anthropic's `output_config.effort` takes a level on the models whose rule maps it; a model that takes only `thinking.budget_tokens` is left unmapped, because that mode refuses the `temperature` these calls send. The `custom`, `bridge` and `freellmapi` rows send the OpenAI-compatible `reasoning_effort`; a server that refuses it is asked again without it, once.",
+      "type": "object",
+      "required": ["off"],
+      "additionalProperties": false,
+      "properties": {
+        "off": {
+          "description": "The rules, in order. The first whose `model` matches decides, and a model no rule matches is left alone.",
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/thinkRule"}
+        },
+        "levels": {
+          "description": "The rules for a level, in order, read like `off`. OpenAI-compatible rows send `reasoning_effort` as the level; Anthropic's models that take `output_config.effort` send it, and a model mapped to `null` is sent nothing.",
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/thinkLevelRule"}
+        }
+      }
+    },
+    "thinkLevelRule": {
+      "type": "object",
+      "required": ["model", "send"],
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "description": "As `thinkRule.model`.",
+          "type": "string"
+        },
+        "send": {
+          "description": "Per level, the fields merged into the request body, or `null` for a model whose levels are not mapped, which stops the search. A level left out sends nothing.",
+          "anyOf": [
+            {"type": "null"},
+            {"type": "object", "minProperties": 1, "propertyNames": {"enum": ["high", "low", "medium"]},
+             "additionalProperties": {"type": "object", "minProperties": 1, "propertyNames": {"enum": ["output_config", "reasoning_effort", "thinking"]}}}
+          ]
+        }
+      }
+    },
+    "thinkRule": {
+      "type": "object",
+      "required": ["model", "send"],
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "description": "A regular expression searched for, ignoring case, anywhere in the model id, so a prefixed id such as `anthropic.<model>` still matches. It must compile, which a schema cannot check; the reader does.",
+          "type": "string"
+        },
+        "send": {
+          "description": "The fields merged into the request body, or `null` for a model with no switch, which stops the search. Only the thinking controls may be sent (`thinking`, `output_config`, `reasoning_effort`), and a field the call already set is never overwritten.",
+          "anyOf": [
+            {"type": "null"},
+            {"type": "object", "minProperties": 1, "propertyNames": {"enum": ["output_config", "reasoning_effort", "thinking"]}}
+          ]
+        }
+      }
+    }
+  }
+}

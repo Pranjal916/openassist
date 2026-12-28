@@ -1,0 +1,84 @@
+/* The phone's shape of the rail: a top bar (brand, search) and a bottom tab bar, both in
+ * the content column's flow, of the doors `TAB_SLOTS` names (Today, Chat, Tasks, Spaces, Plugins), with More holding the rest (`MORE_SLOTS`: Settings and Advanced,
+ * and the dark-mode switch). The tabs read `railDoors`, so a door added to the rail appears here with no second list. Below
+ * `nav` the rail is hidden and these are the nav. Both are drawn as the prototype draws them: 55 and 60 high, the page's colour at 86% and the surface's at 90% with the page blurred
+ * behind, and nothing in either animates.
+ */
+import { Suspense, lazy, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+
+import { TAB_SLOTS } from "../../contract";
+import type { Spaces } from "../lib/spaces";
+import { useNeedsYou } from "../lib/needsyou";
+import { useStream } from "../lib/stream";
+import { Icon } from "../ui/Icon";
+import { Brand } from "./Brand";
+import { togglePalette } from "./Palette";
+import { Badge } from "./Rail";
+import { isLit, moreDoors, railDoors, roomPath, slotOf } from "./nav";
+import type { ViewDef } from "./routes";
+
+/* Radix rides this chunk (the lazy rule `ui/Sheet.tsx` states). */
+const MoreSheet = lazy(() => import("./MoreSheet"));
+
+/** The bar's buttons are the prototype's 34 to look at and 44 to touch: the button is a real 44px box, pulled in 5px on every side so the bar is still 55 high, with the
+ *  hover fill drawn 34 square behind the glyph. A hit area that only a pseudo-element reached left the box itself at 34. */
+const BAR_BTN = "relative isolate -m-[5px] grid h-11! w-11! place-items-center rounded-in text-fg-dim before:absolute before:inset-[5px] before:-z-10 before:rounded-in before:content-[''] "
+  + "hover:bg-transparent! active:bg-transparent! hover:before:bg-surface-3 active:before:bg-surface-3";
+
+export function TopBar() {
+  return (
+    <header className="hidden shrink-0 items-center gap-2.5 border-b border-line bg-[color-mix(in_srgb,var(--bg)_86%,transparent)] px-4 py-2.5 backdrop-blur-[16px] max-nav:flex">
+      <Brand className="mr-auto max-nav:-my-2.5 max-nav:min-h-11" />
+      <div id="tray-bar-mount" className="flex" />
+      <button type="button" onClick={togglePalette} aria-label="Search pages and commands"
+        className={BAR_BTN}>
+        <Icon name="search" size={18} />
+      </button>
+    </header>
+  );
+}
+
+const TILE = "relative flex min-h-11 flex-col items-center justify-center gap-0.5 border-0 bg-transparent py-1 text-[10.5px] font-[550] no-underline";
+
+export function TabBar({ views }: { views: ViewDef[]; spaces?: Spaces }) {
+  const { counts } = useStream();
+  const needs = useNeedsYou();
+  const { pathname: here, search } = useLocation();
+  const pathname = roomPath(here, search);
+  const slot = slotOf(pathname, views);
+  const [more, setMore] = useState(false);
+  const doors = railDoors(views);
+  /* One tab for each slot, as the prototype draws them. The Spaces tab is the Spaces view itself, the index of the spaces, so the bar is the same whether
+     the list has answered or not; it is lit inside any space, and Settings and Advanced wait in More. */
+  const tabs = TAB_SLOTS.flatMap((s) => {
+    const door = doors.find((d) => d.slot === s);
+    return door ? [door] : [];
+  });
+  const rest = moreDoors(views);
+  const tone = (lit: boolean) => (lit ? "text-brand" : "text-fg-dimmer");
+  const inMore = rest.some((door) => isLit(door, pathname, slot));
+  return (
+    <>
+      <nav aria-label="tabs" data-tabbar=""
+        className="hidden grid-flow-col auto-cols-fr border-t border-line bg-[color-mix(in_srgb,var(--surface)_90%,transparent)]
+                   px-1 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] backdrop-blur-[20px] backdrop-saturate-[1.6]
+                   max-nav:fixed max-nav:inset-x-0 max-nav:bottom-0 max-nav:z-30 max-nav:grid">
+        {tabs.map((view) => (
+          <Link key={view.id} to={view.path} aria-current={isLit(view, pathname, slot) ? "page" : undefined}
+            className={`${TILE} ${tone(isLit(view, pathname, slot))}`}>
+            <Icon name={view.icon ?? "spark"} size={22} />
+            <span className="max-w-full truncate px-1">{view.title}</span>
+            <Badge n={view.badge === "approvals" ? needs : counts[view.badge ?? ""]} className="absolute left-1/2 top-1 ml-1.5" />
+          </Link>
+        ))}
+        <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog"
+          aria-current={inMore ? "page" : undefined} className={`${TILE} ${tone(inMore)}`}>
+          <Icon name="more" size={22} />
+          <span>More</span>
+        </button>
+      </nav>
+      {more ? <Suspense fallback={null}><MoreSheet doors={rest} lit={(door) => isLit(door, pathname, slot)} onClose={() => setMore(false)} /></Suspense> : null}
+    </>
+  );
+}

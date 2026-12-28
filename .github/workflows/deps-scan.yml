@@ -1,0 +1,96 @@
+# A weekly scan of the dependencies we ship for known vulnerabilities, with CycloneDX SBOMs. Report
+# only: the findings are the run's summary and the `deps-scan-reports` artifact, the SBOMs the
+# `sbom-cyclonedx` artifact, and a scanner that finds something does not fail the run. A pull request
+# that changes a lockfile runs it too, a fork's included: it is hosted and report-only, so it never
+# blocks a merge. Monday's run is the backstop for a lockfile change that no PR scan saw.
+# Hosted `ubuntu-latest`, no secret, read-only token (docs/maintainers/README.md, "Where checks run").
+name: deps-scan
+
+on:
+  schedule:
+    - cron: '37 9 * * 1'
+  push:
+    branches: [master]
+    paths: [uv.lock, frontend/package-lock.json, gateway/go.mod, gateway/go.sum]
+  pull_request:
+    branches: [master]
+    paths: [uv.lock, frontend/package-lock.json, gateway/go.mod, gateway/go.sum]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.24"
+          enable-cache: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: gateway/go.mod
+          cache: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "22.23.4"
+
+      - run: mkdir reports
+
+      # One step per scanner, each `continue-on-error`: a scanner exits non-zero when it finds
+      # something, and a `run` stops at its first failure. gateway/ is the only Go module; a new one
+      # needs its own line. pip-audit is pinned, its own dependencies float.
+      - name: Python
+        continue-on-error: true
+        run: |
+          uv export --frozen --no-dev --all-extras --no-emit-project --format requirements.txt > reports/requirements.txt
+          uvx pip-audit==2.10.1 -r reports/requirements.txt --no-deps --disable-pip --format json -o reports/pip-audit.json
+
+      - name: Python SBOM
+        continue-on-error: true
+        run: uv export --frozen --no-dev --all-extras --format cyclonedx1.5 > reports/sbom-python.cdx.json
+
+      - name: Go
+        continue-on-error: true
+        # -format json exits 0 whatever it finds, so a non-zero exit here is the scanner failing.
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
+          cd gateway && "$RUNNER_TEMP/bin/govulncheck" -format json ./... > ../reports/govulncheck.json
+
+      - name: npm
+        continue-on-error: true
+        run: npm audit --omit=dev --json --prefix frontend > reports/npm-audit.json
+
+      - name: npm SBOM
+        continue-on-error: true
+        run: npm sbom --sbom-format cyclonedx --omit=dev --package-lock-only --prefix frontend > reports/sbom-npm.cdx.json
+
+      - name: the job summary
+        if: always()
+        run: python3 tools/deps_scan_summary.py reports | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: the reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deps-scan-reports
+          path: |
+            reports
+            !reports/*.cdx.json
+
+      - name: the SBOMs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-cyclonedx
+          path: reports/*.cdx.json

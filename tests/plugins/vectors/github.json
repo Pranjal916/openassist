@@ -1,0 +1,14 @@
+{
+  "from": "the GitHub server's registry entry (ghcr.io/github/github-mcp-server): a secret variable, no host list",
+  "described": {
+    "identity": "ghcr.io/github/github-mcp-server",
+    "variables": [{"name": "GITHUB_PERSONAL_ACCESS_TOKEN", "secret": true}, {"name": "GITHUB_HOST", "secret": false}],
+    "allow_hosts": null,
+    "secret_variables": []
+  },
+  "expect": {
+    "hosts": ["api.github.com"], "hosts_from": "known", "open_hosts": false,
+    "secrets": [{"name": "github-personal-access-token", "kind": "token", "var": "GITHUB_PERSONAL_ACCESS_TOKEN"}],
+    "marks": ["directions", "hosts", "scopes", "secrets"]
+  }
+}
