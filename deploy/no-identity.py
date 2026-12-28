@@ -324,16 +324,38 @@ def _hits(line: str, accounts: set[str], addresses: frozenset[str] = frozenset()
 #: An archive keeps who wrote it, on which machine and when, where a text sweep never looks: so a tarball is opened and its
 #: headers and members are swept too. `tests/plugins/archives/make.sh` is how a fixture archive is written clean.
 ARCHIVE = re.compile(r"\.(?:tar|tgz|gz)$")
-#: The time a fixture archive pins (2026-01-01 00:00 UTC). A member stamped later, or to a fraction of a second, carries
-#: the moment it was built.
+#: The time a fixture archive pins (2026-01-01 00:00 UTC).
 ARCHIVE_EPOCH = 1767225600
-#: The ids macOS gives its people (501 up): an archive written by one carries that machine's account.
-MACHINE_UIDS = range(500, 600)
+#: AN ALLOW-LIST, NOT A DENY-LIST: a member's time, owner and header fields must each be one a fixture writer pins, so a
+#: machine's account, the day it was built or a field nobody thought of is refused without being named here first.
+#: Times: zero, the pinned epoch, and npm pack's fixed 1985-10-26 08:15 UTC.
+ARCHIVE_TIMES = frozenset({0, ARCHIVE_EPOCH, 499162500})
+#: Ids: root, and the stand-in id the closure vector pins (tests/fixtures/mcp/closure-vector).
+ARCHIVE_IDS = frozenset({0, 1234})
+ARCHIVE_NAMES = frozenset({"", "root", "wheel"})
+#: The pax fields a member may carry: a long path or link target.
+MEMBER_PAX = frozenset({"path", "linkpath"})
+#: `git archive` writes the commit it archived as the global pax comment: only make.sh's scratch commit may appear.
+FIXTURE_COMMITS = frozenset({"c5ed365ce278580914e421854815b098c21a2e41"})
+#: How deep an archive inside an archive is opened; one deeper is refused unread.
+ARCHIVE_DEPTH = 2
 #: Decompressed size past which an archive is not opened: the memory-bench vectors are the largest, at under 10 MB.
 ARCHIVE_CAP = 64 * 1024 * 1024
 
 
-def _archive_hits(name: str, data: bytes) -> list[str]:
+def _pax_hits(fields: dict[str, str], allowed: frozenset[str]) -> list[str]:
+    found = []
+    for key, value in fields.items():
+        if "xattr" in key or key.startswith("SCHILY."):
+            found.append("an extended attribute of the machine that wrote it")
+        elif key == "comment" and value in FIXTURE_COMMITS:
+            continue
+        elif key not in allowed:
+            found.append("a header field the writing machine added")
+    return found
+
+
+def _archive_hits(name: str, data: bytes, depth: int = 1) -> list[str]:
     """What an archive's own metadata and members carry, one category each and never the value."""
     found: list[str] = []
     raw = data
@@ -350,27 +372,66 @@ def _archive_hits(name: str, data: bytes) -> list[str]:
         tar = tarfile.open(fileobj=io.BytesIO(raw), mode="r:")
         members = tar.getmembers()
     except tarfile.TarError:
-        return found  # compressed data that is not a tarball: its gzip header is all it carries
-    if any("xattr" in key for key in tar.pax_headers):
-        found.append("an extended attribute of the machine that wrote it")
+        # compressed data that is not a tarball (the memory-bench vectors): its gzip header, and any text in it
+        return list(dict.fromkeys(found + _binary_hits(name, raw)))
+    found += _pax_hits(tar.pax_headers, frozenset())
     for m in members:
-        if any("xattr" in key for key in m.pax_headers):
-            found.append("an extended attribute of the machine that wrote it")
-        if m.mtime > ARCHIVE_EPOCH or m.mtime != int(m.mtime):
+        found += _pax_hits(m.pax_headers, MEMBER_PAX)
+        if m.mtime not in ARCHIVE_TIMES:
             found.append("a member stamped with the time it was built")
-        if m.uid in MACHINE_UIDS or m.gid in MACHINE_UIDS:
+        if m.uid not in ARCHIVE_IDS or m.gid not in ARCHIVE_IDS:
             found.append("a machine user's id")
+        if m.uname not in ARCHIVE_NAMES or m.gname not in ARCHIVE_NAMES:
+            found.append("a machine user's name")
         text = "\n".join((m.name, m.uname, m.gname, m.linkname))
         if m.isfile():
-            body = tar.extractfile(m)
-            try:
-                text += "\n" + (body.read().decode("utf-8") if body else "")
-            except UnicodeDecodeError:
-                pass
+            handle = tar.extractfile(m)
+            body = handle.read() if handle else b""
+            if ARCHIVE.search(m.name):
+                found += (_archive_hits(name, body, depth + 1) if depth < ARCHIVE_DEPTH
+                          else ["an archive nested too deep to sweep"])
+            else:
+                try:
+                    text += "\n" + body.decode("utf-8")
+                except UnicodeDecodeError:
+                    found += _binary_hits(name, body)
         for line in text.splitlines():
             found += [what.split(" — ")[0] for what in _hits(line, _own_accounts())]
         found += [what.split(" (column")[0] for _, what in _life_hits(name, text)]
     return list(dict.fromkeys(found))
+
+
+#: The PNG chunks that draw the picture. Any other (text, a timestamp, EXIF, an ICC profile) is metadata a tool added.
+PNG_CHUNKS = frozenset({b"IHDR", b"PLTE", b"IDAT", b"IEND", b"tRNS"})
+#: A run of printable text this long inside a binary file is swept like a line of text.
+TEXT_RUN = re.compile(rb"[\x20-\x7e]{6,}")
+
+
+def _binary_hits(name: str, data: bytes) -> list[str]:
+    """A file that is not UTF-8: a PNG's metadata chunks, then every printable run in it, categories only."""
+    found: list[str] = []
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        at = 8
+        while at + 8 <= len(data):
+            size, kind = int.from_bytes(data[at:at + 4], "big"), data[at + 4:at + 8]
+            if kind not in PNG_CHUNKS:
+                found.append("an image chunk that keeps metadata (text, a time or EXIF)")
+            at += 12 + size
+    text = "\n".join(run.decode("ascii") for run in TEXT_RUN.findall(data))
+    for line in text.splitlines():
+        found += [what.split(" — ")[0] for what in _hits(line, _own_accounts())]
+    found += [what.split(" (column")[0] for _, what in _life_hits(name, text)]
+    return list(dict.fromkeys(found))
+
+
+def _link_hits(name: str) -> list[str]:
+    """A tracked symlink is never read through: a link that leaves the tree could point at the runner's copy of the
+    private list. Its target is the only thing it carries, and that is swept as text."""
+    target = os.readlink(REPO / name)
+    inside = (REPO / name).parent.joinpath(target).resolve()
+    found = [] if not Path(target).is_absolute() and inside.is_relative_to(REPO) else ["a symlink that points outside the tree"]
+    found += [what.split(" — ")[0] for what in _hits(target, _own_accounts())]
+    return found
 
 
 def scan() -> list[str]:
@@ -385,16 +446,25 @@ def scan() -> list[str]:
         if Path(name).name == DENYLIST:
             hits.append(f"  {name}  the local denylist itself, which holds the owner's real names and is never tracked")
             continue
+        path = REPO / name
+        if path.is_symlink():
+            hits += [f"  {name}  {what}" for what in _link_hits(name)]
+            continue
+        if not path.is_file():
+            continue  # a deletion not yet committed, or a submodule
+        data = path.read_bytes()
         if ARCHIVE.search(name):
-            hits += [f"  {name}  {what}" for what in _archive_hits(name, (REPO / name).read_bytes())]
+            hits += [f"  {name}  {what}" for what in _archive_hits(name, data)]
             continue
         try:
-            text = (REPO / name).read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
-            continue  # any other binary: an image or a font is not where a citation hides
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            hits += [f"  {name}  {what}" for what in _binary_hits(name, data)]
+            continue
+        # The category and the place, NEVER THE VALUE: this output lands in public CI logs.
         for lineno, line in enumerate(text.splitlines(), 1):
             for what in _hits(line, accounts, ALLOWED_ADDRESSES.get(name, frozenset())):
-                hits.append(f"  {name}:{lineno}  {what}")
+                hits.append(f"  {name}:{lineno}  {what.split(' — ')[0]}")
         hits += [f"  {name}:{lineno}  {what}" for lineno, what in _life_hits(name, text)]
     return hits
 

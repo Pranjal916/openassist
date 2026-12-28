@@ -1,10 +1,20 @@
 #!/usr/bin/env python3
-"""`make premerge PR=<n>`: the maintainer's identity sweep of a pull request, with the local private term list.
+"""`make premerge PR=<n>` sweeps a pull request with the local private term list; `make merge PR=<n>` then lands it.
 
-pr-text.yml does this in CI, but GitHub gives a fork's PR no secrets, so there the list is not applied and the check fails
-saying so. Before merging such a PR the maintainer runs this: the PR's title and body (what the squash commit is made
-from), each commit's message, and the PR's files, swept by THIS checkout's `deploy/no-identity.py`. The PR's files are
-fetched and read, never run. Exit 0 only when every part is clean and the list was applied.
+pr-text.yml sweeps a PR in CI, but GitHub gives a fork's PR no secrets, so there the list is not applied. This applies it:
+the PR's title and body (what the squash commit is made from), each commit's message, and the PR's files, swept by
+master's `deploy/no-identity.py`. The PR's files are fetched and read, never run.
+
+THE MAINTAINER NEVER USES GITHUB'S MERGE BUTTON (or `gh pr merge`): a squash made by GitHub takes the author's NAME from
+their profile, whatever email is passed. `--merge` writes the commit here instead, as this checkout's `user.name` at its
+GitHub noreply address, in UTC, and pushes it to master, where the pre-push hook checks it again. A PR that is one commit
+already written that way, directly on master, is pushed as it is, so GitHub marks it merged; any other is squashed, its
+authors kept as `Co-authored-by` handles at their noreply addresses, and the PR is closed with the commit it landed as.
+
+Guards, each a refusal:
+- run from a clean `master` equal to `origin/master`, so the sweep that judges the PR is master's and not the PR's;
+- the sweep is bound to one head commit: the PR's head, title and body are read again after it and must be unchanged;
+- `--merge` needs every check passed or skipped; only a fork's `pr-text` may fail, since it never had the list.
 """
 
 from __future__ import annotations
@@ -18,44 +28,157 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 SWEEP = REPO / "deploy" / "no-identity.py"
+NOREPLY = "@users.noreply.github.com"
+#: Checks a fork's PR may fail: pr-text fails by design without the list, which this tool applies instead.
+FORK_MAY_FAIL = frozenset({"pr-text"})
 
 
-def _gh(*args: str) -> str:
-    return subprocess.run(["gh", *args], cwd=REPO, capture_output=True, text=True, check=True).stdout
+class Refused(Exception):
+    pass
+
+
+def _run(*args: str, env: dict[str, str] | None = None, input: str | None = None) -> str:
+    done = subprocess.run(args, cwd=REPO, capture_output=True, text=True, env=env, input=input)
+    if done.returncode:
+        raise Refused(f"{' '.join(args[:3])} failed: {done.stderr.strip()[:300]}")
+    return done.stdout
+
+
+def _git(*args: str, env: dict[str, str] | None = None) -> str:
+    return _run("git", "-C", str(REPO), *args, env=env).strip()
+
+
+def _view(pr: str) -> dict:
+    return json.loads(_run("gh", "pr", "view", pr, "--json",
+                           "title,body,headRefOid,headRefName,baseRefName,state,isCrossRepository"))
 
 
 def _sweep(text: str, what: str, env: dict[str, str]) -> bool:
-    ok = subprocess.run([sys.executable, str(SWEEP), "--message"], input=text, text=True, env=env).returncode == 0
+    ok = subprocess.run([sys.executable, "-I", str(SWEEP), "--message"], input=text, text=True, env=env).returncode == 0
     if not ok:
         print(f"  ^ in {what}")
     return ok
 
 
+def _clean_master() -> str:
+    _git("fetch", "-q", "origin", "master")
+    if _git("rev-parse", "--abbrev-ref", "HEAD") != "master" or _git("rev-parse", "HEAD") != _git("rev-parse", "origin/master"):
+        raise Refused("run from master at origin/master (git switch master && git pull), so the sweep is master's own")
+    if _git("status", "--porcelain", "--untracked-files=no"):
+        raise Refused("the checkout has uncommitted changes to tracked files, so the sweep may not be master's own")
+    return _git("rev-parse", "HEAD")
+
+
+def _identity() -> tuple[str, str]:
+    name, email = _git("config", "user.name"), _git("config", "user.email")
+    if not name or " " in name or not email.endswith(NOREPLY):
+        raise Refused("set this checkout's user.name to your GitHub handle and user.email to its noreply address")
+    return name, email
+
+
+def sweep(pr: str, env: dict[str, str]) -> tuple[dict, str]:
+    """Sweep PR <pr> at one head commit; return the PR as read and that commit."""
+    view = _view(pr)
+    if view["state"] != "OPEN" or view["baseRefName"] != "master":
+        raise Refused(f"PR #{pr} is {view['state'].lower()} against {view['baseRefName']}, not open against master")
+    _git("fetch", "-q", "origin", f"pull/{pr}/head")
+    head = _git("rev-parse", "FETCH_HEAD")
+    if head != view["headRefOid"]:
+        raise Refused(f"PR #{pr} moved while it was fetched; run it again")
+    ok = _sweep(f"{view['title']}\n\n{view['body']}\n", "the PR's title or body", env)
+    for n, sha in enumerate(_git("rev-list", "--reverse", f"origin/master..{head}").split(), 1):
+        ok &= _sweep(_git("log", "-1", "--format=%B", sha), f"commit {n} of the PR", env)
+    with tempfile.TemporaryDirectory(prefix="premerge.") as work:
+        tree = Path(work) / "head"
+        _git("worktree", "add", "-q", "--detach", str(tree), head)
+        try:
+            ok &= subprocess.run([sys.executable, "-I", str(SWEEP)], env={**env, "OPENASSIST_IDENTITY_TREE": str(tree)}).returncode == 0
+        finally:
+            subprocess.run(["git", "-C", str(REPO), "worktree", "remove", "--force", str(tree)], check=False)
+    again = _view(pr)
+    if (again["headRefOid"], again["title"], again["body"]) != (head, view["title"], view["body"]):
+        raise Refused(f"PR #{pr}'s head, title or body changed during the sweep; run it again")
+    if not ok:
+        raise Refused(f"PR #{pr} at {head[:12]} is NOT clean (above, categories only)")
+    return view, head
+
+
+def _checks_pass(pr: str, fork: bool) -> None:
+    checks = json.loads(_run("gh", "pr", "checks", pr, "--json", "name,bucket"))
+    bad = [c["name"] for c in checks if c["bucket"] not in ("pass", "skipping")
+           and not (fork and c["bucket"] == "fail" and c["name"] in FORK_MAY_FAIL)]
+    if not checks or bad:
+        raise Refused(f"PR #{pr}'s checks are not all green: {', '.join(bad) or 'none reported'}")
+
+
+def _co_authors(pr: str, name: str) -> list[str]:
+    pages = json.loads(_run("gh", "api", "--paginate", "--slurp", f"repos/{{owner}}/{{repo}}/pulls/{pr}/commits"))
+    seen: dict[str, str] = {}
+    for commit in (c for page in pages for c in page):
+        user = commit.get("author") or {}
+        if user.get("login") and user["login"] != name:
+            seen[user["login"]] = f"Co-authored-by: {user['login']} <{user['id']}+{user['login']}{NOREPLY}>"
+    return list(seen.values())
+
+
+def merge(pr: str, view: dict, head: str, master: str, env: dict[str, str]) -> None:
+    name, email = _identity()
+    _checks_pass(pr, view["isCrossRepository"])
+    ident = {**env, "TZ": "UTC", "GIT_AUTHOR_NAME": name, "GIT_AUTHOR_EMAIL": email,
+             "GIT_COMMITTER_NAME": name, "GIT_COMMITTER_EMAIL": email}
+    commits = _git("rev-list", f"{master}..{head}").split()
+    own = f"{name} <{email}>|{name} <{email}>"
+    as_is = (len(commits) == 1 and _git("rev-parse", f"{head}^") == master
+             and _git("log", "-1", "--format=%an <%ae>|%cn <%ce>", head) == own
+             and _git("log", "-1", "--format=%ai|%ci", head).count("+0000") == 2)
+    if as_is:
+        landed = head
+    else:
+        message = "\n".join([f"{view['title']} (#{pr})", "", view["body"].strip(), "", *_co_authors(pr, name)]).strip() + "\n"
+        if not _sweep(message, "the squash commit's message", env):
+            raise Refused("the squash commit's message is not clean")
+        with tempfile.TemporaryDirectory(prefix="merge.") as work:
+            tree = Path(work) / "squash"
+            _git("worktree", "add", "-q", "--detach", str(tree), master)
+            try:
+                done = subprocess.run(["git", "-C", str(tree), "merge", "--squash", "-q", head], capture_output=True, text=True)
+                if done.returncode:
+                    raise Refused(f"PR #{pr} does not apply cleanly on master: bring master into the branch first")
+                subprocess.run(["git", "-C", str(tree), "commit", "-q", "--no-verify", "-F", "-"], input=message,
+                               text=True, env=ident, check=True)
+                landed = _git("-C", str(tree), "rev-parse", "HEAD")
+            finally:
+                subprocess.run(["git", "-C", str(REPO), "worktree", "remove", "--force", str(tree)], check=False)
+    _git("push", "origin", f"{landed}:refs/heads/master")  # the pre-push hook checks identity, time zone and message
+    if not as_is:
+        _run("gh", "pr", "close", pr, "--comment", f"Landed on master as {landed}, squashed.",
+             *([] if view["isCrossRepository"] else ["--delete-branch"]))
+    print(f"merge: PR #{pr} landed on master as {landed[:12]}" + ("" if as_is else ", squashed; the PR is closed with a link"))
+
+
 def main() -> int:
-    if len(sys.argv) != 2 or not sys.argv[1].isdigit():
-        print("usage: make premerge PR=<number>", file=sys.stderr)
+    args = sys.argv[1:]
+    do_merge = "--merge" in args
+    args = [a for a in args if a != "--merge"]
+    if len(args) != 1 or not args[0].isdigit():
+        print("usage: make premerge PR=<number>   |   make merge PR=<number>", file=sys.stderr)
         return 2
-    pr = sys.argv[1]
+    pr = args[0]
     listed = Path(os.environ.get("OPENASSIST_SCRUB_DENYLIST") or REPO / "scrub-denylist.txt")
     if not listed.is_file() or not listed.read_text(encoding="utf-8").strip():
         print(f"premerge: no private term list at {listed}; nothing was checked", file=sys.stderr)
         return 1
     env = {**os.environ, "OPENASSIST_SCRUB_DENYLIST": str(listed)}
-    view = json.loads(_gh("pr", "view", pr, "--json", "title,body"))
-    ok = _sweep(f"{view['title']}\n\n{view['body']}\n", "the PR's title or body", env)
-    commits = json.loads(_gh("api", "--paginate", "--slurp", f"repos/{{owner}}/{{repo}}/pulls/{pr}/commits"))
-    for n, commit in enumerate((c for page in commits for c in page), 1):
-        ok &= _sweep(commit["commit"]["message"], f"commit {n} of the PR", env)
-    with tempfile.TemporaryDirectory(prefix="premerge.") as work:
-        head = Path(work) / "head"
-        subprocess.run(["git", "-C", str(REPO), "fetch", "-q", "origin", f"pull/{pr}/head"], check=True)
-        subprocess.run(["git", "-C", str(REPO), "worktree", "add", "-q", "--detach", str(head), "FETCH_HEAD"], check=True)
-        try:
-            ok &= subprocess.run([sys.executable, str(SWEEP)], env={**env, "OPENASSIST_IDENTITY_TREE": str(head)}).returncode == 0
-        finally:
-            subprocess.run(["git", "-C", str(REPO), "worktree", "remove", "--force", str(head)], check=False)
-    print(f"premerge: PR #{pr} is {'clean' if ok else 'NOT clean'}, with the private list applied")
-    return 0 if ok else 1
+    try:
+        master = _clean_master()
+        view, head = sweep(pr, env)
+        print(f"premerge: PR #{pr} at {head[:12]} is clean, with the private list applied")
+        if do_merge:
+            merge(pr, view, head, master, env)
+    except Refused as why:
+        print(f"premerge: refused, {why}", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

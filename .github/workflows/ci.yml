@@ -21,7 +21,7 @@
 #                      still waiting (debounced to the newest master).
 #
 # NO SECRET ON A PULL REQUEST: `check` runs the PR's own code, so the private term list (SCRUB_DENYLIST) never reaches it
-# there; pr-text.yml sweeps a PR with the list, from the base branch's script. A run on master (dispatch, nightly) reads it.
+# there; pr-text.yml sweeps a PR with the list, from the base branch's script. Only a run on master itself reads it.
 # `make check` is deterministic and offline, bar one `docker pull` of the migration test's image on a host without it. `make journey` stays
 # off the PR path: it needs Docker and builds the whole stack.
 name: ci
@@ -152,9 +152,10 @@ jobs:
         if: steps.mode.outputs.run == 'true'
         timeout-minutes: 5
         env:
-          # The private term list, on master only: a PR's run executes the PR's code, so it gets none and the sweep runs every other
-          # rule (pr-text.yml applies the list to a PR). It reaches this step only through the environment, never the script.
-          SCRUB_DENYLIST: ${{ github.event_name != 'pull_request' && secrets.SCRUB_DENYLIST || '' }}
+          # The private term list, on master only: a PR's run executes the PR's code, and so would a dispatch on any other branch,
+          # so both get none and the sweep runs every other rule (pr-text.yml applies the list to a PR). It reaches this step
+          # only through the environment, never the script.
+          SCRUB_DENYLIST: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && secrets.SCRUB_DENYLIST || '' }}
         run: |
           if [ -n "$SCRUB_DENYLIST" ]; then
             list="$RUNNER_TEMP/scrub-denylist.txt"

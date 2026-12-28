@@ -233,3 +233,65 @@ def test_an_archives_member_is_swept_like_a_file_and_never_repeats_the_value():
     script = _script(STAND_IN, host=None)
     hits = script._archive_hits("tests/x/a.tgz", _tgz(("notes.md", f"by {STAND_IN.title()}".encode()), uname=STAND_IN))  # noqa: SLF001
     assert hits and not any(STAND_IN in hit.lower() for hit in hits), hits
+
+
+def test_an_archive_must_carry_only_what_a_fixture_writer_pins():
+    script = _script(host=None)
+    cases = {
+        "a machine user's id": _tgz(("a", b""), uid=1000),
+        "a machine user's name": _tgz(("a", b""), uname="someone"),
+        "a member stamped with the time it was built": _tgz(("a", b""), mtime=1700000000),
+        "a header field the writing machine added": _tgz(("a", b""), pax={"comment": "0" * 40}),
+    }
+    for what, data in cases.items():
+        assert what in script._archive_hits("tests/x/a.tgz", data), what  # noqa: SLF001
+
+
+def test_an_archive_inside_an_archive_is_opened_and_one_too_deep_is_refused():
+    script = _script(host=None)
+    inner = _tgz(("a", b""), uid=501)
+    assert "a machine user's id" in script._archive_hits("tests/x/a.tgz", _tgz(("inner.tgz", inner)))  # noqa: SLF001
+    deep = _tgz(("l1.tgz", _tgz(("l2.tgz", _tgz(("a", b""))))))
+    assert "an archive nested too deep to sweep" in script._archive_hits("tests/x/a.tgz", deep)  # noqa: SLF001
+
+
+def test_a_binary_is_swept_for_its_text_and_an_image_for_its_metadata_chunks():
+    import struct
+    import zlib
+    script = _script(host=None)
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", b"\0" * 13) + chunk(b"tEXt", b"Author\0x") + chunk(b"IEND", b"")
+    assert "an image chunk that keeps metadata (text, a time or EXIF)" in script._binary_hits("x.png", png)  # noqa: SLF001
+    blob = b"\x00\xff" + f"mail {MAILBOX}".encode() + b"\xfe\x00"
+    hits = script._binary_hits("x.bin", blob)  # noqa: SLF001
+    assert hits and not any(MAILBOX in h for h in hits), hits
+
+
+def _tree(tmp_path, monkeypatch, files: dict[str, str], links: dict[str, str] | None = None):
+    for name, body in files.items():
+        (tmp_path / name).write_text(body)
+    for name, target in (links or {}).items():
+        (tmp_path / name).symlink_to(target)
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    script = _script(host=None)
+    monkeypatch.setattr(script, "REPO", tmp_path)
+    return script
+
+
+def test_a_symlink_is_never_read_through_and_one_leaving_the_tree_is_refused(tmp_path, monkeypatch):
+    secret = tmp_path.parent / f"{tmp_path.name}-outside.txt"
+    secret.write_text(f"by {MAILBOX}\n")
+    script = _tree(tmp_path, monkeypatch, {"ok.md": "fine\n"}, {"inside.md": "ok.md", "leak.md": str(secret)})
+    hits = script.scan()
+    assert hits == ["  leak.md  a symlink that points outside the tree"], hits
+
+
+def test_a_tree_hit_names_the_place_and_the_category_never_the_value(tmp_path, monkeypatch):
+    address = "someone" + "@" + "example-corp.io"
+    script = _tree(tmp_path, monkeypatch, {"notes.md": f"one\nwrite to {address}\n"})
+    hits = script.scan()
+    assert hits == ["  notes.md:2  an address outside the reserved domains"], hits

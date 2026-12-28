@@ -11,11 +11,10 @@
 #     `.github/workflows/deps-scan.yml` watches that (weekly, and on a PR that changes a lockfile), and
 #     GitHub's own security-updates (Dependabot alerts) are the CVE channel; this file is only the routine one.
 #
-# What DOES rot silently and has no lock is the GitHub Actions the workflows pin by tag
-# (`actions/checkout@v7`, `astral-sh/setup-uv@v7`, ...). Those float, they carried a
-# Node-20-deprecation warning on the first real CI run, and a supply-chain compromise of
-# a tagged action is exactly the failure the reuse policy guards against. So Actions IS
-# on a schedule here — grouped so it is one reviewable PR, not five.
+# What DOES go stale with no lock file is the GitHub Actions the workflows use. Each is pinned
+# by full commit SHA with its tag in a comment (`actions/checkout@<sha> # v7`), so a moved or
+# compromised tag changes nothing, and nothing moves the pins but a reviewed PR. So Actions IS
+# on a schedule here, grouped so it is one reviewable PR, not five.
 version: 2
 updates:
   - package-ecosystem: "github-actions"

@@ -7,8 +7,9 @@
 # only to be read (OPENASSIST_IDENTITY_TREE). So a PR can neither loosen the rule that judges it nor reach the list. It
 # runs again when the title or body is edited, since that is what the squash commit is made from.
 #
-# A PR that gets no secret (a fork's: GitHub withholds secrets from one) FAILS here, saying so: a maintainer runs
-# `make premerge PR=<n>` with the local list before merging it. Dependabot's PRs read the same list as a Dependabot secret.
+# A PR that gets no secret (a fork's: GitHub withholds secrets from one) FAILS here, saying so: the maintainer lands it
+# with `make merge PR=<n>`, which sweeps it with the local list first. The sweep never reads through a symlink and prints
+# a category and a place, never a value, since this log is public. Dependabot's PRs read the same list as a Dependabot secret.
 name: pr-text
 
 on:
@@ -74,7 +75,7 @@ jobs:
           sys.exit(1 if failed else 0)
           PY
           if [ -z "${OPENASSIST_SCRUB_DENYLIST:-}" ]; then
-            echo "::error title=The private term list was not applied::GitHub gives this PR no secrets (a fork's PR gets none), so every rule but the private list ran. A maintainer runs 'make premerge PR=$PR_NUMBER' before merging."
+            echo "::error title=The private term list was not applied::GitHub gives this PR no secrets (a fork's PR gets none), so every rule but the private list ran. The maintainer lands it with 'make merge PR=$PR_NUMBER', which applies the list first."
             rc=1
           fi
           exit "$rc"

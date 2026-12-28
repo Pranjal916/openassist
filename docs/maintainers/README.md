@@ -39,14 +39,22 @@ resolved before the merge.
 
 The `master` ruleset requires a PR, one approving review from a code owner, the `check` (or `check-fork`), `gitleaks`
 and `pr-text` checks, a clean CodeQL result and every thread resolved; history stays linear and nothing force-pushes or
-deletes `master`. PRs merge by squash, titled and described by the PR. No workflow merges from a label and none pushes
-to `master` with the workflow token.
+deletes `master`. No workflow merges from a label and none pushes to `master` with the workflow token.
+
+**A maintainer lands a PR with `make merge PR=<n>`, never GitHub's merge button or `gh pr merge`:** a squash made by
+GitHub takes the author's name from their profile, whatever email is given. `make merge` runs from a clean `master`,
+sweeps the PR at its head commit with the local private term list (files, title, body, commits; `make premerge PR=<n>`
+does only this), needs every check green, then writes the commit as the checkout's handle at its noreply address in UTC
+and pushes it with the maintainer's bypass, where the pre-push hook checks it again. A PR that is already one such
+commit on `master` is pushed as it is and shows as merged; any other is squashed, its authors kept as `Co-authored-by`
+handles, and closed with a link to the commit.
 
 - **A fork's PR** runs its workflows only after a maintainer approves the run; its code runs with a read-only token
-  and no secret (`ci.yml`). GitHub withholds the private term list from it too, so its `pr-text` fails saying so:
-  before merging, run `make premerge PR=<n>`, which sweeps its files, title, body and commits with the local list.
+  and no secret (`ci.yml`). GitHub withholds the private term list from it too, so its `pr-text` fails saying so;
+  `make merge` applies the list instead and accepts that one failure for a fork only.
 - **The private term list never meets a PR's code.** `pr-text.yml` sweeps a PR's files and text with the base
-  branch's script; `ci.yml` gives the list to master's runs only.
+  branch's script, which never reads through a symlink and prints a category and a place, never a value; `ci.yml`
+  gives the list to runs on `master` itself only.
 - **Release tags** (`v*`) are created by maintainers only.
 
 ## Where checks run

@@ -97,9 +97,11 @@ build:      ## the UI bundle into core/ui/static/dist (gitignored); the image bu
 identity:   ## nothing tracked resolves to this owner, this account or this machine
 	uv run python deploy/no-identity.py
 
-.PHONY: premerge
-premerge:   ## maintainers: sweep PR=<n> (files, title, body, commits) with the local private list before merging
+.PHONY: premerge merge
+premerge:   ## maintainers: sweep PR=<n> (files, title, body, commits) with the local private list
 	python3 tools/premerge.py $(PR)
+merge:      ## maintainers: sweep PR=<n>, then land it on master as your handle in UTC (never GitHub's merge button)
+	python3 tools/premerge.py $(PR) --merge
 
 # .github/workflows/ci.yml runs these same steps nightly on master (a PR's own ci.yml run is the quick tier only).
 # Change the step list here and in ci.yml. The Python suite leaves out the `tooling` and `bench` tests unless the change since
