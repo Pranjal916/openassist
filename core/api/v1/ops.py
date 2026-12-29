@@ -27,9 +27,11 @@ from core.jobs.scheduler import ready as ready_mod
 from core.obs import api_store as client_errors_store
 from core.api.v1.channels import channels as held_channels
 from core.jobs import modelswatch
+from core.clients import hostd as hostd_client
 from core.api.v1.notes import memory_embedder
 from core.api.v1.plugins_pages import _activity as plugin_activity_of, _pages as plugin_pages, collaborators as plugin_collaborators
 from core.inference import chain as chain_mod
+from core.inference import chosen as chosen_mod
 from core.api.v1.backup import last_backup_at
 
 
@@ -138,11 +140,13 @@ def scheduler_check(state: dict) -> dict:
     return _check("scheduler", name, OK, state["detail"])
 
 
-def model_rows(roles: list[tuple[str, str, list[dict]]]) -> list[dict]:
+def model_rows(roles: list[tuple[str, str, list[dict]]], refused: dict[str, str] | None = None) -> list[dict]:
     """`(role, name, members)` per role. The roles with no model chosen are one row, first, since choosing is one step; each role
-    with one keeps its own `<name> model` row."""
+    with one keeps its own `<name> model` row, a FAIL when the vault refuses its model (`refused`, role to model: rt-75)."""
     unchosen = [name[0].lower() + name[1:] for _role, name, members in roles if not members]
-    rows = [model_check(role, f"{name} model", members) for role, name, members in roles if members]
+    rows = [_check(f"model:{role}", f"{name} model", FAIL, f"{refused[role]} is not on your list of models, so the vault refuses its calls",
+                   "Settings › Models: choose it, or pick another model for this job")
+            if role in (refused or {}) else model_check(role, f"{name} model", members) for role, name, members in roles if members]
     if not unchosen:
         return rows
     named = unchosen[0] if len(unchosen) == 1 else ", ".join(unchosen[:-1]) + " and " + unchosen[-1]
@@ -217,11 +221,32 @@ def _plugin_checks(request: Request) -> list[dict]:
     return [plugin_check(page, by_plugin.get(name, {})) for name in names if (page := pages.one(name, activity))]
 
 
+def refused_jobs(jobs: dict[str, list[dict]], enforce: bool, held: set[tuple[str, str]]) -> dict[str, str]:
+    """Each job whose model the vault refuses now: refusing is on and the member the chain asks first (the first available one, else
+    the head; `chain.status_of` rows) is not on the list, exact or a dated release of it (`chosen.is_chosen`)."""
+    if not enforce:
+        return {}
+    refused = {}
+    for role, members in jobs.items():
+        asked = next((m for m in members if m["available"]), members[0] if members else None)
+        if asked is not None and not chosen_mod.is_chosen(*asked["model"].split("/", 1), held):
+            refused[role] = asked["model"]
+    return refused
+
+
 def _model_checks(request: Request) -> list[dict]:
+    """A vault that cannot say which models are chosen adds an `unknown` row, never a silent OK; the job rows stay."""
     with contextlib.closing(_conn(request)) as c:
-        return model_rows([(role, modelswatch.JOBS.get(role, role), chain_mod.status_of(
+        jobs = [(role, modelswatch.JOBS.get(role, role), chain_mod.status_of(
                     [chain_mod.Member(*pair) for pair in pairs], c, gate=chain_mod._endpoint_refusal))
-                for role, pairs in modelswatch.role_pairs().items() if role != "embedder"])
+                for role, pairs in modelswatch.role_pairs().items() if role != "embedder"]
+    try:
+        vault = hostd_client.models_chosen(timeout=5.0)
+    except Exception as exc:                                                # noqa: BLE001
+        return [*model_rows(jobs), _check("model:refusing", "Models", UNKNOWN,
+                f"whether the vault refuses a job's model could not be asked: {type(exc).__name__}", "look again once the vault answers")]
+    held = {(row["slug"], row["model"]) for row in vault.pairs if isinstance(row, dict) and row.get("slug") and row.get("model")}
+    return model_rows(jobs, refused_jobs({role: members for role, _name, members in jobs}, vault.enforce, held))
 
 
 @guarded.get("/health/checks")
