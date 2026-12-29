@@ -30,6 +30,10 @@ In order, the update:
     card is untouched and the card is still there afterwards. A message sent during the restart says "The assistant is
     restarting for an update, so this did not start and nothing ran. Send it again in a minute."
 
+**An install from a release** does the same with a release in place of a commit: it moves to the newest release
+(never an older one; `OPENASSIST_VERSION=X.Y.Z` names one), checks the bundle against `SHA256SUMS`, and pulls its
+images instead of building.
+
 `git pull && ./install.sh` also works and keeps credentials and the vault, but it stops nothing cleanly, takes no copy
 and has no way back. Prefer `update`. If the pull refuses because you edited a tracked file such as
 `config/policy.json`, put your edit aside, update, then reapply it on the new file.
