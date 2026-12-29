@@ -8,6 +8,8 @@ bumps is in [`docs/maintainers/releasing.md`](docs/maintainers/releasing.md). Ea
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-29
+
 ### Fixed
 - The health check (`./install.sh doctor`, Settings › Health) names each job the vault refuses: with refusing on, a job
   whose model is not on your list of models, such as the page reader on the local model a new install picks, is a FAIL
@@ -49,5 +51,6 @@ The first public cut. What it holds, from [`README.md`](README.md) and [`STATUS.
   search on the provider's side. A new install starts that way. An install made before this release keeps its switch
   as it was: turn it on in Settings › Models.
 
-[Unreleased]: https://github.com/selfhosted-agents/openassist/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/selfhosted-agents/openassist/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/selfhosted-agents/openassist/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/selfhosted-agents/openassist/releases/tag/v0.1.0
