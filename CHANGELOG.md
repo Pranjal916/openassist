@@ -30,3 +30,5 @@ The first public cut. What it holds, from [`README.md`](README.md) and [`STATUS.
 ### Changed
 - A `config/policy.json` carrying a `cedar` key now stops the gateway from starting: delete the `cedar` key, since the policy loader refuses any key it does not define.
 - A `config/policy.json` carrying a `services.vault.tcp` block now stops the vault from starting: delete the `services.vault.tcp` block, since the vault's grants name callers, not listeners.
+- The health check (`./install.sh doctor`, Settings › Health) shows the roles no model is chosen for as one row, not
+  one FAIL per role: a fresh install has one step to take.
