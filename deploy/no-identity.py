@@ -45,6 +45,7 @@ Exit 0 and print nothing on a clean tree. Every hit prints its file, line and wh
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import gzip
 import io
@@ -149,9 +150,7 @@ def _denylist_lines(path: Path) -> tuple[str, ...]:
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeDecodeError):
-        if os.environ.get(DENYLIST_ENV):  # a named file that cannot be read is a typo, not a clean sweep; the default may be absent
-            print(f"no-identity: {DENYLIST_ENV} names a file that cannot be read; the denylist was not applied", file=sys.stderr)
-        return ()
+        return ()  # the default may be absent; main() refuses a named list that gives no terms
     return tuple(line.strip() for line in lines if line.strip() and not line.strip().startswith("#"))
 
 
@@ -492,7 +491,23 @@ def message_hits(text: str) -> list[str]:
     return hits
 
 
+USAGE = "usage: no-identity.py             sweep the tracked tree\n       no-identity.py --message   sweep the text on stdin"
+
+
 def main() -> int:
+    # Fail closed: `--message "text"` is not the message mode (the text comes on stdin), and a named list that gives
+    # no terms would skip the private rules yet report clean (tests/repo/test_no_identity_fails_closed.py).
+    if sys.argv[1:] not in ([], ["--message"]):
+        print(USAGE, file=sys.stderr)
+        return 2
+    named, parsing = _denylist_path(), io.StringIO()
+    with contextlib.redirect_stderr(parsing):  # a refusal is one line; the parser's notes print only when the sweep runs
+        usable = bool(_denied(named) or _hosts(named) or _subnets(named))
+    if os.environ.get(DENYLIST_ENV) and not usable:
+        print(f"no-identity: {DENYLIST_ENV} names a file that is missing, not UTF-8 or holds no terms; nothing was swept",
+              file=sys.stderr)
+        return 2
+    sys.stderr.write(parsing.getvalue())
     if sys.argv[1:] == ["--message"]:
         hits = message_hits(sys.stdin.read())
         if hits:
