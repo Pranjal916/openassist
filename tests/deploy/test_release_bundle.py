@@ -117,6 +117,14 @@ def test_the_notes_are_that_versions_section_and_a_missing_or_empty_one_is_refus
         rb.release_notes("## [0.3.0] - 2026-03-01\n\n## [0.2.0] - 2026-02-03\n- x\n", "0.3.0")
 
 
+def test_a_candidate_without_its_own_section_takes_unreleased_and_one_with_a_section_takes_that():
+    assert "Something not yet released" in rb.release_notes(CHANGELOG, "0.3.0-rc.1")
+    with_own = CHANGELOG.replace("## [0.2.0] - 2026-02-03", "## [0.3.0-rc.1] - 2026-02-10\n- The candidate.\n\n## [0.2.0] - 2026-02-03")
+    assert rb.release_notes(with_own, "0.3.0-rc.1") == "- The candidate.\n"
+    with pytest.raises(rb.ReleaseError, match="Unreleased.*empty"):
+        rb.release_notes("## [Unreleased]\n\n## [0.2.0] - 2026-02-03\n- x\n", "0.3.0-rc.1")
+
+
 def test_a_heading_with_a_different_version_is_not_taken_for_this_one():
     text = "## [0.10.0] - 2026-03-01\n- ten\n\n## [0.1.0] - 2026-01-01\n- one\n"
     assert rb.changelog_section(text, "0.1.0") == "- one"

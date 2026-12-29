@@ -141,9 +141,13 @@ def changelog_section(text: str, heading: str) -> str | None:
 
 
 def release_notes(changelog: str, version: str, unreleased: bool = False) -> str:
-    """That version's CHANGELOG section (`[Unreleased]` for a dry run): the release's notes. A missing or empty one is refused."""
-    parse_version(version)
-    heading = "Unreleased" if unreleased else version
+    """That version's CHANGELOG section (`[Unreleased]` for a dry run): the release's notes. A missing or empty one is refused.
+
+    A candidate `X.Y.Z-rc.N` with no section of its own is a preview of what X.Y.Z will hold, so its notes are `[Unreleased]`:
+    tagging one needs no release-prep, which would empty Unreleased and leave X.Y.Z nothing to say."""
+    rc = parse_version(version)[3]
+    candidate_preview = rc is not None and changelog_section(changelog, version) is None
+    heading = "Unreleased" if unreleased or candidate_preview else version
     body = changelog_section(changelog, heading)
     if body is None:
         raise ReleaseError(f"CHANGELOG.md has no `## [{heading}]` section: run `make release-prep VERSION={version}`, land it, then tag")
