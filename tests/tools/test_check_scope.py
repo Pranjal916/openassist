@@ -170,3 +170,80 @@ def test_the_nightly_runs_the_python_suite_through_make_test_so_it_runs_the_tool
     steps = yaml.safe_load((REPO / ".github" / "workflows" / "ci.yml").read_text())["jobs"]["check"]["steps"]
     suite = next(s for s in steps if s.get("name") == "the python suite")
     assert suite["run"] == "make test"
+
+
+# ------------------------------------------------------------------------------------------------- CI lanes
+NONE, ALL = {"frontend": False, "go": False, "python": False}, {"frontend": True, "go": True, "python": True}
+
+
+@pytest.mark.parametrize("changed, lanes", [
+    (["README.md", "docs/manual/chat.md", "docs/assets/screens/chat.png", "mkdocs.yml", "AGENTS.md"], NONE),
+    ([".github/copilot-instructions.md", ".github/ISSUE_TEMPLATE/bug.yml"], NONE),
+    (["gateway/cmd/main.go"], {"frontend": False, "go": True, "python": False}),
+    (["gateway/cmd/main.go", "docs/x.md"], {"frontend": False, "go": True, "python": False}),
+    (["frontend/src/app.tsx"], {"frontend": True, "go": False, "python": True}),
+    (["core/agent/loop.py"], ALL),
+    (["core/skills/bundled/analyst/SKILL.md"], ALL),   # a bundled skill is hashed and parsed, not prose
+    (["examples/notes/README.md"], ALL),                # only a root, docs/ or .github/ .md is prose
+    ([".github/workflows/ci.yml"], ALL),          # a workflow is not prose
+    (["Makefile"], ALL),
+    (["uv.lock", "README.md"], ALL),
+    ([], NONE),
+    (None, ALL),                                 # the change cannot be read: every lane
+])
+def test_a_pull_request_runs_only_the_toolchain_lanes_its_paths_need(changed, lanes):
+    assert repo_sets.ci_lanes(changed) == lanes
+
+
+def test_lanes_prints_one_github_output_line_a_lane(moved_tree):
+    done = subprocess.run([sys.executable, str(REPO / "tools" / "check_scope.py"), "--lanes"], cwd=moved_tree,
+                          capture_output=True, text=True, check=True)
+    assert [line.split("=")[0] for line in done.stdout.splitlines()] == list(repo_sets.CI_LANES)
+    assert all(line.split("=")[1] in ("true", "false") for line in done.stdout.splitlines())
+
+
+def _check_steps(job: str = "check") -> list[dict]:
+    workflow = yaml.safe_load((REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    return workflow["jobs"][job]["steps"]
+
+
+def test_the_identity_sweep_and_the_repository_tests_run_on_every_pull_request_whatever_it_touches():
+    steps = {step.get("id"): step for step in _check_steps()}
+    assert "outputs." not in steps["identity"]["if"].replace("steps.mode.outputs.run", ""), "the sweep has no lane"
+    assert "outputs." not in steps["prsuites"]["if"].replace("steps.mode.outputs.run", "").replace("steps.mode.outputs.full", "")
+    for suite in ("tests/architecture", "tests/repo", "tests/settings", "tests/contract"):
+        assert suite in steps["prsuites"]["run"], suite      # the docs guards live in all four
+    assert '[ "$PYTHON_LANE" = "true" ] || only=(-m "not toolchain")' in steps["prsuites"]["run"]
+
+
+def test_every_toolchain_step_of_the_pr_tier_names_its_lane():
+    lanes = {"lint": "python", "felint": "frontend", "imports": "python", "govet": "go", "openapi": "python",
+             "schemas": "python", "build": "frontend", "prvitest": "frontend"}
+    steps = {step.get("id"): step for step in _check_steps()}
+    for step, lane in lanes.items():
+        assert f"steps.mode.outputs.{lane} == 'true'" in steps[step]["if"], step
+
+
+def test_a_fork_pull_request_runs_the_same_lanes_and_always_the_sweep_and_the_repository_tests():
+    lanes = {"go": "go", "node": "frontend", "npm": "frontend", "lint": "python", "felint": "frontend",
+             "imports": "python", "govet": "go", "openapi": "python", "schemas": "python", "build": "frontend",
+             "gotest": "go", "vitest": "frontend", "python": "python"}
+    steps = {step.get("id"): step for step in _check_steps("check-fork")}
+    assert "--lanes" in steps["lanes"]["run"]
+    for step, lane in lanes.items():
+        assert steps[step]["if"] == f"steps.lanes.outputs.{lane} == 'true'", step
+    assert "if" not in steps["identity"], "the sweep has no lane"
+    assert steps["repo"]["if"] == "steps.lanes.outputs.python != 'true'" and '-m "not toolchain"' in steps["repo"]["run"]
+    for suite in ("tests/architecture", "tests/repo", "tests/settings", "tests/contract"):
+        assert suite in steps["repo"]["run"], suite
+
+
+def test_a_pr_without_the_python_lane_still_runs_the_docs_guards_and_leaves_out_only_toolchain_tests():
+    done = subprocess.run([sys.executable, "-m", "pytest", "-p", "no:cacheprovider", "--collect-only", "-m", "not toolchain",
+                           "tests/architecture/test_seam_graph.py", "tests/architecture/test_data_map.py",
+                           "tests/contract/test_frontend_bundle.py"], cwd=REPO, capture_output=True, text=True)
+    collected = done.stdout
+    assert "test_the_seam_graph_is_what_the_generator_writes_today" in collected
+    assert "test_every_compose_volume_is_on_the_map" in collected
+    assert "test_the_built_bundle_matches_the_source_it_claims" not in collected      # needs npm
+    assert "test_every_source_file_the_bundle_hash_digests_is_tracked_by_git" in collected

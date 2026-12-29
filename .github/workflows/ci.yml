@@ -65,6 +65,10 @@ jobs:
     outputs:
       # The `nightly` job reads it: a green night closes the ci-nightly issue only when the suites ran.
       full: ${{ steps.mode.outputs.full }}
+    # The toolchain lanes a PR runs (tools/check_scope.py --lanes, sets in tools/repo_sets.py): a docs-only PR runs the
+    # identity sweep and the PR tier's four test directories (no npm or go). Every other event runs every lane.
+    env:
+      LANE_ALL: ${{ github.event_name != 'pull_request' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -81,7 +85,8 @@ jobs:
           case "$GITHUB_EVENT_NAME" in
             pull_request)
               echo "full=false" >> "$GITHUB_OUTPUT"
-              echo "run=true" >> "$GITHUB_OUTPUT" ;;
+              echo "run=true" >> "$GITHUB_OUTPUT"
+              python3 tools/check_scope.py --lanes >> "$GITHUB_OUTPUT" ;;
             schedule)
               if [ -n "$(git log --since='25 hours ago' --format=%h -1)" ]; then
                 echo "full=true" >> "$GITHUB_OUTPUT"; echo "run=true" >> "$GITHUB_OUTPUT"
@@ -103,14 +108,14 @@ jobs:
           # No Actions cache: saving it cost 42 s of a 71 s run. A hosted run starts cold, as `check-fork` does.
           enable-cache: false
 
-      - if: steps.mode.outputs.run == 'true'
+      - if: steps.mode.outputs.run == 'true' && (env.LANE_ALL == 'true' || steps.mode.outputs.go == 'true')
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: gateway/go.mod
           # The gateway has one third-party require (see .github/dependabot.yml): the Actions cache would buy nothing.
           cache: false
 
-      - if: steps.mode.outputs.run == 'true'
+      - if: steps.mode.outputs.run == 'true' && (env.LANE_ALL == 'true' || steps.mode.outputs.frontend == 'true')
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           # No .nvmrc and no `engines` field in frontend/package.json to read instead —
@@ -125,25 +130,25 @@ jobs:
         run: uv sync --locked
       # The Python suite reads the built bundle, so the toolchain is installed whenever it runs; the
       # quick check's eslint and build need it too. No audit or funding request.
-      - if: steps.mode.outputs.run == 'true'
+      - if: steps.mode.outputs.run == 'true' && (env.LANE_ALL == 'true' || steps.mode.outputs.frontend == 'true')
         timeout-minutes: 10
         run: npm --prefix frontend ci --no-audit --no-fund
 
       - id: lint
         name: ruff
-        if: steps.mode.outputs.run == 'true'
+        if: steps.mode.outputs.run == 'true' && (env.LANE_ALL == 'true' || steps.mode.outputs.python == 'true')
         timeout-minutes: 5
         run: make lint
 
       - id: felint
         name: frontend lint
-        if: steps.mode.outputs.run == 'true'
+        if: steps.mode.outputs.run == 'true' && (env.LANE_ALL == 'true' || steps.mode.outputs.frontend == 'true')
         timeout-minutes: 5
         run: npm --prefix frontend run lint --silent
 
       - id: imports
         name: the import-layering contract
-        if: steps.mode.outputs.run == 'true'
+        if: steps.mode.outputs.run == 'true' && (env.LANE_ALL == 'true' || steps.mode.outputs.python == 'true')
         timeout-minutes: 5
         run: make imports
 
@@ -170,7 +175,7 @@ jobs:
       # Static checks only; the Go suite is `make test-go`, which vets again under the full tier.
       - id: govet
         name: go vet
-        if: steps.mode.outputs.run == 'true'
+        if: steps.mode.outputs.run == 'true' && (env.LANE_ALL == 'true' || steps.mode.outputs.go == 'true')
         timeout-minutes: 5
         run: go -C gateway vet ./...
 
@@ -179,19 +184,19 @@ jobs:
       # check read it.
       - id: openapi
         name: the API contract is what the app makes
-        if: steps.mode.outputs.run == 'true'
+        if: steps.mode.outputs.run == 'true' && (env.LANE_ALL == 'true' || steps.mode.outputs.python == 'true')
         timeout-minutes: 5
         run: uv run python tools/gen_openapi.py --check
 
       - id: schemas
         name: the schema lockstep tests
-        if: steps.mode.outputs.run == 'true'
+        if: steps.mode.outputs.run == 'true' && (env.LANE_ALL == 'true' || steps.mode.outputs.python == 'true')
         timeout-minutes: 5
         run: uv run pytest -q tests/contract -k "schema or openapi or lockstep"
 
       - id: build
         name: the frontend types and bundle
-        if: steps.mode.outputs.run == 'true'
+        if: steps.mode.outputs.run == 'true' && (env.LANE_ALL == 'true' || steps.mode.outputs.frontend == 'true')
         timeout-minutes: 10
         # `make build` runs `tsc -b --noEmit` before vite, so a type error fails here. Before the
         # Python suite, which reads the bundle.
@@ -202,7 +207,7 @@ jobs:
       # layering and its contracts. After the build, which some of them read. The full runs have these in their suites.
       - id: prvitest
         name: frontend unit tests, the whole suite
-        if: steps.mode.outputs.run == 'true' && steps.mode.outputs.full == 'false'
+        if: steps.mode.outputs.run == 'true' && steps.mode.outputs.full == 'false' && steps.mode.outputs.frontend == 'true'
         timeout-minutes: 10
         # Four workers, as `prsuites` below (`frontend/vitest.config.ts` reads it).
         env:
@@ -215,8 +220,13 @@ jobs:
         timeout-minutes: 10
         env:
           PYTEST_ADDOPTS: "-rs"
-        # Four workers: a hosted runner has four vCPUs.
-        run: uv run pytest -q -n 4 --dist loadgroup tests/architecture tests/repo tests/settings tests/contract
+          PYTHON_LANE: ${{ steps.mode.outputs.python }}
+        # Four workers: a hosted runner has four vCPUs. The four directories always run (the docs guards are in them); a PR
+        # without the Python lane has no npm or go, so it leaves out the tests that need one (the `toolchain` marker).
+        run: |
+          only=()
+          [ "$PYTHON_LANE" = "true" ] || only=(-m "not toolchain")
+          uv run pytest -q -n 4 --dist loadgroup "${only[@]}" tests/architecture tests/repo tests/settings tests/contract
 
       - id: python
         name: the python suite
@@ -288,59 +298,98 @@ jobs:
           fetch-depth: 0   # as `check`: some tests resolve an older commit or take a merge base
           persist-credentials: false
 
+      # The same lanes as `check` (tools/check_scope.py --lanes): a docs-only fork PR runs the sweep and the PR tier's
+      # four directories without the tests that need npm or go.
+      - id: lanes
+        run: python3 tools/check_scope.py --lanes >> "$GITHUB_OUTPUT"
+
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.12.x"
           python-version: "3.13"
           enable-cache: false
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+      - id: go
+        if: steps.lanes.outputs.go == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: gateway/go.mod
           cache: false
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      - id: node
+        if: steps.lanes.outputs.frontend == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
 
       - timeout-minutes: 10
         run: uv sync --locked
-      - timeout-minutes: 10
+      - id: npm
+        if: steps.lanes.outputs.frontend == 'true'
+        timeout-minutes: 10
         run: npm --prefix frontend ci --no-audit --no-fund
-      - name: ruff
+      - id: lint
+        name: ruff
+        if: steps.lanes.outputs.python == 'true'
         timeout-minutes: 5
         run: make lint
-      - name: frontend lint
+      - id: felint
+        name: frontend lint
+        if: steps.lanes.outputs.frontend == 'true'
         timeout-minutes: 5
         run: npm --prefix frontend run lint --silent
-      - name: the import-layering contract
+      - id: imports
+        name: the import-layering contract
+        if: steps.lanes.outputs.python == 'true'
         timeout-minutes: 5
         run: make imports
-      - name: nothing tracked resolves to this owner, this account or this machine
+      - id: identity
+        name: nothing tracked resolves to this owner, this account or this machine
         timeout-minutes: 5
         run: make identity
-      - name: go vet
+      - id: govet
+        name: go vet
+        if: steps.lanes.outputs.go == 'true'
         timeout-minutes: 5
         run: go -C gateway vet ./...
-      - name: the API contract is what the app makes
+      - id: openapi
+        name: the API contract is what the app makes
+        if: steps.lanes.outputs.python == 'true'
         timeout-minutes: 5
         run: uv run python tools/gen_openapi.py --check
-      - name: the schema lockstep tests
+      - id: schemas
+        name: the schema lockstep tests
+        if: steps.lanes.outputs.python == 'true'
         timeout-minutes: 5
         run: uv run pytest -q tests/contract -k "schema or openapi or lockstep"
-      - name: the frontend types and bundle
+      - id: build
+        name: the frontend types and bundle
+        if: steps.lanes.outputs.frontend == 'true'
         timeout-minutes: 10
         run: make build
-      - name: the gateway's go suite
+      - id: gotest
+        name: the gateway's go suite
+        if: steps.lanes.outputs.go == 'true'
         timeout-minutes: 10
         run: make test-go
-      - name: frontend unit tests
+      - id: vitest
+        name: frontend unit tests
+        if: steps.lanes.outputs.frontend == 'true'
         timeout-minutes: 5
         # The same cap as the PR tier's in `check` (`frontend/vitest.config.ts` reads it).
         env:
           VITEST_MAX_WORKERS: "4"
         run: npm --prefix frontend test --silent
-      - name: the python suite
+      - id: repo
+        name: the architecture, repository, settings and contract tests
+        if: steps.lanes.outputs.python != 'true'
+        timeout-minutes: 10
+        env:
+          PYTEST_ADDOPTS: "-rs"
+        run: uv run pytest -q -n 4 --dist loadgroup -m "not toolchain" tests/architecture tests/repo tests/settings tests/contract
+      - id: python
+        name: the python suite
+        if: steps.lanes.outputs.python == 'true'
         timeout-minutes: 15
         env:
           PYTEST_ADDOPTS: "-rs"
