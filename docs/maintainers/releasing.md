@@ -65,17 +65,25 @@ all three images for both platforms and assembles the bundle, and pushes, attest
 
 1. **verify** (read-only): the tag is annotated, its commit is on `master`, the version is SemVer and the changelog has
    its section.
-2. **images** (one job per image; the only one that may write packages): builds `linux/amd64` and `linux/arm64`, pushes
+2. **scan** (one job per image, read-only): builds each image for `linux/amd64` and `linux/arm64` and scans both with
+   Trivy. A fixable HIGH or CRITICAL CVE that `deploy/trivyignore.yaml` does not accept stops the release here.
+3. **images** (one job per image; the only one that may write packages), once every scan passed: builds `linux/amd64` and `linux/arm64`, pushes
    `ghcr.io/selfhosted-agents/<image>` as `X.Y.Z`; a release also moves `X.Y` and `latest` unless a newer release holds them (never a candidate), with the source label
-   `org.opencontainers.image.source`, buildx's provenance and SBOM, and a build attestation. The images are
+   `org.opencontainers.image.source`, buildx's provenance (`mode=min`: `max` would embed the event, with the pusher's
+   account and the commit's author) and SBOM, and a build attestation. The images are
    `openassist`, `openassist-gateway` and `openassist-smokescreen`.
-3. **bundle**: `deploy/release_bundle.py` writes `docker-compose.yml` with every `build:` replaced by
+4. **bundle**: `deploy/release_bundle.py` writes `docker-compose.yml` with every `build:` replaced by
    `image: ghcr.io/…@sha256:<digest>` of what was just pushed, and packs it with `install.sh` (the version baked in),
    `VERSION`, `LICENSE` and what a running install reads: `deploy/` scripts, the smokescreen host lists in
    `config/smokescreen/` and the two modules the doctor loads. It writes `SHA256SUMS` over `install.sh` and
    `openassist-X.Y.Z.tar.gz`, and attests both.
-4. **publish** (the only job with `contents: write`): `gh release create` with the notes and those three assets.
+5. **publish** (the only job with `contents: write`): `gh release create` with the notes and those three assets.
    A candidate is marked a pre-release, so `releases/latest` never serves it.
+
+**When the scan stops a release**, nothing was pushed. Bump the base image or the pin that carries the package; accept a
+finding in `deploy/trivyignore.yaml` only when no release has the fix, or the fix needs a larger move tracked in an issue
+the entry links, with the reason and a date at most four months out,
+and cut the next patch from the fixed commit.
 
 If a job fails, re-run the failed jobs: the images are rebuilt from the same commit and the bundle pins the digests that
 run pushed. A tag is never moved, so a release that cannot be built is skipped and the next patch ships the fix.
@@ -94,7 +102,8 @@ gh attestation verify oci://ghcr.io/selfhosted-agents/openassist:0.3.0 --repo se
 
 - **Package visibility.** A package first pushed by a workflow is private, and the source label does not change that.
   For each of the three packages, Package settings, Danger Zone, Change visibility, Public. It cannot be undone, and the
-  organization's Packages setting must allow public packages. Until then `docker compose pull` needs a login.
+  organization's Packages setting must allow public packages for the flip, and can go back to private ones afterwards:
+  a package once public stays public. Until then `docker compose pull` needs a login.
 - The organization's Actions policy must allow `docker/*` (verified creator) beside `actions/*`.
 
 ## What never happens

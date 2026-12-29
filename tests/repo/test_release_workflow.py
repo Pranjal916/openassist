@@ -58,10 +58,11 @@ def test_one_run_per_ref_and_never_cancelled_half_way():
 
 
 # ------------------------------------------------------------------------------------------------ the graph
-def test_the_jobs_run_verify_then_images_then_bundle_then_publish():
-    assert list(JOBS) == ["verify", "images", "bundle", "publish"]
+def test_the_jobs_run_verify_then_scan_then_images_then_bundle_then_publish():
+    assert list(JOBS) == ["verify", "scan", "images", "bundle", "publish"]
     assert "needs" not in JOBS["verify"]
-    assert JOBS["images"]["needs"] == "verify"
+    assert JOBS["scan"]["needs"] == "verify"
+    assert set(JOBS["images"]["needs"]) == {"verify", "scan"}, "no image is pushed until every image passed its scan"
     assert set(JOBS["bundle"]["needs"]) == {"verify", "images"}
     assert set(JOBS["publish"]["needs"]) == {"verify", "bundle"}
 
@@ -69,6 +70,7 @@ def test_the_jobs_run_verify_then_images_then_bundle_then_publish():
 def test_each_job_holds_only_the_writes_it_needs():
     assert DOC["permissions"] == {"contents": "read"}
     assert JOBS["verify"]["permissions"] == {"contents": "read"}
+    assert JOBS["scan"]["permissions"] == {"contents": "read"}
     assert JOBS["images"]["permissions"] == {"contents": "read", "packages": "write", "id-token": "write", "attestations": "write"}
     assert JOBS["bundle"]["permissions"] == {"contents": "read", "id-token": "write", "attestations": "write"}
     assert JOBS["publish"]["permissions"] == {"contents": "write"}
@@ -115,11 +117,37 @@ def test_the_matrix_is_the_images_the_compose_file_builds_by_the_dockerfile_that
 def test_every_image_is_built_for_both_architectures_with_its_provenance_and_sbom():
     build = _uses("images", "docker/build-push-action")["with"]
     assert build["platforms"] == "linux/amd64,linux/arm64" and build["file"] == "${{ matrix.dockerfile }}" and build["context"] == "."
-    assert "sbom" in build and "provenance" in build and "mode=max" in build["provenance"]
+    assert "sbom" in build and "provenance" in build and "mode=min" in build["provenance"], \
+        "mode=max writes the whole event payload into the image: the pusher's account and the tagged commit's author"
     assert build["build-args"] == "VERSION=${{ needs.verify.outputs.tag }}", "the stamp core/version.py reads"
     assert "cache-from" not in build and "cache-to" not in build
     assert _uses("images", "docker/setup-qemu-action")["with"]["cache-image"] is False, "no cached privileged image beside the package token"
     _uses("images", "docker/setup-buildx-action")
+
+
+def test_every_image_is_scanned_on_both_platforms_before_any_is_pushed_and_a_finding_not_accepted_fails_the_release():
+    assert JOBS["scan"]["strategy"]["matrix"] == JOBS["images"]["strategy"]["matrix"], "every image the release pushes is scanned"
+    assert JOBS["scan"]["strategy"]["fail-fast"] is True
+    assert not [s for s in _steps("images") if "trivy" in str(s.get("run", ""))], "the job that may write packages runs no scan"
+    (step,) = [s for s in _steps("scan") if "trivy" in str(s.get("run", ""))]
+    run, env = step["run"], {**JOBS["scan"].get("env", {}), **step.get("env", {})}
+    assert 'echo "${TRIVY_SHA256}  $tgz" | sha256sum -c -' in run and re.fullmatch(r"[0-9a-f]{64}", env["TRIVY_SHA256"])
+    assert re.fullmatch(r"\d+\.\d+\.\d+", env["TRIVY_VERSION"])
+    assert "for platform in linux/amd64 linux/arm64; do" in run and 'docker buildx build --platform "$platform" --load' in run, \
+        "each platform installs its own packages and wheels, so each is scanned"
+    assert _uses("scan", "docker/setup-qemu-action")["with"]["cache-image"] is False
+    for flag in ("--exit-code 1", "--severity HIGH,CRITICAL", "--ignore-unfixed", "--ignorefile deploy/trivyignore.yaml", "--scanners vuln"):
+        assert flag in run, flag
+
+
+def test_an_accepted_finding_says_why_is_only_in_npms_own_tree_and_expires():
+    import datetime
+    accepted = yaml.safe_load((REPO / "deploy" / "trivyignore.yaml").read_text(encoding="utf-8"))["vulnerabilities"]
+    assert accepted and len({v["id"] for v in accepted}) == len(accepted)
+    for entry in accepted:
+        assert set(entry) == {"id", "paths", "statement", "expired_at"}, entry
+        assert entry["paths"] == ["usr/local/lib/node_modules/npm/**"] and len(entry["statement"]) > 40, entry
+        assert entry["expired_at"] <= datetime.date.today() + datetime.timedelta(days=120), "a reviewed exception is read again within four months"
 
 
 def test_the_image_links_to_its_repository_on_the_image_and_on_the_index():
@@ -128,6 +156,9 @@ def test_the_image_links_to_its_repository_on_the_image_and_on_the_index():
     assert 'echo "index:org.opencontainers.image.source=$source"' in script, "a multi-platform image is linked by its index"
     for label in ("version", "revision", "licenses", "title", "description"):
         assert f"org.opencontainers.image.{label}=" in script
+    for entry in JOBS["images"]["strategy"]["matrix"]["include"]:
+        assert f'            {entry["image"]}) part="' in TEXT, f"the package page of {entry['image']} says what it is"
+    assert "One of three images that run together, never alone: install with the one line in $source" in script
 
 
 def test_the_tags_come_from_the_one_function_that_decides_them():
