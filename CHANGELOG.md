@@ -8,6 +8,8 @@ bumps is in [`docs/maintainers/releasing.md`](docs/maintainers/releasing.md). Ea
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
 The first public cut. What it holds, from [`README.md`](README.md) and [`STATUS.md`](STATUS.md):
 
 ### Added
@@ -41,3 +43,6 @@ The first public cut. What it holds, from [`README.md`](README.md) and [`STATUS.
 - The vault refuses a model call for a model you did not choose (rt-75, now closed), so a model name cannot turn on a
   search on the provider's side. A new install starts that way. An install made before this release keeps its switch
   as it was: turn it on in Settings › Models.
+
+[Unreleased]: https://github.com/selfhosted-agents/openassist/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/selfhosted-agents/openassist/releases/tag/v0.1.0
