@@ -6,7 +6,7 @@ description: Update a running install, roll back a bad update, or remove OpenAss
 # Update and uninstall
 
 Run `./install.sh update` in the install's folder. It keeps your data, waits for running turns, and puts the old version
-back by itself if the new one does not come up healthy. To remove OpenAssist, see [Uninstall](#uninstall).
+back by itself if the new one is not healthy. To remove OpenAssist, see [Uninstall](#uninstall).
 
 ## Update
 
@@ -38,7 +38,7 @@ checks the bundle against `SHA256SUMS` and pulls its images instead of building.
 
 The update does this by itself: it stops the new version, puts back the commit, the `:previous` images and the
 database copy, keeps spent every approval the new version spent, starts the old version and names the step that
-failed. The failed version's logs are in `~/.openassist/logs/<project>/last/`. Rollback reaches back one update.
+failed. The failed version's logs are in `<OPENASSIST_HOME>/logs/<project>/last/` (`~/.openassist` as shipped). Rollback reaches back one update.
 
 A new version may write only `state` (put back from the copy), `policy`, `audit` and the rooms broker's journal
 (append-only, kept). A compose file that names a volume the installer does not know is refused before anything stops.
