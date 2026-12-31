@@ -22,6 +22,13 @@ bumps is in [`docs/maintainers/releasing.md`](docs/maintainers/releasing.md).
 - Tools that send to people (email, messages, comments) always ask now; an Allow you set on one returns to Ask. A draft
   is a write, not a send, so you can still set it to Allow.
 
+### Fixed
+- The chat says only what ran. A connector given a read-write folder offers its model `write_file` at once, so "Create todo.txt
+  in my Projects folder" can reach its approval card even with Browser, Documents and Filesystem installed. A quiet line says
+  so under an answer that claims a write after only reads, or a web search when none ran. "Also remember ..." and
+  "<fact>. Please remember that." are kept at once, and "Nothing was saved to memory in this turn." shows without a reload.
+  A file name with no folder in front is told to the model, not shown to you as "Choose folders".
+
 ## [0.2.0] - 2026-12-30
 
 ### Added
