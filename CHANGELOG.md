@@ -9,6 +9,12 @@ bumps is in [`docs/maintainers/releasing.md`](docs/maintainers/releasing.md).
 ## [Unreleased]
 
 ### Added
+- Today has a card, "What I learned, what I let go": what memory changed overnight, five lines at most, each with Undo and
+  "That's wrong". A quiet night shows no card. A line that was changed since says so instead of acting on it.
+- The mark now shows what OpenAssist is doing: resting, heard you, thinking, working, waiting for you, done, noted a fact,
+  stopped or offline. Beside it a line says what, such as "Reading a web page · 2 so far". It is always on screen, on the
+  phone too. Tap it for this turn's steps, and a step opens that moment in the run. A connector can give each of its tools a
+  plain-words verb.
 - The install page has a Windows section, community-tested: `wsl --install`, Docker Engine (or Docker Desktop's WSL
   integration) in Ubuntu, the one-liner in the Ubuntu terminal, the `.wslconfig` setting that keeps an idle distro
   running, and where Ollama must run for the containers to reach it. `install.sh` under WSL prints a note
@@ -26,6 +32,7 @@ bumps is in [`docs/maintainers/releasing.md`](docs/maintainers/releasing.md).
   an import you try to undo after keeping one of its lines is refused up front, naming the note, until that keep is undone.
   The "from imported notes" mark on a card waits on #108.
 ### Changed
+- Today now shows Needs you above While you slept, so the card for the night's memory sits between them.
 - The model catalog no longer has a bridge row. An endpoint saved under it keeps its address, key, free tick and approval,
   and now shows as a Custom OpenAI-compatible endpoint, which sends no images. The FAQ and First run list the supported
   providers, which are tested, and where to get access.

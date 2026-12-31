@@ -51,7 +51,8 @@ import { NoToolRan } from "./NoToolRan";
 import { PageInstructions } from "./PageInstructions";
 import { CompactingNote } from "./CompactingNote";
 import { AnswerOrFailedCall, toolsCalled } from "./ToolCallAsAnswer";
-import { DidLine, Steps, callsOf } from "./Steps";
+import { callsOf } from "../../kernel/lib/calls";
+import { DidLine, Steps } from "./Steps";
 import { RunStatePill, type RunState } from "./Composer";
 import { OffNote } from "./OffNote";
 import { SystemNotices } from "./SystemNotice";
@@ -526,6 +527,7 @@ export function Thread({ messages, turns, stored, busy, onRetry, onPinnedChange,
                 : undefined}>
             <Steps calls={callsOf(turn.steps?.slice(saidSpans(turn.said).rest))} waiting={turn.state === "paused"}
               live={(turn.state === "running" || turn.state === "reconnecting") && !turn.writing}
+              going={turn.toolUnder ? { tool: turn.toolUnder, doing: turn.doingUnder } : undefined}
               ms={turn.state === "done" ? turn.tookMs : null} />
             <Narration blocks={turn.earlier} answer={turn.output} />
             {turn.spec && onSend ? (
