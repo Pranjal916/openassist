@@ -35,7 +35,7 @@ import { imageSrc, Thumbs } from "./Attach";
 import { FinishingNote, SteerBubble, SteerLine, StopNote, unreadSteers } from "./Steer";
 import { UnverifiedLine } from "./Unverified";
 import { MemoryAsks } from "./MemoryAsks";
-import { MemorySaved } from "./MemorySaved";
+import { MemorySaved, withoutForgot } from "./MemorySaved";
 import { ReportLine } from "./ReportLine";
 import { plainWire } from "../../kernel/lib/words";
 import { DecisionRecords } from "../../kernel/shell/decisionRecords";
@@ -473,11 +473,11 @@ export function Thread({ messages, turns, stored, busy, onRetry, onPinnedChange,
                       <SettledAnswer source={message.status === "needs_approval" ? plainWire(message.content) : message.content} traceId={message.trace_id} heavy={ranHeavy(message.work)} />
                       {message.status === "ok" && message.trace_id && !message.kind ? <NoToolRan answer={message.content} rows={message.work} traceId={message.trace_id} /> : null}
                     </AnswerOrFailedCall>}
-                <DidLine lines={message.did} />
+                <DidLine lines={withoutForgot(message.did, message.status === "ok" && !message.kind)} />
               </>}
           {message.role !== "user" && message.stopped ? <StopNote facts={message.stopped} /> : null}
           {message.role === "assistant" && message.capped ? <ContinueLine limit={message.capped} onContinue={onSend && !busy && idx === timeline.length - 1 ? () => onSend(CONTINUE_TEXT) : undefined} /> : null}
-          {message.role === "assistant" && message.status === "ok" && !message.kind ? <><MemorySaved traceId={message.trace_id} />
+          {message.role === "assistant" && message.status === "ok" && !message.kind ? <><MemorySaved traceId={message.trace_id} did={message.did} />
             <MemoryAsks asked={questionAbove(messages, message.id)?.content} traceId={message.trace_id} /></> : null}
           {message.role !== "user" && message.trace_id
             ? <DecisionRecords traceId={message.trace_id} />
@@ -556,7 +556,7 @@ export function Thread({ messages, turns, stored, busy, onRetry, onPinnedChange,
                   ))
                   : <Streaming text={turn.output} live={turn.state === "running" && !turn.stop} />}
             {turn.updated && turn.state !== "failed" ? <UpdatedLine /> : null}
-            {turn.state === "done" || turn.state === "failed" ? <DidLine lines={turn.did} /> : null}
+            {turn.state === "done" || turn.state === "failed" ? <DidLine lines={withoutForgot(turn.did, turn.state === "done")} /> : null}
             {/* THE LIVE STATUS IS BELOW THE WORDS, as a terminal's spinner is: it goes when the run ends, and what goes from under the
                 reader moves nothing they are reading. Above the answer, its going pulled the answer up by a line at the end of every run. */}
             {turn.state === "running" || turn.state === "reconnecting" ? (
@@ -571,7 +571,7 @@ export function Thread({ messages, turns, stored, busy, onRetry, onPinnedChange,
             ) : null}
             {turn.stopped ? <StopNote facts={turn.stopped} /> : null}
             {turn.state === "done" && turn.capped ? <ContinueLine limit={turn.capped} onContinue={onSend && !busy && idx === timeline.length - 1 ? () => onSend(CONTINUE_TEXT) : undefined} /> : null}
-            {turn.state === "done" ? <><MemorySaved traceId={turn.traceId} /><MemoryAsks asked={turn.prompt} traceId={turn.traceId} /></> : null}
+            {turn.state === "done" ? <><MemorySaved traceId={turn.traceId} did={turn.did} /><MemoryAsks asked={turn.prompt} traceId={turn.traceId} /></> : null}
             {/* A paused turn's card lives in the floating sheet (`ApprovalSheet.tsx`);
                 the thread keeps only the quiet record of each decision. */}
             <DecisionRecords traceId={turn.traceId} />

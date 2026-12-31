@@ -167,6 +167,12 @@ class MemoryService(Protocol):
     def find_claims(self, words: str, *, paths: list[str] | None = None) -> list[Claim]:
         """Standing claims a "forget …" is about (`core.memory.adapters.folder.find_claims`)."""
 
+    def tellable(self, claims: list[Claim], *, trace_id: str) -> list[str]:
+        """The texts among `claims` the system may quote to run `trace_id`: the owner's own words, on no line sealed from it."""
+
+    def record_forget(self, trace_id: str, *, matched: bool) -> None:
+        """Log run `trace_id`'s own "forget …" and whether it matched a claim, so its receipt can say so (`core.agent.loop.presenter`)."""
+
     def fact_in(self, text: str) -> str | None:
         """The fact in an explicit "remember …" (`core.memory.app.asked.fact_in`)."""
 

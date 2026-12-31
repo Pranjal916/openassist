@@ -18,6 +18,10 @@ __all__ = ["Presented", "Chapter", "compose_run", "did_lines", "did_by_trace"]
 
 #: What the memory door writes in a digest row's namespace when the question was searched and nothing matched (`core.memory.door.NO_MATCH_ROW`; a test holds the two together).
 _NO_MATCH_ROW = "no-match"
+#: The tool of the row an owner's "forget …" leaves (`core.memory.door.FORGET_TOOL`, held together by the same test).
+_FORGET_TOOL = "forget"
+#: What the receipt says of it; the chat draws this line as its own chip (`frontend/src/surfaces/chat/MemorySaved.tsx`, `FORGOT_NOTHING`).
+FORGOT_NOTHING = "Nothing matched; nothing was forgotten."
 #: A run that ended without an answer: it says "sent ..." only when a call that left is on record (`stayed.LEFT`). A turn the vault refused before the
 #: request was built, or whose connection never opened, sent nothing, whatever its context held.
 _NO_ANSWER = ("error", "refused", "failed")
@@ -114,7 +118,20 @@ def did_by_trace(conn, traces: list[str]) -> dict[str, list[str]]:
             lines[searched] += ", nothing matched"
         else:
             lines.insert(1 if lines and lines[0].startswith("sent ") else 0, f"{DID['memory_search']}, nothing matched")
+    for trace, matched in _forgets(conn, traces).items():
+        if not matched:
+            out.setdefault(trace, []).append(FORGOT_NOTHING)
     return out
+
+
+def _forgets(conn, traces: list[str]) -> dict[str, bool]:
+    """The runs whose owner asked to forget something, and whether any claim matched, from the memory log."""
+    marks = ",".join("?" * len(traces))
+    try:
+        return {run: namespace != _NO_MATCH_ROW for run, namespace in conn.execute(
+            f"SELECT run, namespace FROM memory_access WHERE run IN ({marks}) AND tool = ?", (*traces, _FORGET_TOOL))}
+    except sqlite3.Error:
+        return {}
 
 
 def _left(conn, traces: list[str]) -> set[str]:
@@ -130,15 +147,17 @@ def _left(conn, traces: list[str]) -> set[str]:
 def _searched_for_nothing(conn, traces: list[str]) -> set[str]:
     """The runs that searched memory and were handed no note by any search, from the memory door's own log: the digest's row says its
     question matched nothing (`_NO_MATCH_ROW`), and a search the model made is empty only when the door marked it so (an answer holding no note at all).
-    A search that failed said nothing, so it never reads as "nothing matched"."""
+    A search that failed said nothing, so it never reads as "nothing matched". Nor does a "forget …": its turn searches after the strike, so finding
+    nothing is the forget's doing, and the forget has its own line."""
     marks = ",".join("?" * len(traces))
     try:
-        rows = conn.execute(f"SELECT run, kind, namespace, paths, bytes FROM memory_access WHERE run IN ({marks}) AND kind IN ('digest', 'search')",
-                            traces).fetchall()
+        rows = conn.execute(f"SELECT run, kind, namespace, paths, bytes FROM memory_access WHERE run IN ({marks}) AND kind IN ('digest', 'search') AND tool != ?",
+                            (*traces, _FORGET_TOOL)).fetchall()
     except sqlite3.Error:
         return set()
     searched: set[str] = set()
     unclear: set[str] = set()
+    forgot = _forgets(conn, traces)
     for run, kind, namespace, paths, size in rows:
         if kind == "digest":
             if namespace == _NO_MATCH_ROW:
@@ -147,7 +166,7 @@ def _searched_for_nothing(conn, traces: list[str]) -> set[str]:
             searched.add(run)
             if namespace != _NO_MATCH_ROW or paths or not size:
                 unclear.add(run)                              # only the door's own mark says a search found nothing
-    return searched - unclear
+    return searched - unclear - set(forgot)
 
 
 def _did_model(row: Any) -> str:

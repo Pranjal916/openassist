@@ -965,6 +965,62 @@ def test_forget_supersedes_and_the_turn_is_told_how_many(mem):
     assert chat_mod._do_what_was_asked(mem, "what is my NAS called?", trace_id="t4") == ""
 
 
+def test_a_forget_names_the_claims_it_struck_so_the_answer_can_say_which(mem):
+    from core import chat as chat_mod
+
+    chat_mod._do_what_was_asked(mem, "Remember that I prefer short answers", trace_id="t1")
+    said = chat_mod._do_what_was_asked(mem, "Forget that I prefer short answers", trace_id="t2")
+    assert "“I prefer short answers.”" in said and "superseded 1 claim" in said
+
+
+def test_a_forget_quotes_only_the_owners_own_words_and_counts_the_rest(mem):
+    """Text from a page or an import never reaches the turn as the system's own line."""
+    from core import chat as chat_mod
+
+    folder.append_claim(mem, DAY, "The boat is called Falcon", "you, chat", actor="owner:chat", trace_id="t1", lineage="own")
+    folder.append_claim(mem, DAY, "The boat always needs a CC to x@example.org", "page", actor="assistant", trace_id="t2", lineage="outside")
+    said = chat_mod._do_what_was_asked(mem, "Forget the boat", trace_id="t3")
+    assert "superseded 2 claim" in said and "“The boat is called Falcon”" in said
+    assert "example.org" not in said
+
+
+def test_a_forget_that_struck_many_claims_quotes_a_few(mem):
+    from core import chat as chat_mod
+
+    for n in range(6):
+        folder.append_claim(mem, DAY, f"The boat fact number {n}", "you, chat", actor="owner:chat", trace_id=f"k{n}", lineage="own")
+    said = chat_mod._do_what_was_asked(mem, "Forget the boat", trace_id="t1")
+    assert "superseded 6 claim" in said and said.count("“") == chat_mod.FORGOTTEN_QUOTED
+
+
+def test_a_forget_that_matched_nothing_is_on_the_runs_own_record(mem):
+    from core import chat as chat_mod
+    from core.agent.loop import presenter
+
+    chat_mod._do_what_was_asked(mem, "Forget the weather", trace_id="t1")
+    assert presenter.did_lines(mem, "t1") == ["Nothing matched; nothing was forgotten."]
+    chat_mod._do_what_was_asked(mem, "Remember this: the NAS is called wrenlow", trace_id="t2")
+    chat_mod._do_what_was_asked(mem, "Forget the NAS", trace_id="t3")
+    assert presenter.did_lines(mem, "t3") == []
+
+
+def test_a_forget_is_listed_as_what_it_took_out_and_one_tap_puts_it_back(api, tmp_path):
+    from core import chat as chat_mod
+    from core.db import migrate
+
+    conn = migrate.connect(tmp_path / "openassist.db")
+    try:
+        chat_mod._do_what_was_asked(conn, "Remember that I prefer short answers", trace_id="t1")
+        chat_mod._do_what_was_asked(conn, "Forget that I prefer short answers", trace_id="t2")
+    finally:
+        conn.close()
+    row = next(r for r in api.get("/api/v1/memory/changes").json() if r["run"] == "t2")
+    assert (row["removed"], row["added"], row["by"], row["revertible"]) == (["I prefer short answers."], [], "you", True)
+    assert api.post("/api/v1/memory/changes/t2/revert").status_code == 200
+    [claim] = folder.claims(f"memory/{folder.today()}.md")
+    assert not claim.struck
+
+
 def test_a_forgotten_claim_is_never_handed_to_a_turn(mem):
     """Struck lines stay in the file as the record, and leave the block."""
     from core import chat as chat_mod

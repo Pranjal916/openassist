@@ -173,6 +173,12 @@ class FakeMemoryService:
         return [c for path in wanted for c in self._parse(path, self._notes.get(path, ""))
                 if any(w in c.text for w in words.split())]
 
+    def tellable(self, claims, *, trace_id):
+        return [c.text for c in claims]
+
+    def record_forget(self, trace_id, *, matched):
+        return None
+
     def fact_in(self, text):
         low = (text or "").strip().lower()
         if not low.startswith("remember"):

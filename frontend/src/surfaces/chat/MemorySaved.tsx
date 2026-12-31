@@ -4,7 +4,10 @@
  * a turn changes. The chip shows whenever that run PUT something in (`added`), quoting the first claim: a write the owner cannot see is a write the owner cannot catch.
  * Undo is offered while the server says one tap reverts it (`revertible`); once a later change touched the same note it cannot be taken back on its own, so the chip
  * says so and links to Memory's Changes instead of vanishing; a write already taken back reads as that. A reply that saved nothing has no chip. It never says anything
- * was replaced: a note is superseded overnight, by the tidy-up, not by this write. */
+ * was replaced: a note is superseded overnight, by the tidy-up, not by this write.
+ *
+ * "Forgot: “…” · Undo" is the same line for the owner's own "forget …" (`by: you`, claims taken out and none put in). A forget that matched no claim changed nothing, so it has no
+ * row: the run's own record says it (`FORGOT_NOTHING`, one of the `did` lines), never a guess from the words of the question. */
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
@@ -30,11 +33,24 @@ export function MemorySavedProvider({ settled, children }: { settled: number; ch
   return <Ctx.Provider value={{ rows: Array.isArray(rows) ? rows : [], reread }}>{children}</Ctx.Provider>;
 }
 
-/** Whether this reply's run put something into memory, taken back or not: a write happened, so a line that says nothing was changed would contradict the chip beside it (`NoToolRan`). */
+/** The `did` line of a run whose "forget …" matched no claim, word for word as the server says it (`core/agent/loop/presenter.py`). */
+export const FORGOT_NOTHING = "Nothing matched; nothing was forgotten.";
+
+/** The footer's lines less the one the chip draws under the same answer (`chip`), so it is said once. */
+export function withoutForgot(lines: readonly string[] | undefined, chip: boolean): readonly string[] | undefined {
+  return chip ? lines?.filter((line) => line !== FORGOT_NOTHING) : lines;
+}
+
+/** What the owner's own forget took out of memory: none for a row that put something in, or that anyone else wrote. */
+function forgotten(row: MemoryChange | undefined): string[] {
+  return row?.by === "you" && Array.isArray(row.added) && row.added.length === 0 && Array.isArray(row.removed) ? row.removed : [];
+}
+
+/** Whether this reply's run put something into memory or forgot something, taken back or not: a write happened, so a line that says nothing was changed would contradict the chip beside it (`NoToolRan`). */
 export function useSavedToMemory(traceId?: string | null): boolean {
   const saved = useContext(Ctx);
   const row = traceId ? saved?.rows.find((candidate) => candidate.run === traceId) : undefined;
-  return Array.isArray(row?.added) && row.added.length > 0;
+  return (Array.isArray(row?.added) && row.added.length > 0) || forgotten(row).length > 0;
 }
 
 const NOTHING = () => {};
@@ -47,16 +63,20 @@ export function useSaved(traceId?: string | null): { row: MemoryChange | undefin
 
 const STUCK = "A later change touched the same note, so this one cannot be taken back on its own.";
 
-export function MemorySaved({ traceId }: { traceId?: string | null }) {
+export function MemorySaved({ traceId, did }: { traceId?: string | null; did?: readonly string[] }) {
   const saved = useContext(Ctx);
   const [undone, setUndone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string | null>(null);
   const row = traceId ? saved?.rows.find((candidate) => candidate.run === traceId) : undefined;
-  if (undone) return <p data-testid="memory-undone" role="status" className="m-0 mt-1 text-meta text-fg-dimmer">Taken back out of memory.</p>;
+  if (did?.includes(FORGOT_NOTHING)) return <p data-testid="memory-forgot-nothing" className="m-0 mt-1 text-meta text-fg-dimmer">{FORGOT_NOTHING}</p>;
+  const gone = forgotten(row);
+  const forgot = gone.length > 0;
+  if (undone) return <p data-testid="memory-undone" role="status" className="m-0 mt-1 text-meta text-fg-dimmer">{forgot ? "Put back into memory." : "Taken back out of memory."}</p>;
   // A row whose `added` is not a list is as malformed as a reply that is not a list of rows: no chip, and the thread is not unmounted for it.
-  if (!saved || !row || !Array.isArray(row.added) || row.added.length === 0) return null;
-  if (row.reverted) return <p data-testid="memory-undone" className="m-0 mt-1 text-meta text-fg-dimmer" title={row.added.join("\n")}>Saved to memory, then taken back.</p>;
+  if (!saved || !row || !Array.isArray(row.added) || (row.added.length === 0 && !forgot)) return null;
+  const words = forgot ? gone : row.added;
+  if (row.reverted) return <p data-testid="memory-undone" className="m-0 mt-1 text-meta text-fg-dimmer" title={words.join("\n")}>{forgot ? "Forgotten, then put back into memory." : "Saved to memory, then taken back."}</p>;
 
   async function undo() {
     setBusy(true);
@@ -74,8 +94,8 @@ export function MemorySaved({ traceId }: { traceId?: string | null }) {
 
   return (
     /* ONE SENTENCE THAT WRAPS AS TEXT: the quote, then its action held to the quote's last word, so a narrow screen never starts a line with the dot. */
-    <p data-testid="memory-saved" className="m-0 mt-1 text-meta text-fg-dimmer [overflow-wrap:anywhere]" title={row.added.join("\n")}>
-      Saved to memory: <span data-testid="memory-saved-what" className="text-fg-dim">{savedWords(row.added)}</span>
+    <p data-testid={forgot ? "memory-forgot" : "memory-saved"} className="m-0 mt-1 text-meta text-fg-dimmer [overflow-wrap:anywhere]" title={words.join("\n")}>
+      {forgot ? "Forgot: " : "Saved to memory: "}<span data-testid="memory-saved-what" className="text-fg-dim">{savedWords(words)}</span>
       <span aria-hidden="true">{" ·"}</span>{" "}
       {row.revertible ? (
         <button type="button" onClick={() => void undo()} disabled={busy}

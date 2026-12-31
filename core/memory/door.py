@@ -26,11 +26,14 @@ from core.memory.domain import caps as caps_mod
 from core.memory.domain import lineage as lineage_mod
 from core.memory.domain.shapes import OUTSIDE_ROLE
 
-__all__ = ["MemoryDoor", "Digest", "Turn", "Posture", "Persona", "TOOLS", "TEXT_NOT_A_STRING", "NO_MATCH_ROW", "not_a_string",
+__all__ = ["MemoryDoor", "Digest", "Turn", "Posture", "Persona", "TOOLS", "TEXT_NOT_A_STRING", "NO_MATCH_ROW", "FORGET_TOOL", "not_a_string",
            "OUTSIDE_ROLE", "caps", "handed_a_doubtful_claim", "parse_json_object", "filed_chats", "sealed_chat_ids", "sealed_chats", "usable_list"]
 
 #: The `namespace` of a digest's `memory_access` row when the turn's question was searched and no note matched it: the receipt reads it (`core.agent.loop.presenter`) to say so.
 NO_MATCH_ROW = "no-match"
+
+#: The `tool` of the row an owner's own "forget …" leaves, `NO_MATCH_ROW` in its namespace when it matched no claim; the receipt reads it too.
+FORGET_TOOL = "forget"
 
 #: The answer to a memory write whose text is not a string: a list could carry a planted line past the sentinel.
 TEXT_NOT_A_STRING = "memory_write takes its text as a string. Nothing was written."

@@ -81,8 +81,8 @@ describe("Saved to memory", () => {
     expect(screen.queryByTestId("memory-saved")).toBeNull();
   });
 
-  it("hides when the reply saved nothing: no row for its run, or a row that only took something out", async () => {
-    serve([change({ run: "t-gone", added: [], removed: ["old"] })]);
+  it("hides when the reply saved nothing: no row for its run, or a row that changed no claim", async () => {
+    serve([change({ run: "t-gone", added: [], removed: [] })]);
 
     for (const run of ["t-none", "t-gone"]) {
       const { unmount } = draw(run);
@@ -157,6 +157,63 @@ describe("Saved to memory", () => {
 
     await screen.findByTestId("memory-saved");
     expect(screen.getAllByTestId("memory-saved")).toHaveLength(1);
+  });
+});
+
+describe("Forgot", () => {
+  const forgot = (extra: Partial<MemoryChange> = {}) => change({ added: [], removed: ["I prefer short answers."], by: "you", ...extra });
+  const NOTHING = "Nothing matched; nothing was forgotten.";
+
+  it("says what a forget took out, and one tap puts it back", async () => {
+    const revert = vi.fn(() => Promise.resolve({ trace_id: "t-1", undone: [] }));
+    serve([forgot()], revert);
+    draw("t-1");
+
+    expect((await screen.findByTestId("memory-forgot")).textContent).toBe("Forgot: “I prefer short answers.” · Undo");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(screen.getByTestId("memory-undone").textContent).toBe("Put back into memory."));
+    expect(revert).toHaveBeenCalledTimes(1);
+  });
+
+  it("says a forget already undone as that, and links to Memory when it cannot be undone on its own", async () => {
+    serve([forgot({ run: "t-back", reverted: true }), forgot({ run: "t-stuck", revertible: false })]);
+    draw("t-back");
+    expect((await screen.findByTestId("memory-undone")).textContent).toBe("Forgotten, then put back into memory.");
+    cleanup();
+    draw("t-stuck");
+    await screen.findByTestId("memory-forgot");
+    expect(screen.getByRole("link", { name: "Change it in Memory" })).toBeTruthy();
+  });
+
+  it("is drawn only for the owner's own forget, not for a claim another writer replaced", async () => {
+    serve([forgot({ by: "assistant" })]);
+    draw("t-1");
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(screen.queryByTestId("memory-forgot")).toBeNull();
+  });
+
+  it("says when nothing matched, from the run's own record, once and not again in the footer", async () => {
+    serve([]);
+    const messages = [
+      { id: 1, seq: 1, role: "user", content: "Forget the weather", created_ms: 1 },
+      { id: 2, seq: 2, role: "assistant", content: "Done.", status: "ok", trace_id: "t-1", created_ms: 2, did: ["sent MEMORY.md", NOTHING] },
+    ] as Message[];
+    render(
+      <MemoryRouter>
+        <MemorySavedProvider settled={0}>
+          <Thread messages={messages} turns={[]} busy={false} onRetry={() => {}} onPinnedChange={() => {}} pinned onSend={() => {}} />
+        </MemorySavedProvider>
+      </MemoryRouter>);
+
+    expect((await screen.findByTestId("memory-forgot-nothing")).textContent).toBe(NOTHING);
+    expect(screen.getByTestId("did").textContent).toBe("sent MEMORY.md");
+  });
+
+  it("keeps the line that says nothing was changed away from a reply that forgot something", async () => {
+    serve([forgot()]);
+    render(<MemorySavedProvider settled={1}><NoToolRan answer="I've removed that from memory." rows={[]} traceId="t-1" /><MemorySaved traceId="t-1" /></MemorySavedProvider>);
+    await screen.findByTestId("memory-forgot");
+    expect(screen.queryByTestId("no-tool-ran")).toBeNull();
   });
 });
 
